@@ -1,21 +1,16 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Alert,
-  Box,
-  Button,
-  Container,
-  Group,
-  Paper,
-  PasswordInput,
-  Stack,
-  Text,
-  Textarea,
-  Title,
-} from "@mantine/core";
+import { FileInput, PasswordInput, Stack, Textarea } from "@mantine/core";
+import { RecoveryKey } from "@/components/art/RecoveryKey";
+import { RecoveryKeyWrong } from "@/components/art/RecoveryKeyWrong";
+import { SealDone } from "@/components/art/SealDone";
+import { AuthFrame } from "@/components/auth/AuthFrame";
+import { Note, Pairs } from "@/components/ui/Bits";
+import { Button } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
 import {
   decryptGuestRecoveryPackage,
   GuestRecoveryBundleInner,
@@ -31,9 +26,8 @@ export default function GuestReportRestorePage() {
   const [error, setError] = useState<string | null>(null);
   const [restored, setRestored] = useState<GuestRecoveryBundleInner | null>(null);
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
+  const handleFile = (file: File | null) => {
+    if (!file) return setRawJson("");
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") {
@@ -56,7 +50,7 @@ export default function GuestReportRestorePage() {
         parsed.format !== "openpgp-symenc-seipdv2" ||
         !parsed.encrypted_recovery_bundle
       ) {
-        throw new Error("Invalid .bbt-recovery.json package format.");
+        throw new Error("This is not a recovery file from BugBountyTracker.");
       }
       const inner = await decryptGuestRecoveryPackage(parsed, passphrase);
 
@@ -84,117 +78,44 @@ export default function GuestReportRestorePage() {
       setError(
         err instanceof Error
           ? err.message
-          : "Could not decrypt recovery package. Verify your file and passphrase.",
+          : "Check the file and the passphrase.",
       );
     } finally {
       setRestoring(false);
     }
   };
 
+  if (restored) {
+    return (
+      <AuthFrame title="You are back in." subtitle="Your key is saved in this browser, still locked by your passphrase." art={<SealDone width={430} />} caption="The private link lives only in this visit. Next time, use the file again.">
+        <div data-testid="restored-session-card" style={{ display: "grid", gap: 22 }}>
+          <Pairs rows={[["Report", <span key="r" className="u-mono">{restored.report_id}</span>]]} />
+          <Button size="lg" trail="arrow" onClick={() => router.push(`/report/track/${encodeURIComponent(restored.report_id)}#token=${encodeURIComponent(restored.access_token)}`)}>Open my report</Button>
+        </div>
+      </AuthFrame>
+    );
+  }
+
   return (
-    <Box py={48} px="md" style={{ minHeight: "100vh", background: "var(--canvas-bg)" }}>
-      <Container size="sm">
-        <Stack gap="lg">
-          <Group justify="space-between" align="center">
-            <Box>
-              <Text size="xs" fw={700} tt="uppercase" c="teal">
-                BugBountyTracker · Zero-Knowledge Guest Recovery (FR-1.6e)
-              </Text>
-              <Title order={2} mt={4}>
-                Restore Guest Report Session
-              </Title>
-            </Box>
-            <Button component={Link} href="/programs" variant="subtle" size="xs" color="gray">
-              Public Programs
-            </Button>
-          </Group>
-
-          <Alert color="teal" variant="light" title="100% Local Browser Decryption">
-            Your <code>.bbt-recovery.json</code> file and passphrase are processed strictly inside your browser memory.
-            Zero bytes of your recovery file or private key are ever transmitted to BugBountyTracker servers.
-          </Alert>
-
-          <Paper p="lg" radius="md" withBorder>
-            <form onSubmit={handleRestore}>
-              <Stack gap="md">
-                <Box>
-                  <Text size="sm" fw={600} mb={6}>
-                    Upload Recovery File (.bbt-recovery.json)
-                  </Text>
-                  <input
-                    type="file"
-                    accept=".json,.bbt-recovery.json"
-                    aria-label="Upload .bbt-recovery.json recovery file"
-                    onChange={handleFileChange}
-                    style={{ maxWidth: "100%", width: "100%" }}
-                  />
-                </Box>
-
-                <Textarea
-                  label="Or paste .bbt-recovery.json contents"
-                  placeholder='{"version":1,"format":"openpgp-symenc-seipdv2",...}'
-                  minRows={5}
-                  value={rawJson}
-                  onChange={(e) => setRawJson(e.currentTarget.value)}
-                  required
-                />
-
-                <PasswordInput
-                  label="Recovery Passphrase"
-                  placeholder="Enter the passphrase you chose during submission"
-                  value={passphrase}
-                  onChange={(e) => setPassphrase(e.currentTarget.value)}
-                  required
-                />
-
-                {error && (
-                  <Alert color="red" variant="light" title="Recovery failed">
-                    {error}
-                  </Alert>
-                )}
-
-                <Button
-                  type="submit"
-                  color="teal"
-                  loading={restoring}
-                  disabled={!rawJson.trim() || !passphrase}
-                >
-                  Decrypt Recovery Package Locally
-                </Button>
-              </Stack>
-            </form>
-          </Paper>
-
-          {restored && (
-            <Paper p="lg" radius="md" withBorder data-testid="restored-session-card">
-              <Stack gap="sm">
-                <Text size="sm" fw={700} c="teal">
-                  Session Restored Locally
-                </Text>
-                <Text size="sm">
-                  Report ID: <code>{restored.report_id}</code>
-                </Text>
-                <Text size="xs" c="dimmed">
-                  Your encrypted private key has been saved securely in this browser. Your access token stays only in memory
-                  for this visit and is never saved to browser storage.
-                </Text>
-                <Group>
-                  <Button
-                    color="teal"
-                    onClick={() =>
-                      router.push(
-                        `/report/track/${encodeURIComponent(restored.report_id)}#token=${encodeURIComponent(restored.access_token)}`,
-                      )
-                    }
-                  >
-                    Open Guest Report Tracker
-                  </Button>
-                </Group>
-              </Stack>
-            </Paper>
-          )}
+    <AuthFrame
+      title="Get back to your report."
+      subtitle="Use the recovery file you saved when you sent it. It is opened in this browser and not uploaded."
+      art={error ? <RecoveryKeyWrong width={430} /> : <RecoveryKey width={430} />}
+      caption="No account needed. The file and its passphrase are enough."
+      footer={<span>Lost the file? We cannot recreate it. You can still <Link href="/programs">send a new report</Link> and mention the old number.</span>}
+    >
+      <form onSubmit={handleRestore} noValidate>
+        <Stack gap={18}>
+          {error && <Note kind="bad" title="That did not open the file">{error}</Note>}
+          <FileInput label="Recovery file" placeholder="Choose your .bbt-recovery.json" accept=".json,application/json" leftSection={<Icon name="file" size={18} />} clearable onChange={handleFile} />
+          <details>
+            <summary className="u-link" style={{ cursor: "pointer" }}>Paste the file’s contents instead</summary>
+            <Textarea label="Contents of .bbt-recovery.json" autosize minRows={4} maxRows={8} value={rawJson} onChange={(e) => setRawJson(e.currentTarget.value)} spellCheck={false} />
+          </details>
+          <PasswordInput label="Recovery passphrase" value={passphrase} onChange={(e) => setPassphrase(e.currentTarget.value)} required autoComplete="off" />
+          <Button type="submit" size="lg" disabled={restoring || !rawJson.trim() || !passphrase}>{restoring ? "Opening" : "Open my report"}</Button>
         </Stack>
-      </Container>
-    </Box>
+      </form>
+    </AuthFrame>
   );
 }

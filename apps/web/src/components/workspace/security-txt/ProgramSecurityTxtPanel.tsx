@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Alert, Badge, Box, Button, Group, Text } from "@mantine/core";
-import { DownloadIcon, ShieldIcon } from "../icons";
+import { Note } from "@/components/ui/Bits";
+import { Button } from "@/components/ui/Button";
+import { shortDate } from "@/lib/report-words";
 import { formatFingerprint } from "@/lib/security-txt";
 import { fetchSecurityTxtStatus, type SecurityTxtStatusResponse } from "./security-txt-api";
 import { SecurityTxtSignModal } from "./SecurityTxtSignModal";
@@ -16,18 +17,13 @@ export interface ProgramSecurityTxtPanelProps {
   canSign: boolean;
 }
 
-const STATUS_BADGE: Record<string, { color: string; label: string }> = {
-  NOT_PUBLISHED: { color: "gray", label: "Not signed" },
-  VALID: { color: "teal", label: "Signed" },
-  EXPIRING_SOON: { color: "yellow", label: "Expires soon" },
-  EXPIRED: { color: "red", label: "Expired" },
-  KEY_REVOKED: { color: "red", label: "Signing key revoked" },
+const STATUS: Record<string, [string | undefined, string]> = {
+  NOT_PUBLISHED: [undefined, "Not signed"],
+  VALID: [undefined, "Signed"],
+  EXPIRING_SOON: ["honey", "Expires soon"],
+  EXPIRED: ["ember", "Expired"],
+  KEY_REVOKED: ["ember", "Signing key revoked"],
 };
-
-function formatDate(iso?: string | null): string {
-  if (!iso) return "unknown";
-  return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
-}
 
 export function ProgramSecurityTxtPanel({ orgId, programId, programSlug, visibility, canSign }: ProgramSecurityTxtPanelProps) {
   const [status, setStatus] = useState<SecurityTxtStatusResponse | null>(null);
@@ -66,91 +62,33 @@ export function ProgramSecurityTxtPanel({ orgId, programId, programSlug, visibil
   };
 
   if (visibility !== "PUBLIC") {
-    return (
-      <Text size="xs" c="dimmed" mb="md" data-testid="security-txt-panel">
-        security.txt is published for public programs only.
-      </Text>
-    );
+    return <p className="u-sm u-soft" data-testid="security-txt-panel">security.txt is published for public programs only.</p>;
   }
 
-  const badge = STATUS_BADGE[status?.status ?? "NOT_PUBLISHED"] ?? STATUS_BADGE.NOT_PUBLISHED;
-  const warn = status?.status === "EXPIRING_SOON" || status?.status === "EXPIRED" || status?.status === "KEY_REVOKED";
-
+  const [kind, label] = STATUS[status?.status ?? "NOT_PUBLISHED"] ?? STATUS.NOT_PUBLISHED;
   return (
-    <Box
-      mb="md"
-      p="sm"
-      data-testid="security-txt-panel"
-      style={{ border: "1px solid var(--border-subtle)", borderRadius: 8, backgroundColor: "var(--surface-subtle)" }}
-    >
-      <Group justify="space-between" align="center" wrap="wrap" gap="xs">
-        <Group gap={6}>
-          <ShieldIcon size={14} />
-          <Text size="xs" fw={700} c="dimmed">
-            SIGNED SECURITY.TXT
-          </Text>
-          <Badge size="sm" color={badge.color} variant="light">
-            {badge.label}
-          </Badge>
-        </Group>
-        <Group gap="xs">
-          {status?.published && (
-            <Button size="xs" variant="subtle" color="gray" leftSection={<DownloadIcon size={12} />} onClick={downloadSigned}>
-              Download
-            </Button>
-          )}
-          {canSign && (
-            <Button size="xs" variant="light" color="teal" onClick={() => setSignOpen(true)}>
-              {status?.published ? "Re-sign" : "Sign"}
-            </Button>
-          )}
-        </Group>
-      </Group>
-
+    <div className="u-stack" data-testid="security-txt-panel">
+      <div className="u-row"><strong>security.txt</strong><span className="u-chip" data-kind={kind}>{label}</span></div>
       {status?.published && (
-        <Text size="xs" c="dimmed" mt={6}>
-          Valid until {formatDate(status.expiresAt)}
-          {typeof status.daysRemaining === "number" && status.status !== "EXPIRED" ? ` (${status.daysRemaining} days left)` : ""}.
-          {" "}Signer fingerprint{" "}
-          <Text span ff="monospace" size="xs" style={{ wordBreak: "break-all" }}>
-            {formatFingerprint(status.signerFingerprint || "")}
-          </Text>
-        </Text>
+        <p className="u-sm u-soft">
+          Valid until {shortDate(status.expiresAt) ?? "an unknown date"}
+          {typeof status.daysRemaining === "number" && status.status !== "EXPIRED" ? ` (${status.daysRemaining} days left)` : ""}. Signed with <span className="u-mono u-break">{formatFingerprint(status.signerFingerprint || "")}</span>
+        </p>
       )}
-
-      {warn && (
-        <Alert mt="xs" color={status?.status === "EXPIRING_SOON" ? "yellow" : "red"} variant="light" p="xs">
-          {status?.status === "EXPIRING_SOON" &&
-            `This manifest expires in ${status.daysRemaining} days. Sign a new one so researchers keep a valid contact.`}
-          {status?.status === "EXPIRED" && "This manifest has expired and is no longer served. Sign a new one."}
-          {status?.status === "KEY_REVOKED" && "The key that signed this manifest was revoked, so it is no longer served. Sign a new one."}
-        </Alert>
-      )}
-
+      {status?.status === "EXPIRING_SOON" && <Note kind="wait" title={`This file expires in ${status.daysRemaining} days.`}>Sign a new one so researchers keep a valid contact.</Note>}
+      {status?.status === "EXPIRED" && <Note kind="bad" title="This file has expired and is no longer served.">Sign a new one.</Note>}
+      {status?.status === "KEY_REVOKED" && <Note kind="bad" title="This file is no longer served.">The key that signed it was revoked. Sign a new one.</Note>}
       {!status?.published && !loadError && (
-        <Text size="xs" c="dimmed" mt={6}>
-          {canSign
-            ? "Researchers cannot verify this program's contact details until you sign its security.txt."
-            : "The organization owner has not signed this program's security.txt yet."}
-        </Text>
+        <p className="u-sm u-soft">{canSign ? "Researchers cannot verify this program's contact details until you sign its security.txt." : "The organization owner has not signed this program's security.txt yet."}</p>
       )}
-
-      {loadError && (
-        <Text size="xs" c="red" mt={6}>
-          {loadError}
-        </Text>
+      {loadError && <Note kind="bad" title="The status could not be loaded">{loadError}</Note>}
+      {(canSign || status?.published) && (
+        <div className="u-row">
+          {canSign && <Button kind="quiet" onClick={() => setSignOpen(true)}>{status?.published ? "Re-sign" : "Sign"}</Button>}
+          {status?.published && <Button kind="plain" icon="download" onClick={downloadSigned}>Download</Button>}
+        </div>
       )}
-
-      {canSign && (
-        <SecurityTxtSignModal
-          opened={signOpen}
-          onClose={() => setSignOpen(false)}
-          orgId={orgId}
-          programId={programId}
-          programSlug={programSlug}
-          onPublished={() => setReloadTick((t) => t + 1)}
-        />
-      )}
-    </Box>
+      {canSign && <SecurityTxtSignModal opened={signOpen} onClose={() => setSignOpen(false)} orgId={orgId} programId={programId} programSlug={programSlug} onPublished={() => setReloadTick((t) => t + 1)} />}
+    </div>
   );
 }

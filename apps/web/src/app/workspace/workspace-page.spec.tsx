@@ -1,16 +1,10 @@
-import React from "react";
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { fireEvent, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithMantine } from "@/test-utils";
 import WorkspacePage from "@/app/workspace/page";
-import {
-  INITIAL_DISCUSSIONS,
-  INITIAL_PROGRAMS,
-  INITIAL_REPORTS,
-  INITIAL_TRIAGE_MEMBERS,
-} from "@/components/workspace/mock-data";
-import { saveGithubConnection } from "@/components/workspace/storage";
+import * as reportCrypto from "@/lib/report-crypto";
 
+const SHA = "c4f92d8e01b7a2d3f4e5a6b7c8d9e0f1a2b3c4d5";
 const realOrgId = "org-real-999";
 const secondOrgId = "org-beta-888";
 
@@ -21,12 +15,14 @@ function buildFetchMock(opts?: {
   orgSlug?: string;
   createWorkspaceFail?: boolean;
   assignFail?: boolean;
-  createReportFallback?: boolean;
+  state?: string;
+  reportsStatus?: number;
+  role?: string;
 }) {
   const orgId = opts?.orgId ?? realOrgId;
   const orgSlug = opts?.orgSlug ?? "real-corp";
 
-  let serverReportState = "FIX_PROPOSED"; // the mock server remembers transitions, like the real one
+  let serverReportState = opts?.state ?? "FIX_PROPOSED"; // the mock server remembers transitions, like the real one
   return vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = typeof input === "string" ? input : input.toString();
     const method = (init?.method || "GET").toUpperCase();
@@ -44,7 +40,7 @@ function buildFetchMock(opts?: {
               organizationId: orgId,
               organizationName: "Real Corp",
               organizationSlug: orgSlug,
-              role: "ORG_OWNER",
+              role: opts?.role ?? "ORG_OWNER",
               domain: "real.com",
               domainVerified: true,
               onboardingCompletedAt: "2026-12-01T00:00:00Z",
@@ -150,6 +146,10 @@ function buildFetchMock(opts?: {
       );
     }
 
+    if (url.includes("/api/v1/audit/")) {
+      return new Response(JSON.stringify(url.includes("verify") ? { valid: true, eventsChecked: 3 } : []), { status: 200 });
+    }
+
     if (url.includes("/discussions") && method === "GET") {
       return new Response(
         JSON.stringify([
@@ -194,6 +194,7 @@ function buildFetchMock(opts?: {
     if (url.includes("/remediation") && method === "GET") {
       return new Response(
         JSON.stringify({
+          id: "remediation-0",
           attemptNo: 2,
           status: "PROPOSED",
           commitSha: "c4f92d8e01b7a2d3f4e5a6b7c8d9e0f1a2b3c4d5",
@@ -227,6 +228,7 @@ function buildFetchMock(opts?: {
     }
 
     if (url.includes("/api/v1/reports") && method === "GET") {
+      if (opts?.reportsStatus) return new Response("{}", { status: opts.reportsStatus });
       return new Response(
         JSON.stringify([
           {
@@ -238,7 +240,9 @@ function buildFetchMock(opts?: {
             programName: "Server Core VDP",
             severity: "High",
             cvss: 8.1,
-            status: "Retest pending",
+            status: serverReportState,
+            state: serverReportState,
+            stateVersion: 1,
             targetAsset: "https://api.real.com/orders",
             reporter: "Alex Rivera",
             summary: "Cross-tenant export read",
@@ -247,32 +251,6 @@ function buildFetchMock(opts?: {
           },
         ]),
         { status: 200 },
-      );
-    }
-
-    if (url.includes("/api/v1/reports") && method === "POST") {
-      if (opts?.createReportFallback) {
-        return new Response(null, { status: 500 });
-      }
-      return new Response(
-        JSON.stringify({
-          report: {
-            id: "SRV-NEW",
-            uuid: "uuid-srv-new",
-            reportId: "SRV-NEW",
-            title: "Ingested Report",
-            programSlug: "server-core",
-            severity: "Critical",
-            cvss: 9.8,
-            status: "Under review",
-            targetAsset: "https://api.real.com/admin",
-            reporter: "Alice Owner",
-            summary: "Admin bypass",
-            updatedAt: "Just now",
-            version: "v1.2.0",
-          },
-        }),
-        { status: 201 },
       );
     }
 
@@ -315,522 +293,207 @@ function buildFetchMock(opts?: {
   });
 }
 
-describe("WorkspacePage full integration DOM coverage", () => {
+type FetchMock = ReturnType<typeof buildFetchMock>;
+/** Every call that changes something, in order. */
+const writes = (f: FetchMock) =>
+  f.mock.calls
+    .filter(([, init]) => init?.method && init.method !== "GET")
+    .map(([url, init]) => ({ call: `${init!.method} ${String(url)}`, body: JSON.parse(String(init!.body ?? "{}")) }))
+    .filter(({ call }) => call.includes("/api/v1/"));
+const click = async (name: string | RegExp) => fireEvent.click(await screen.findByRole("button", { name }));
+
+describe("Workspace page", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     window.localStorage.clear();
     window.history.replaceState({}, "", "/workspace");
   });
 
-  it("handles 401 redirect, network throw redirect, URL param org matching, and demo-org merge path", async () => {
-    // 1. 401 fail-closed redirect (lines 188-190)
-    const f1 = buildFetchMock({ meStatus: 401 });
-    const w1 = renderWithMantine(<WorkspacePage />);
-    await waitFor(() => expect(f1).toHaveBeenCalled());
-    w1.unmount();
-    f1.mockRestore();
-
-    // 2. Network throw redirect (lines 192-193)
-    const f2 = buildFetchMock({ meThrow: true });
-    const w2 = renderWithMantine(<WorkspacePage />);
-    await waitFor(() => expect(f2).toHaveBeenCalled());
-    w2.unmount();
-    f2.mockRestore();
-
-    // 3. Demo org ("org-acme-cyber") + saved localStorage org (line 178) WITHOUT URL org params -> covers merge branches (258-294, 178, 237-238)
-    window.localStorage.setItem("bbt_active_org_u1", "org-acme-cyber");
-    saveGithubConnection(
-      {
-        connected: true,
-        user: { login: "alice", name: "Alice", avatarUrl: "", htmlUrl: "", publicRepos: 1, totalPrivateRepos: 0, orgs: [] },
-        selectedRepo: "acme/saved-repo",
-        selectedBranch: "develop",
-      },
-      "org-acme-cyber",
-    );
-    window.history.replaceState({}, "", "/workspace?view=reports&modal=master-key");
-    const f3 = buildFetchMock({ orgId: "org-acme-cyber", orgSlug: "acme-cyber" });
-    const w3 = renderWithMantine(<WorkspacePage />);
-    await waitFor(() => expect(w3.container.textContent).toContain("Server Synced IDOR"));
-    // Close MasterRecoveryKeyModal (line 1074)
-    const closeBtn = document.body.querySelector(".mantine-Modal-close");
-    if (closeBtn) fireEvent.click(closeBtn);
-    w3.unmount();
-    f3.mockRestore();
+  it("shows nothing of a workspace to a signed-out visitor", async () => {
+    const f = buildFetchMock({ meStatus: 401 });
+    renderWithMantine(<WorkspacePage />);
+    await waitFor(() => expect(f).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 30));
+    expect(f.mock.calls.every(([url]) => String(url).includes("/api/auth/me"))).toBe(true);
+    expect(screen.queryByText("Real Corp")).toBeNull();
   });
 
-  it("exercises workspace creation, program creation, member invite/revoke, discussions, reports, remediation, and logout", async () => {
-    // Intercept setInterval so we can manually invoke the 10s background report poll (lines 317-321) cleanly
-    const intervalCallbacks: Array<() => void> = [];
-    const origSetInterval = globalThis.setInterval;
-    vi.spyOn(globalThis, "setInterval").mockImplementation(((cb: () => void, ms?: number) => {
-      if (typeof cb === "function" && ms === 10000) {
-        intervalCallbacks.push(cb);
-      }
-      return origSetInterval(() => {}, 60000);
-    }) as typeof setInterval);
+  it("says when the server cannot be reached, and tries again", async () => {
+    buildFetchMock({ meThrow: true });
+    renderWithMantine(<WorkspacePage />);
+    expect(await screen.findByText("Your workspace could not be opened.")).toBeTruthy();
+    expect(screen.getByText("Auth network failure")).toBeTruthy();
+    vi.restoreAllMocks();
+    buildFetchMock();
+    await click("Try again");
+    expect(await screen.findByText("Server Synced IDOR")).toBeTruthy();
+  });
 
-    const fetchSpy = buildFetchMock({ orgId: realOrgId, orgSlug: "real-corp" });
-    window.history.replaceState({}, "", "/workspace?view=dashboard");
-    const { container, unmount } = renderWithMantine(<WorkspacePage />);
+  it("never passes a failed list off as an empty queue", async () => {
+    buildFetchMock({ reportsStatus: 503 });
+    renderWithMantine(<WorkspacePage />);
+    expect(await screen.findByText("Your reports could not be loaded.")).toBeTruthy();
+    expect(screen.queryByText("No reports yet.")).toBeNull();
+  });
 
-    // Wait for server tenant sync (programs, defenders, reports, github config)
-    await waitFor(() => expect(container.textContent).toContain("Server Synced IDOR"));
+  it("opens a report from the queue and comes back", async () => {
+    buildFetchMock();
+    renderWithMantine(<WorkspacePage />);
+    expect(await screen.findByRole("heading", { name: "One report needs you." })).toBeTruthy();
+    fireEvent.click(screen.getByText("Server Synced IDOR").closest("a")!);
+    expect(await screen.findByRole("heading", { name: "Is the fix live?" })).toBeTruthy();
+    expect(window.location.search).toBe("?report=SRV-01");
+    fireEvent.click(screen.getByRole("tab", { name: "Conversation" }));
+    expect(await screen.findByText("Initial synced message")).toBeTruthy();
+    expect(window.location.search).toBe("?report=SRV-01&tab=conversation");
+    await click("All reports");
+    expect(await screen.findByRole("heading", { name: "One report needs you." })).toBeTruthy();
+  });
 
-    // Fire the 10s background poll callback manually (lines 317-321)
-    intervalCallbacks.forEach((cb) => cb());
+  it("says so when a report is not in this workspace", async () => {
+    window.history.replaceState({}, "", "/workspace?report=OTHER-9");
+    buildFetchMock();
+    renderWithMantine(<WorkspacePage />);
+    expect(await screen.findByText("OTHER-9 is not in this workspace.")).toBeTruthy();
+  });
 
-    // 1. Dashboard: click report row (line 865), go back, then click program card (line 864)
-    const dashRepBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("Server Synced IDOR"),
-    );
-    if (dashRepBtn) {
-      fireEvent.click(dashRepBtn);
-      await waitFor(() => expect(container.textContent).toContain("View remediation"));
-      const navDash = Array.from(container.querySelectorAll<HTMLElement>("button.ws-nav-button")).find(
-        (d) => d.textContent?.includes("Governance Overview"),
-      );
-      if (navDash) fireEvent.click(navDash);
-    }
-    const progCardBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("Server Core VDP"),
-    );
-    if (progCardBtn) fireEvent.click(progCardBtn);
+  it("links a commit only after GitHub confirmed it, then moves the report (FR-6.1a)", async () => {
+    window.history.replaceState({}, "", "/workspace?report=SRV-01");
+    const f = buildFetchMock({ state: "ACCEPTED" });
+    renderWithMantine(<WorkspacePage />);
+    await click("Link a fix");
+    fireEvent.change(await screen.findByLabelText(/^Commit/), { target: { value: SHA } });
+    await click("Check this commit");
+    expect(await screen.findByText("GitHub has this commit on the release branch.")).toBeTruthy();
+    expect(writes(f)).toEqual([]);
+    await click("Link this fix");
+    await waitFor(() => expect(writes(f)).toHaveLength(2));
+    const [saved, moved] = writes(f);
+    expect(saved.call).toBe("POST /api/v1/reports/uuid-srv-1/remediation");
+    expect(saved.body).toMatchObject({ commitSha: SHA, targetBranch: "release" });
+    expect(moved.call).toBe("PATCH /api/v1/reports/uuid-srv-1/state");
+    expect(moved.body.targetState).toBe("FIX_PROPOSED");
+  });
 
-    // 2. Reports view: filter buttons (line 900), open Ingest Report modal (line 1059), change severity (lines 772-773), submit (lines 701-742)
-    const filterBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.match(/Retest/i),
-    );
-    if (filterBtn) fireEvent.click(filterBtn);
-    const allFilterBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.match(/^All/i),
-    );
-    if (allFilterBtn) fireEvent.click(allFilterBtn);
+  it("records where the fix runs before asking for the retest of that attempt (FR-6.1b)", async () => {
+    window.history.replaceState({}, "", "/workspace?report=SRV-01");
+    const f = buildFetchMock();
+    renderWithMantine(<WorkspacePage />);
+    await waitFor(() => expect((screen.getByRole("button", { name: "It is live" }) as HTMLButtonElement).disabled).toBe(false));
+    await click("It is live");
+    await click("Ask for a retest");
+    expect(await screen.findByText("Enter the version or tag that is running.")).toBeTruthy();
+    expect(writes(f)).toEqual([]);
+    fireEvent.change(screen.getByLabelText(/Version or tag/), { target: { value: "v1.2.1" } });
+    await click("Ask for a retest");
+    await waitFor(() => expect(writes(f)).toHaveLength(2));
+    const [saved, moved] = writes(f);
+    expect(saved.body).toMatchObject({ status: "DEPLOYED", commitSha: SHA, deploymentEnv: "Production", deployedVersion: "v1.2.1" });
+    expect(moved.body).toMatchObject({ targetState: "RETEST_PENDING", remediationRecordId: "remediation-1" });
+  });
 
-    const openIntakeBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.match(/Ingest|New Report|Submit Report/i),
-    );
-    if (openIntakeBtn) {
-      fireEvent.click(openIntakeBtn);
-      await waitFor(() => expect(document.body.querySelector("form")).toBeTruthy());
-      const intakeForm = document.body.querySelector("form")!;
-      // Empty submit (line 702)
-      fireEvent.submit(intakeForm);
-      // Fill title, summary, severity
-      document.body.querySelectorAll<HTMLInputElement>("input").forEach((inp) => {
-        if (inp.placeholder?.includes("Workspace export")) {
-          fireEvent.change(inp, { target: { value: "Ingested Report" } });
-        } else if (inp.value?.includes("Medium")) {
-          fireEvent.click(inp);
-        }
-      });
-      const critOpt = Array.from(document.body.querySelectorAll('[role="option"]')).find((o) =>
-        o.textContent?.includes("Critical"),
-      );
-      if (critOpt) fireEvent.click(critOpt);
-      const intakeTa = document.body.querySelector("textarea");
-      if (intakeTa) fireEvent.change(intakeTa, { target: { value: "Steps to reproduce" } });
-      fireEvent.submit(intakeForm);
-      await waitFor(() => expect(container.textContent).toContain("Internal report entry is disabled"));
+  it("cancels a fix only with a reason, sealed for the team (FR-6.1d)", async () => {
+    window.history.replaceState({}, "", "/workspace?report=SRV-01");
+    const f = buildFetchMock();
+    renderWithMantine(<WorkspacePage />);
+    const seal = vi.spyOn(reportCrypto, "encryptReportNote").mockResolvedValue({ armored: "SEALED-REASON", seipdv2BodySha256: "a".repeat(64), recipientSetVersion: 2 });
+    await click("Cancel this fix");
+    expect((await screen.findByRole("button", { name: "Cancel the fix" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/^Why/), { target: { value: "Wrong branch" } });
+    expect(writes(f)).toEqual([]);
+    await click("Cancel the fix");
+    await waitFor(() => expect(writes(f)).toHaveLength(1));
+    expect(seal).toHaveBeenCalledWith(expect.objectContaining({ audience: "internal", plaintext: "Wrong branch" }));
+    expect(writes(f)[0].body).toMatchObject({ targetState: "ACCEPTED", auditJustificationCiphertext: "SEALED-REASON" });
+    expect(JSON.stringify(writes(f))).not.toContain("Wrong branch");
+    expect(await screen.findByRole("heading", { name: "Fix it, then link the fix." })).toBeTruthy();
+  });
 
-      // Reopen and close Ingest modal to cover onCloseIntakeModal (line 1059)
-      fireEvent.click(openIntakeBtn);
-      const closeModal = document.body.querySelector(".mantine-Modal-close");
-      if (closeModal) fireEvent.click(closeModal);
-    }
+  it("shows a refused assignment and keeps the old name", async () => {
+    window.history.replaceState({}, "", "/workspace?report=SRV-01");
+    buildFetchMock({ assignFail: true });
+    renderWithMantine(<WorkspacePage />);
+    const box = await screen.findByRole("combobox", { name: "Assigned to" });
+    fireEvent.click(box);
+    fireEvent.click(await screen.findByRole("option", { name: "Bob Triager", hidden: true }));
+    expect(await screen.findByText("Assign network error")).toBeTruthy();
+    expect((box as HTMLInputElement).value).not.toBe("Bob Triager");
+  });
 
-    // 3. Navigate via sidebar to Workspaces -> switch workspace (lines 874-876), open Create Workspace modal (line 878), auto-slug effect (144-154), validation + error + success + close (404-428, 1015)
-    const navWorkspaces = Array.from(container.querySelectorAll<HTMLElement>("button.ws-nav-button")).find(
-      (d) => d.textContent?.includes("Assigned Workspaces"),
-    );
-    if (navWorkspaces) fireEvent.click(navWorkspaces);
-    await waitFor(() => expect(container.textContent).toContain("Beta Org"));
-    const createWsBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.match(/Create.*Workspace|New Workspace/i),
-    );
-    if (createWsBtn) {
-      fireEvent.click(createWsBtn);
-      await waitFor(() => expect(document.body.querySelector("form")).toBeTruthy());
-      const wsForm = document.body.querySelector("form")!;
-      // Empty validation (lines 406-408)
-      fireEvent.submit(wsForm);
-      const wsInputs = Array.from(document.body.querySelectorAll<HTMLInputElement>("input"));
-      if (wsInputs[0]) fireEvent.change(wsInputs[0], { target: { value: "New Co" } });
-      await waitFor(() => expect(wsInputs[1]?.value).toBe("new-co"));
-      // Submit success (lines 410-428)
-      fireEvent.submit(wsForm);
-      await waitFor(() => expect(document.body.querySelector("form")).toBeNull());
+  it("gives a read-only member no way to change a report", async () => {
+    window.history.replaceState({}, "", "/workspace?report=SRV-01");
+    buildFetchMock({ role: "ORG_READONLY" });
+    renderWithMantine(<WorkspacePage />);
+    expect(await screen.findByText("Your role can read this report but not change it.")).toBeTruthy();
+    for (const name of ["It is live", "Cancel this fix", "Change the score"]) expect(screen.queryByRole("button", { name })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Assigned to" })).toBeNull();
+  });
 
-      // Reopen & close CreateWorkspaceModal (line 1015)
-      fireEvent.click(createWsBtn);
-      await waitFor(() => expect(document.body.querySelector(".mantine-Modal-close")).toBeTruthy());
-      const closeWs = document.body.querySelector(".mantine-Modal-close");
-      if (closeWs) fireEvent.click(closeWs);
-    }
+  it("switches workspace, remembers the choice and asks the server for the other lists", async () => {
+    const f = buildFetchMock();
+    renderWithMantine(<WorkspacePage />);
+    await screen.findByText("Server Synced IDOR");
+    await click("Real Corp");
+    await click(/Beta Org/);
+    await waitFor(() => expect(window.localStorage.getItem("bbt_active_org_u1")).toBe(secondOrgId));
+    await waitFor(() => expect(f.mock.calls.some(([url, init]) => String(url).includes("/api/v1/reports") && JSON.stringify([url, init?.headers]).includes(secondOrgId))).toBe(true));
+  });
 
-    // Switch to Beta Org via WorkspacesDirectoryView button (lines 874-876) and switch back via sidebar menu (lines 836-838)
-    const switchBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("Switch to Owner Dashboard"),
-    );
-    if (switchBtn) fireEvent.click(switchBtn);
-    // Open sidebar org switcher menu & switch back to Real Corp (lines 836-838)
-    const orgMenuTrigger = Array.from(container.querySelectorAll<HTMLElement>("button.ws-nav-button")).find(
-      (d) => d.textContent?.includes("Beta Org") && d.textContent?.includes("Organization Owner"),
-    );
-    if (orgMenuTrigger) {
-      fireEvent.click(orgMenuTrigger);
-      await waitFor(() => expect(document.body.querySelectorAll('[role="menuitem"]').length).toBeGreaterThan(0));
-      const realCorpMenuItem = Array.from(document.body.querySelectorAll('[role="menuitem"]')).find((m) =>
-        m.textContent?.includes("Real Corp"),
-      );
-      if (realCorpMenuItem) fireEvent.click(realCorpMenuItem);
-    }
+  it("keeps the form open when the new workspace's address is taken", async () => {
+    buildFetchMock({ createWorkspaceFail: true });
+    renderWithMantine(<WorkspacePage />);
+    await screen.findByText("Server Synced IDOR");
+    await click("Real Corp");
+    await click("New workspace");
+    const dialog = await screen.findByRole("dialog", { name: "New workspace" });
+    fireEvent.change(within(dialog).getByLabelText(/Company or team/), { target: { value: "New Co" } });
+    expect((within(dialog).getByLabelText(/Workspace address/) as HTMLInputElement).value).toBe("new-co");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Create workspace" }));
+    expect(await within(dialog).findByText("Workspace slug conflict")).toBeTruthy();
+  });
 
-    // 4. Navigate to Programs -> click View Scope Reports (line 889), return, open Create Program modal, submit (433-455), close (1026)
-    const navPrograms = Array.from(container.querySelectorAll<HTMLElement>("button.ws-nav-button")).find(
-      (d) => d.textContent?.includes("In-House Programs"),
-    );
-    if (navPrograms) fireEvent.click(navPrograms);
-    const viewScopeBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("View Scope Reports"),
-    );
-    if (viewScopeBtn) {
-      fireEvent.click(viewScopeBtn);
-      if (navPrograms) fireEvent.click(navPrograms);
-    }
-    const createProgBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.match(/Create.*Program|New Program/i),
-    );
-    if (createProgBtn) {
-      fireEvent.click(createProgBtn);
-      await waitFor(() =>
-        expect(Array.from(document.body.querySelectorAll("form")).some((f) => f.textContent?.includes("Program address"))).toBe(true),
-      );
-      const pf = Array.from(document.body.querySelectorAll("form")).find((f) => f.textContent?.includes("Program address"))!;
-      const pInputs = Array.from(pf.querySelectorAll<HTMLInputElement>("input"));
-      fireEvent.change(pInputs[0], { target: { value: "Mobile App VDP" } });
-      fireEvent.change(pInputs[1], { target: { value: "mobile-app" } });
-      const pTa = pf.querySelector("textarea")!;
-      fireEvent.change(pTa, { target: { value: "https://m.real.com\nhttps://api.real.com" } });
-      const codeInput = Array.from(pf.querySelectorAll<HTMLInputElement>("input")).find((i) => i.autocomplete === "one-time-code")!;
-      fireEvent.change(codeInput, { target: { value: "123456" } });
-      fireEvent.submit(pf);
-      // The list shows the program the server returned, after the step-up call.
-      await waitFor(() => expect(container.textContent).toContain("Mobile App VDP"));
-      expect(fetchSpy.mock.calls.some(([u]) => String(u).includes("/api/auth/mfa/step-up"))).toBe(true);
+  it("removes a member with a fresh code and lists what must be sealed again (FR-3.8a)", async () => {
+    window.history.replaceState({}, "", "/workspace?view=people");
+    const f = buildFetchMock();
+    renderWithMantine(<WorkspacePage />);
+    await click("Remove Bob Triager");
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText(/code/i), { target: { value: "123456" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove member" }));
+    expect(await screen.findByText("Bob Triager was removed from Server Core VDP.")).toBeTruthy();
+    expect(screen.getByText(/1 older report is still sealed to their key/)).toBeTruthy();
+    const order = f.mock.calls.map(([url]) => String(url)).filter((u) => /step-up|offboard/.test(u));
+    expect(order[0]).toContain("step-up");
+    expect(order[1]).toContain("/defenders/def-1/offboard");
+  });
 
-      // Reopen & close CreateProgramModal (line 1026)
-      fireEvent.click(createProgBtn);
-      const closeP = document.body.querySelector(".mantine-Modal-close");
-      if (closeP) fireEvent.click(closeP);
-    }
+  it.each([["programs", "Server Core VDP"], ["history", "Nothing in the history has been changed."], ["triage-members", "Bob Triager"]])("opens the %s view from its address", async (view, text) => {
+    window.history.replaceState({}, "", `/workspace?view=${view}`);
+    buildFetchMock();
+    renderWithMantine(<WorkspacePage />);
+    expect(await screen.findByText(text)).toBeTruthy();
+  });
 
-    // 5. Navigate to Triage Members -> invite member (459-492, 916, 1037, 1048), dismiss success banner (915), revoke member (495-509, 1055)
-    const navTeam = Array.from(container.querySelectorAll<HTMLElement>("button.ws-nav-button")).find(
-      (d) => d.textContent?.includes("Triage Defenders"),
-    );
-    if (navTeam) fireEvent.click(navTeam);
-    await waitFor(() => expect(container.textContent).toContain("Bob Triager"));
-    const invBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.match(/Invite/i),
-    );
-    if (invBtn) {
-      fireEvent.click(invBtn);
-      await waitFor(() =>
-        expect(Array.from(document.body.querySelectorAll("form")).some((f) => f.textContent?.includes("Send invitation"))).toBe(true),
-      );
-      const invForm = Array.from(document.body.querySelectorAll("form")).find((f) => f.textContent?.includes("Send invitation"))!;
-      const invEmail = invForm.querySelector<HTMLInputElement>('input[type="email"]')!;
-      fireEvent.change(invEmail, { target: { value: "carol@real.com" } });
-      const invCode = Array.from(invForm.querySelectorAll<HTMLInputElement>("input")).find((i) => i.autocomplete === "one-time-code")!;
-      fireEvent.change(invCode, { target: { value: "123456" } });
-      fireEvent.submit(invForm);
-      await waitFor(() => expect(document.body.textContent).toContain("Invite sent to carol@real.com"));
-      const done = Array.from(document.body.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Done");
-      if (done) fireEvent.click(done);
-    }
+  it("marks a notification read and brings an archived one back", async () => {
+    buildFetchMock();
+    renderWithMantine(<WorkspacePage />);
+    await click("Notifications, 1 unread");
+    await click(/^Archive:/);
+    expect(await screen.findByText("You are up to date.")).toBeTruthy();
+    await click("Undo");
+    await click(/^Mark read:/);
+    await waitFor(() => expect(Object.values(JSON.parse(window.localStorage.getItem(`bbt_notices_${realOrgId}_u1`)!))).toEqual(["read"]));
+  });
 
-    // Dismiss memberActionSuccess alert (line 915)
-    const alertClose = container.querySelector(".mantine-Alert-closeButton");
-    if (alertClose) fireEvent.click(alertClose);
-
-    // Open RevokeMemberModal and cancel/close first (line 1055), then reopen & confirm revoke (lines 495-509)
-    const revokeBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.match(/Revoke|Remove/i),
-    );
-    if (revokeBtn) {
-      fireEvent.click(revokeBtn);
-      await waitFor(() => expect(document.body.textContent).toContain("Remove from program"));
-      const dialog = Array.from(document.body.querySelectorAll('[role="dialog"]')).find((d) => d.textContent?.includes("Remove from program"))!;
-      const revokeCode = Array.from(dialog.querySelectorAll<HTMLInputElement>("input")).find((i) => i.autocomplete === "one-time-code")!;
-      fireEvent.change(revokeCode, { target: { value: "123456" } });
-      const confirmRevoke = Array.from(dialog.querySelectorAll("button")).find((b) => b.textContent?.includes("Remove member"))!;
-      fireEvent.click(confirmRevoke);
-      // The banner reflects the server's offboarding result, including the reports still to re-encrypt.
-      await waitFor(() => expect(container.textContent).toContain("1 report(s) still need re-encrypting"), { timeout: 2000 });
-      expect(fetchSpy.mock.calls.some(([u]) => String(u).includes("/api/v1/programs/srv-prog-1/defenders/def-1/offboard"))).toBe(true);
-    }
-
-    // 6. Navigate to Discussions -> lock/unlock (927), post message (512-564), delete message (566-573)
-    const navDisc = Array.from(container.querySelectorAll<HTMLElement>("button.ws-nav-button")).find(
-      (d) => d.textContent?.includes("Dual-Lane Discussions"),
-    );
-    if (navDisc) fireEvent.click(navDisc);
-    const lockBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.match(/Lock/i),
-    );
-    if (lockBtn) {
-      fireEvent.click(lockBtn);
-      fireEvent.click(lockBtn);
-    }
-    const discTa = container.querySelector("textarea");
-    if (discTa) {
-      const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => undefined);
-      fireEvent.change(discTa, { target: { value: "Investigating now" } });
-      const sendBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-        b.textContent?.match(/Send|Post/i),
-      );
-      if (sendBtn) fireEvent.click(sendBtn);
-      await waitFor(() => expect(alertSpy).toHaveBeenCalled());
-      expect(container.textContent).not.toContain("Saved on server");
-      alertSpy.mockRestore();
-    }
-    const delMsgBtn = container.querySelector('button[title="Delete your message"]');
-    if (delMsgBtn) fireEvent.click(delMsgBtn);
-
-    // 7. Navigate into ReportDetailView -> cover copy ID (694-698), assign defender (587-614), intake armor toggle (1004), remediation tab (575-585, 616-673, 968-998), verified modal (753-766, 951, 1050), discussions simulate reply (675-692), back to reports (948)
-    const navReps = Array.from(container.querySelectorAll<HTMLElement>("button.ws-nav-button")).find(
-      (d) => d.textContent?.includes("Vulnerability Reports"),
-    );
-    if (navReps) fireEvent.click(navReps);
-    const repRow = container.querySelector("tbody tr");
-    if (repRow) fireEvent.click(repRow);
-    await waitFor(() => expect(container.textContent).toMatch(/Overview|Remediation/i));
-
-    // Copy report ID (lines 694-698), + New Program (line 952), + Add Defender (line 953)
-    const copyIdBtn = container.querySelector('button[title="Copy report ID"]');
-    if (copyIdBtn) fireEvent.click(copyIdBtn);
-    const newProgFromRep = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("+ New Program"),
-    );
-    if (newProgFromRep) {
-      fireEvent.click(newProgFromRep);
-      const closeBtnP = document.body.querySelector(".mantine-Modal-close");
-      if (closeBtnP) fireEvent.click(closeBtnP);
-    }
-    const addDefFromRep = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("+ Add Defender"),
-    );
-    if (addDefFromRep) {
-      fireEvent.click(addDefFromRep);
-      const closeBtnD = document.body.querySelector(".mantine-Modal-close");
-      if (closeBtnD) fireEvent.click(closeBtnD);
-    }
-
-    // Assign defender (lines 587-610): click the Assign Defender Mantine Select & pick Carol
-    const assignInput = container.querySelector<HTMLInputElement>('input[placeholder*="Assign"], input[readonly]');
-    if (assignInput) {
-      fireEvent.click(assignInput);
-      const defOpt = Array.from(document.body.querySelectorAll('[role="option"]')).find((o) =>
-        o.textContent?.includes("Carol") || o.textContent?.includes("Bob") || o.textContent?.includes("@"),
-      );
-      if (defOpt) {
-        fireEvent.click(defOpt);
-        await waitFor(() => expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining("/assign"), expect.anything()));
-      }
-    }
-
-    // Record Internal Verification modal (lines 951, 753-766, 1050)
-    const verBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.match(/Record internal verification/i),
-    );
-    if (verBtn) {
-      fireEvent.click(verBtn);
-      await waitFor(() =>
-        expect(
-          Array.from(document.body.querySelectorAll("form")).some((f) =>
-            f.textContent?.includes("Confirm & Record Attestation"),
-          ),
-        ).toBe(true),
-      );
-      const verForm = Array.from(document.body.querySelectorAll("form")).find((f) =>
-        f.textContent?.includes("Confirm & Record Attestation"),
-      )!;
-      fireEvent.submit(verForm);
-      // The mocked latest attempt is PROPOSED, not DEPLOYED: nothing may be recorded, and the form says so.
-      await waitFor(() => expect(document.body.textContent).toContain("There is no deployed fix attempt"), { timeout: 2000 });
-      expect(fetchSpy.mock.calls.some(([u]) => String(u).includes("/retest"))).toBe(false);
-      expect(
-        fetchSpy.mock.calls.some(([u, init]) => String(u).endsWith("/state") && String((init as RequestInit)?.body).includes("VERIFIED_INTERNAL")),
-      ).toBe(false);
-    }
-
-    // Intake Audit tab -> toggle raw OpenPGP armor (line 1004)
-    const intakeTab = Array.from(container.querySelectorAll('[role="tab"]')).find((t) =>
-      t.textContent?.match(/Intake|Audit/i),
-    );
-    if (intakeTab) {
-      fireEvent.click(intakeTab);
-      const armorBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-        b.textContent?.match(/OpenPGP|Armor|Raw/i),
-      );
-      if (armorBtn) fireEvent.click(armorBtn);
-    }
-
-    // Remediation tab -> verify commit (575-585), edit commit SHA (981-982), empty deployedAt guard (618-619), request retest (616-644), retest fail (666-673), propose new fix (997-998), cancel proposed fix (646-653), request retest, retest pass (655-664), clear feedback alert (968)
-    const remTab = Array.from(container.querySelectorAll('[role="tab"]')).find((t) =>
-      t.textContent?.match(/Remediation/i),
-    );
-    if (remTab) {
-      fireEvent.click(remTab);
-      // Clear remediation feedback alert if shown (line 968)
-      const fbClose = container.querySelector(".mantine-Alert-closeButton");
-      if (fbClose) fireEvent.click(fbClose);
-
-      // Edit manual commit SHA input (lines 981-982)
-      container.querySelectorAll("button").forEach((b) => {
-        if (b.textContent?.match(/Manual|Enter manually/i)) fireEvent.click(b);
-      });
-      const shaInp = container.querySelector<HTMLInputElement>('input[value*="c4f92d8"]');
-      if (shaInp) fireEvent.change(shaInp, { target: { value: "deadbeef1234567890abcdef1234567890abcdef" } });
-
-      const verifyCommitBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-        b.textContent?.includes("Verify Selected Commit"),
-      );
-      if (verifyCommitBtn) {
-        fireEvent.click(verifyCommitBtn);
-        await waitFor(() => expect(container.textContent).toContain("Live GitHub Verification"));
-      }
-
-      const findButton = (re: RegExp) => Array.from(container.querySelectorAll("button")).find((b) => re.test(b.textContent || ""));
-
-      // FR-6.1: the panel follows the server state (FIX_PROPOSED here). Cancelling returns to ACCEPTED; the server
-      // supersedes the attempt, so the next proposal is attempt #3.
-      await waitFor(() => expect(findButton(/Cancel proposed fix/)).toBeTruthy());
-      fireEvent.click(findButton(/Cancel proposed fix/)!);
-      await waitFor(() => expect(container.textContent).toContain("Proposed fix #2 cancelled. The next proposal will be attempt #3."));
-      expect(fetchSpy.mock.calls.some(([u, i]) => String(u).includes("/remediation") && i?.method === "POST")).toBe(false);
-
-      // Proposing creates the attempt on the server and then moves the report to FIX_PROPOSED.
-      await waitFor(() => expect(findButton(/Propose fix \(attempt #3\)/)).toBeTruthy());
-      fireEvent.click(findButton(/Propose fix \(attempt #3\)/)!);
-      await waitFor(() => expect(container.textContent).toContain("Fix attempt #3 proposed."));
-
-      // Recording the deployment and requesting the retest sends the environment and version, then the transition.
-      await waitFor(() => expect(findButton(/Record deployment and request retest/)).toBeTruthy());
-      fireEvent.click(findButton(/Record deployment and request retest/)!);
-      await waitFor(() => expect(container.textContent).toContain("Deployment recorded and retest requested."));
-      const deployPost = fetchSpy.mock.calls
-        .filter(([u, i]) => String(u).includes("/remediation") && i?.method === "POST")
-        .map(([, i]) => JSON.parse(String(i?.body)))
-        .find((b) => b.status === "DEPLOYED");
-      expect(deployPost).toMatchObject({ status: "DEPLOYED", deploymentEnv: "Production", deployedVersion: "v1.2.0" });
-      expect(deployPost.attemptNo).toBeUndefined();
-      expect(container.textContent).not.toMatch(/Record Retest Pass|Record Retest Failure|Researcher Alex Rivera attested/i);
-    }
-
-    // Discussion view has no simulated researcher actions; replies use the guest tracking flow.
-    const discTab = Array.from(container.querySelectorAll('[role="tab"]')).find((t) =>
-      t.textContent?.match(/Discussion/i),
-    );
-    if (discTab) {
-      fireEvent.click(discTab);
-      expect(container.textContent).not.toMatch(/Simulate Researcher Reply|Alex Rivera.*typing/i);
-    }
-
-    // Back to Reports (line 948)
-    const backBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.match(/Back/i),
-    );
-    if (backBtn) fireEvent.click(backBtn);
-
-    // Master Key modal via sidebar (line 849) & Logout (lines 394-399)
-    const masterKeyBox = Array.from(container.querySelectorAll<HTMLElement>("button.ws-nav-button")).find(
-      (d) => d.textContent?.includes("Recovery"),
-    );
-    if (masterKeyBox) fireEvent.click(masterKeyBox);
-    const signOutBtn = container.querySelector('button[aria-label="Sign Out"], button[title="Sign Out"]');
-    if (signOutBtn) {
-      fireEvent.click(signOutBtn);
-      await waitFor(() => expect(fetchSpy).toHaveBeenCalledWith("/api/auth/logout", expect.anything()));
-    }
-
-    expect(INITIAL_DISCUSSIONS.length + INITIAL_PROGRAMS.length + INITIAL_REPORTS.length + INITIAL_TRIAGE_MEMBERS.length).toBeGreaterThan(0);
-    unmount();
-  }, 60_000);
-
-  it("covers WorkspacePage error paths (workspace creation error, commit verify error & clear, assign defender error)", async () => {
-    const fetchSpy = buildFetchMock({
-      orgId: realOrgId,
-      orgSlug: "real-corp",
-      createWorkspaceFail: true,
-      assignFail: true,
-    });
-    const origImpl = fetchSpy.getMockImplementation()!;
-    fetchSpy.mockImplementation(async (input, init) => {
-      const url = typeof input === "string" ? input : input.toString();
-      if (url.includes("/api/github/verify-commit")) {
-        return new Response(JSON.stringify({ verified: false, error: "Commit not found on branch" }), { status: 404 });
-      }
-      return origImpl(input, init);
-    });
-
-    window.history.replaceState({}, "", "/workspace?orgSlug=beta-org&view=workspaces");
-    const { container, unmount } = renderWithMantine(<WorkspacePage />);
-    await waitFor(() => expect(container.textContent).toContain("Real Corp"));
-
-    // 1. Workspace creation failure catch (line 426)
-    const createWsBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.match(/Create.*Workspace|New Workspace/i),
-    );
-    if (createWsBtn) {
-      fireEvent.click(createWsBtn);
-      await waitFor(() => expect(document.body.querySelector("form")).toBeTruthy());
-      const wsForm = document.body.querySelector("form")!;
-      const wsInputs = Array.from(wsForm.querySelectorAll<HTMLInputElement>("input"));
-      if (wsInputs[0]) fireEvent.change(wsInputs[0], { target: { value: "Conflict Co" } });
-      await waitFor(() => expect(wsInputs[1]?.value).toBe("conflict-co"));
-      fireEvent.submit(wsForm);
-      await waitFor(() => expect(document.body.textContent).toContain("Workspace slug conflict"));
-      const closeWs = document.body.querySelector(".mantine-Modal-close");
-      if (closeWs) fireEvent.click(closeWs);
-    }
-
-    // 2. Navigate to Report -> Assign Defender 403 error (line 612) & Verify Commit 404 error + clear (lines 582, 990)
-    const navReps = Array.from(container.querySelectorAll<HTMLElement>("button.ws-nav-button")).find(
-      (d) => d.textContent?.includes("Vulnerability Reports"),
-    );
-    if (navReps) fireEvent.click(navReps);
-    const repRow = container.querySelector("tbody tr");
-    if (repRow) fireEvent.click(repRow);
-    await waitFor(() => expect(container.textContent).toContain("View remediation"));
-
-    const assignInput = container.querySelector<HTMLInputElement>('input[placeholder*="Assign"], input[readonly]');
-    if (assignInput) {
-      fireEvent.click(assignInput);
-      const defOpt = Array.from(document.body.querySelectorAll('[role="option"]')).find((o) =>
-        o.textContent?.includes("Bob"),
-      );
-      if (defOpt) {
-        fireEvent.click(defOpt);
-        await waitFor(() => expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining("/assign"), expect.anything()));
-      }
-    }
-
-    const remTab = Array.from(container.querySelectorAll('[role="tab"]')).find((t) =>
-      t.textContent?.match(/Remediation/i),
-    );
-    if (remTab) {
-      fireEvent.click(remTab);
-      const verifyCommitBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-        b.textContent?.includes("Verify Selected Commit"),
-      );
-      if (verifyCommitBtn) {
-        fireEvent.click(verifyCommitBtn);
-        await waitFor(() => expect(container.textContent).toContain("Commit not found on branch"));
-        container.querySelectorAll(".mantine-Alert-closeButton").forEach((btn) => fireEvent.click(btn));
-      }
-    }
-    unmount();
-  }, 60_000);
+  it("finds a report by its number", async () => {
+    buildFetchMock();
+    renderWithMantine(<WorkspacePage />);
+    await screen.findByText("Server Synced IDOR");
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    const box = await screen.findByRole("combobox", { name: "Search this workspace" });
+    fireEvent.change(box, { target: { value: "srv-01" } });
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(window.location.search).toBe("?report=SRV-01"));
+  });
 });

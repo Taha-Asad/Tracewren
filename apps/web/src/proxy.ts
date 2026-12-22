@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import { buildContentSecurityPolicy, generateNonce } from "./lib/csp";
 
 const SESSION_TOKEN_REGEX = /^[a-f0-9]{64}$/i;
-const PROTECTED_PREFIXES = ["/workspace", "/onboarding", "/api/github"];
+const PROTECTED_PREFIXES = ["/workspace", "/settings", "/onboarding", "/api/github"];
 
 function isProtected(pathname: string): boolean {
   if (pathname === "/workspace/new" || pathname.startsWith("/workspace/new/")) return false;
@@ -49,6 +49,7 @@ export const config = {
   matcher: [
     // Auth-protected routes always run the proxy, prefetches included.
     { source: "/workspace/:path*" },
+    { source: "/settings/:path*" },
     { source: "/onboarding/:path*" },
     { source: "/api/github/:path*" },
     {

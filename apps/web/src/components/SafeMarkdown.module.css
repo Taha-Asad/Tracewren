@@ -1,13 +1,13 @@
 .root { color: var(--text-primary); line-height: 1.6; overflow-wrap: anywhere; }
 .root p { margin: 0.45em 0; white-space: pre-wrap; }
-.root h1, .root h2, .root h3, .root h4, .root h5, .root h6 { margin: 0.6em 0 0.3em; font-weight: 700; }
+.root h1, .root h2, .root h3, .root h4, .root h5, .root h6 { margin: 1.4em 0 0.4em; font-size: var(--type-h4); line-height: 1.4; font-weight: 600; } .root > :first-child { margin-top: 0; }
 .root ul, .root ol { margin: 0.45em 0; padding-left: 1.4rem; }
 .root li { margin: 0.2em 0; }
 .root a { text-decoration: underline; }
 .root code { font-family: var(--font-mono); font-size: 0.88em; padding: 0.1em 0.35em; border-radius: 4px; background: var(--surface-subtle); }
 .root pre { margin: 0.5em 0; padding: 0.75em; overflow-x: auto; border-radius: 6px; background: var(--surface-subtle); }
 .root pre code { padding: 0; background: transparent; }
-.root blockquote { margin: 0.5em 0; padding-left: 0.75em; border-left: 3px solid var(--border-subtle); color: var(--text-secondary); }
+.root blockquote { margin: 0.5em 0; padding: 0.6em 1em; border-radius: 10px; background: var(--c-tint); color: var(--text-secondary); }
 .root hr { border: 0; border-top: 1px solid var(--border-subtle); margin: 0.75em 0; }
 .root table { border-collapse: collapse; display: block; overflow-x: auto; max-width: 100%; }
 .root th, .root td { border: 1px solid var(--border-subtle); padding: 0.3em 0.6em; text-align: left; }

@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { Alert, Button, Group, Modal, Select, Stack, Text, Textarea, TextInput } from "@mantine/core";
+import { Modal, Select, Stack, Textarea, TextInput } from "@mantine/core";
+import { Note } from "@/components/ui/Bits";
+import { Button } from "@/components/ui/Button";
 import { createProgramApi } from "../workspace-actions";
 import { StepUpCodeInput } from "../StepUpCodeInput";
 import type { ProgramItem } from "../types";
@@ -81,13 +83,12 @@ export function CreateProgramModal({ opened, onClose, organizationId, onCreated 
     <Modal
       opened={opened}
       onClose={close}
-      title={<Text fw={700}>Create a disclosure program</Text>}
+      title="New program"
       centered
       size="lg"
-      styles={{ content: { backgroundColor: "var(--surface-card)" } }}
     >
       <form onSubmit={submit}>
-        <Stack gap="md">
+        <Stack gap={18}>
           <TextInput label="Program name" placeholder="Mobile apps and API" required value={name} disabled={submitting}
             onChange={(e) => setName(e.currentTarget.value)} />
           <TextInput
@@ -102,26 +103,26 @@ export function CreateProgramModal({ opened, onClose, organizationId, onCreated 
           <Select
             label="Visibility"
             data={[
-              { label: "Public: listed with a security.txt manifest", value: "PUBLIC" },
+              { label: "Public: anyone can find it", value: "PUBLIC" },
               { label: "Invite only: not listed publicly", value: "INVITE_ONLY" },
             ]}
             value={visibility}
             disabled={submitting}
             onChange={(v) => setVisibility(v === "INVITE_ONLY" ? "INVITE_ONLY" : "PUBLIC")}
           />
-          <Textarea label="In scope (one asset per line)" placeholder={"api.example.com\nhttps://app.example.com"} required minRows={3}
+          <Textarea label="In scope (one asset per line)" placeholder={"api.example.com\nhttps://app.example.com"} required autosize minRows={3}
             value={inScope} disabled={submitting} onChange={(e) => setInScope(e.currentTarget.value)} />
-          <Textarea label="Out of scope (one per line)" placeholder={"Third-party services\nDenial of service testing"} minRows={2}
+          <Textarea label="Out of scope (one per line)" placeholder={"Third-party services\nDenial of service testing"} autosize minRows={2}
             value={outOfScope} disabled={submitting} onChange={(e) => setOutOfScope(e.currentTarget.value)} />
           <Textarea label="Safe harbor and rules (optional)" description="Shown on the public program page. Leave empty for the standard terms."
-            minRows={2} value={policy} disabled={submitting} onChange={(e) => setPolicy(e.currentTarget.value)} />
+            autosize minRows={2} value={policy} disabled={submitting} onChange={(e) => setPolicy(e.currentTarget.value)} />
           <StepUpCodeInput value={code} onChange={setCode} disabled={submitting}
             description="Creating a program is an owner action and needs a fresh authenticator code." />
-          {error && <Alert color="red" variant="light">{error}</Alert>}
-          <Group justify="flex-end" mt="sm">
-            <Button variant="subtle" color="gray" onClick={close} disabled={submitting}>Cancel</Button>
-            <Button type="submit" color="teal" loading={submitting}>Create program</Button>
-          </Group>
+          {error && <Note kind="bad" title="The program was not created">{error}</Note>}
+          <div className="u-row">
+            <Button kind="plain" onClick={close} disabled={submitting}>Cancel</Button>
+            <Button type="submit" disabled={submitting}>Create program</Button>
+          </div>
         </Stack>
       </form>
     </Modal>

@@ -6,6 +6,9 @@ import QRCode from "qrcode";
 import { verifyTotpClient } from "@/lib/totp-verify";
 import { generateTotpSecret } from "@/lib/totp-secret";
 import { generateOpenPgpV6Keypair, runRecoveryKeyDecryptionChallenge } from "@/lib/openpgp-v6";
+import { saveEncryptedKey } from "@/lib/key-vault";
+import { domainChallenge } from "@/lib/domain-challenge";
+import { BRAND } from "@/lib/brand";
 import type { UserProfile, Membership } from "./onboarding-shared";
 
 /**
@@ -29,8 +32,6 @@ export function useOnboardingFlow() {
   // Step 1: Workspace Identity
   const [orgName, setOrgName] = useState("");
   const [orgSlug, setOrgSlug] = useState("");
-  const [programName, setProgramName] = useState("Portal disclosure");
-  const [securityContactUrl, setSecurityContactUrl] = useState("");
   const [step1Completed, setStep1Completed] = useState(false);
   const [step1Error, setStep1Error] = useState<string | null>(null);
 
@@ -38,10 +39,8 @@ export function useOnboardingFlow() {
   const [mfaSecret, setMfaSecret] = useState("");
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>("");
   const [mfaCode, setMfaCode] = useState("");
-  const [showManualSecret, setShowManualSecret] = useState(false);
   const [mfaVerified, setMfaVerified] = useState(false);
   const [mfaError, setMfaError] = useState<string | null>(null);
-  const [secretCopied, setSecretCopied] = useState(false);
 
   // Step 3: Domain Proof
   const [domainInput, setDomainInput] = useState("");
@@ -49,8 +48,6 @@ export function useOnboardingFlow() {
   const [domainVerifying, setDomainVerifying] = useState(false);
   const [domainCheckedTime, setDomainCheckedTime] = useState<string | null>(null);
   const [domainError, setDomainError] = useState<string | null>(null);
-  const [copiedTxtHost, setCopiedTxtHost] = useState(false);
-  const [copiedTxtValue, setCopiedTxtValue] = useState(false);
 
   // Step 4: Personal Local Key
   const [personalPassphrase, setPersonalPassphrase] = useState("");
@@ -71,11 +68,6 @@ export function useOnboardingFlow() {
   const [recoveryError, setRecoveryError] = useState<string | null>(null);
 
   // Step 6: Program Defenders
-  const [defenders, setDefenders] = useState([
-    { id: "owner", name: "Sarah Chen", role: "Owner / defender", active: true, keyStatus: "active personal key" },
-    { id: "def1", name: "Mina Patel", role: "Program defender", active: true, keyStatus: "active personal key" },
-    { id: "def2", name: "Jonah Brooks", role: "Program defender", active: true, keyStatus: "active personal key" },
-  ]);
   const [defendersConfirmed, setDefendersConfirmed] = useState(false);
 
   // Step 7: Sign & Activate
@@ -112,14 +104,12 @@ export function useOnboardingFlow() {
           if (current.domain) {
             const cleanDomain = current.domain.replace(/^https?:\/\//, "").replace(/\/+$/, "");
             setDomainInput(cleanDomain);
-            setSecurityContactUrl(`https://${cleanDomain}/security`);
           } else {
-            setDomainInput(`${current.organizationSlug}.example`);
-            setSecurityContactUrl(`https://${current.organizationSlug}.example/security`);
+            setDomainInput("");
           }
           if (current.domainVerified) {
             setDomainVerified(true);
-            setDomainCheckedTime("Pre-verified in DNS registry");
+            setDomainCheckedTime("Checked earlier");
           }
           if (current.organizationName && current.organizationSlug) {
             setStep1Completed(true);
@@ -143,13 +133,8 @@ export function useOnboardingFlow() {
               setActiveStep(Math.min(parsed, highestUnlocked));
             }
           } else {
-            // Default to Step 1 so the entire onboarding wizard is presented from the beginning
-            setActiveStep(1);
-          }
-          if (data.user?.fullName) {
-            setDefenders((prev) =>
-              prev.map((d) => (d.id === "owner" ? { ...d, name: data.user.fullName || "Owner" } : d))
-            );
+            // Two-step sign-in is usually set up while creating the workspace, so start at the first open step.
+            setActiveStep(data.user?.mfaEnabled ? Math.min(highestUnlocked, 3) : 1);
           }
         }
         setLoading(false);
@@ -179,7 +164,7 @@ export function useOnboardingFlow() {
   // Generate scannable RFC 6238 TOTP QR code data URL
   useEffect(() => {
     if (mfaSecret) {
-      const issuer = "caulvyn";
+      const issuer = BRAND;
       const account = user?.email || "owner@example.com";
       const otpauthUri = `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(
         account
@@ -189,7 +174,7 @@ export function useOnboardingFlow() {
         width: 220,
         margin: 2,
         color: {
-          dark: "#0B2E22",
+          dark: "#0E3B39",
           light: "#FFFFFF",
         },
         errorCorrectionLevel: "M",
@@ -198,6 +183,20 @@ export function useOnboardingFlow() {
         .catch((err) => console.error("QR Code generation error:", err));
     }
   }, [mfaSecret, user?.email]);
+
+  // The record to publish depends on the workspace and the domain, exactly as the server computes it.
+  const [dnsRecord, setDnsRecord] = useState({ name: "", value: "" });
+  const organizationId = activeOrg?.organizationId;
+  useEffect(() => {
+    if (!organizationId || !domainInput.trim()) return;
+    let cancelled = false;
+    void domainChallenge(organizationId, domainInput).then((record) => {
+      if (!cancelled) setDnsRecord(record);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [organizationId, domainInput]);
 
   // Step completion checker
   const isStepCompleted = (stepId: number): boolean => {
@@ -225,7 +224,7 @@ export function useOnboardingFlow() {
   const handleSaveStep1 = () => {
     setStep1Error(null);
     if (!orgName.trim() || !orgSlug.trim()) {
-      setStep1Error("Organization name and slug are required.");
+      setStep1Error("This workspace has no name or address yet.");
       return;
     }
     if (!mfaSecret && !mfaVerified) {
@@ -247,12 +246,12 @@ export function useOnboardingFlow() {
       return;
     }
     if (!/^\d{6}$/.test(cleanCode)) {
-      setMfaError("Please enter a valid 6-digit numerical authenticator code.");
+      setMfaError("Enter the 6-digit code from your authenticator app.");
       return;
     }
     const isValid = await verifyTotpClient(mfaSecret, cleanCode);
     if (!isValid) {
-      setMfaError("Invalid authenticator code. Please enter the current 6-digit code from your authenticator app.");
+      setMfaError("Invalid authenticator code. Enter the one your app shows now.");
       return;
     }
     try {
@@ -267,11 +266,11 @@ export function useOnboardingFlow() {
       });
       if (!enrollRes.ok) {
         const errData = await enrollRes.json().catch(() => ({}));
-        setMfaError(errData.message || "Unable to persist authenticator enrollment. Please try a fresh 6-digit code.");
+        setMfaError(errData.message || "Two-step sign-in was not saved. Wait for a new code and try again.");
         return;
       }
     } catch {
-      setMfaError("Network error while saving authenticator enrollment. Please retry.");
+      setMfaError("We could not reach the server, so two-step sign-in was not saved. Try again.");
       return;
     }
     setMfaVerified(true);
@@ -300,7 +299,7 @@ export function useOnboardingFlow() {
 
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.message || "Failed to verify DNS TXT record.");
+        throw new Error(errorData.message || "The record was not found.");
       }
 
       setDomainVerified(true);
@@ -308,7 +307,7 @@ export function useOnboardingFlow() {
       setMaxUnlockedStep((prev) => Math.max(prev, 4));
       setActiveStep(4);
     } catch (err: unknown) {
-      setDomainError(err instanceof Error ? err.message : "Domain verification failed.");
+      setDomainError(err instanceof Error ? err.message : "The record was not found.");
     } finally {
       setDomainVerifying(false);
     }
@@ -318,11 +317,11 @@ export function useOnboardingFlow() {
   const handleGeneratePersonalKey = async () => {
     setPersonalKeyError(null);
     if (!personalPassphrase || personalPassphrase.length < 8) {
-      setPersonalKeyError("Local encryption passphrase must be at least 8 characters long.");
+      setPersonalKeyError("Use at least 8 characters.");
       return;
     }
     if (personalPassphrase !== confirmPersonalPassphrase) {
-      setPersonalKeyError("Passphrases do not match.");
+      setPersonalKeyError("The two passphrases do not match.");
       return;
     }
 
@@ -345,7 +344,7 @@ export function useOnboardingFlow() {
       });
       if (!regRes.ok && regRes.status !== 409) {
         const errData = await regRes.json().catch(() => ({}));
-        throw new Error(errData.message || "Failed to register OpenPGP v6 public key.");
+        throw new Error(errData.message || "Your public key was not saved.");
       }
 
       setPersonalKeyFingerprint(kp.fingerprint);
@@ -370,11 +369,25 @@ export function useOnboardingFlow() {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
+      // Keep the passphrase-protected key in this browser too, so reports open here without importing the file.
+      if (user?.id) {
+        await saveEncryptedKey({
+          fingerprint: kp.fingerprint,
+          userId: user.id,
+          label: "Key made during setup",
+          publicKeyArmored: kp.publicKeyArmored,
+          privateKeyArmored: kp.privateKeyArmored,
+          createdAt: kp.createdAt,
+        }).catch(() => {
+          // Storage can be blocked (private windows). The downloaded file still works.
+        });
+      }
+
       setPersonalKeyGenerated(true);
       setMaxUnlockedStep((prev) => Math.max(prev, 5));
       setActiveStep(5);
     } catch (err: unknown) {
-      setPersonalKeyError(err instanceof Error ? err.message : "Failed to generate personal OpenPGP v6 key.");
+      setPersonalKeyError(err instanceof Error ? err.message : "Your key was not created. Try again.");
     }
   };
 
@@ -382,16 +395,16 @@ export function useOnboardingFlow() {
   const handleDownloadRecoveryKey = async () => {
     setRecoveryError(null);
     if (!recoveryPassphrase || recoveryPassphrase.length < 8) {
-      setRecoveryError("Offline recovery passphrase must be at least 8 characters long.");
+      setRecoveryError("Use at least 8 characters.");
       return;
     }
     if (recoveryPassphrase !== confirmRecoveryPassphrase) {
-      setRecoveryError("Passphrases do not match.");
+      setRecoveryError("The two passphrases do not match.");
       return;
     }
     if (personalPassphrase && recoveryPassphrase === personalPassphrase) {
       setRecoveryError(
-        "Security risk: Master recovery passphrase must be different from your personal encryption passphrase.",
+        "This must be different from your key passphrase. Otherwise losing one loses both.",
       );
       return;
     }
@@ -419,18 +432,18 @@ export function useOnboardingFlow() {
 
       setRecoveryDownloaded(true);
     } catch (err: unknown) {
-      setRecoveryError(err instanceof Error ? err.message : "Failed to generate offline Master Recovery Key.");
+      setRecoveryError(err instanceof Error ? err.message : "The recovery key was not created. Try again.");
     }
   };
 
   const handleRunRecoveryTest = async () => {
     setRecoveryError(null);
     if (!recoveryDownloaded || !recoveryPublicKeyArmored || !recoveryPrivateKeyArmored) {
-      setRecoveryError("Please download org-recovery-key.asc before running the decryption challenge.");
+      setRecoveryError("Download the recovery key first.");
       return;
     }
     if (!testPassphrase) {
-      setRecoveryError("Enter the offline key passphrase to decrypt the test challenge.");
+      setRecoveryError("Enter the recovery passphrase to test the key.");
       return;
     }
 
@@ -440,7 +453,7 @@ export function useOnboardingFlow() {
       passphrase: testPassphrase,
     });
     if (!ok) {
-      setRecoveryError("Decryption challenge failed: The provided passphrase could not decrypt the recovery key challenge.");
+      setRecoveryError("That passphrase does not open the recovery key. Try again, or download a new one.");
       return;
     }
 
@@ -484,7 +497,7 @@ export function useOnboardingFlow() {
 
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.message || "Failed to complete security onboarding.");
+        throw new Error(errorData.message || "Setup was not finished.");
       }
 
       setActivatedSuccess(true);
@@ -492,14 +505,14 @@ export function useOnboardingFlow() {
         router.push("/workspace");
       }, 1500);
     } catch (err: unknown) {
-      setActivationError(err instanceof Error ? err.message : "Activation failed. Please retry.");
+      setActivationError(err instanceof Error ? err.message : "Setup was not finished. Try again.");
     } finally {
       setActivating(false);
     }
   };
 
-  const dnsTxtRecordName = `_bbt-challenge.${domainInput || "example.com"}`;
-  const dnsTxtRecordValue = `bbt-verification=${activeOrg?.organizationId?.slice(0, 16) || "9b1deb4d3b7d4bad"}`;
+  const dnsTxtRecordName = domainInput.trim() ? dnsRecord.name : "";
+  const dnsTxtRecordValue = domainInput.trim() ? dnsRecord.value : "";
 
   return {
     router,
@@ -520,10 +533,6 @@ export function useOnboardingFlow() {
     setOrgName,
     orgSlug,
     setOrgSlug,
-    programName,
-    setProgramName,
-    securityContactUrl,
-    setSecurityContactUrl,
     step1Completed,
     setStep1Completed,
     step1Error,
@@ -534,14 +543,10 @@ export function useOnboardingFlow() {
     setQrCodeDataUrl,
     mfaCode,
     setMfaCode,
-    showManualSecret,
-    setShowManualSecret,
     mfaVerified,
     setMfaVerified,
     mfaError,
     setMfaError,
-    secretCopied,
-    setSecretCopied,
     domainInput,
     setDomainInput,
     domainVerified,
@@ -552,10 +557,6 @@ export function useOnboardingFlow() {
     setDomainCheckedTime,
     domainError,
     setDomainError,
-    copiedTxtHost,
-    setCopiedTxtHost,
-    copiedTxtValue,
-    setCopiedTxtValue,
     personalPassphrase,
     setPersonalPassphrase,
     confirmPersonalPassphrase,
@@ -584,8 +585,6 @@ export function useOnboardingFlow() {
     setRecoveryChallengePassed,
     recoveryError,
     setRecoveryError,
-    defenders,
-    setDefenders,
     defendersConfirmed,
     setDefendersConfirmed,
     activating,

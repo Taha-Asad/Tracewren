@@ -1,243 +1,62 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import {
-  Badge,
-  Box,
-  Button,
-  Card,
-  Container,
-  Group,
-  Loader,
-  SimpleGrid,
-  Stack,
-  Text,
-  TextInput,
-  Title,
-} from "@mantine/core";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
-import { ArrowRightIcon, ShieldIcon } from "@/components/workspace/icons";
-
-interface PublicProgram {
-  id: string;
-  organizationId: string;
-  name: string;
-  slug: string;
-  visibility: string;
-  policyMarkdown?: string;
-  inScope?: string[];
-  outOfScope?: string[];
-  organization?: {
-    id: string;
-    name: string;
-    slug: string;
-    domain?: string | null;
-    domainVerified?: boolean;
-  };
-}
+import { TextInput } from "@mantine/core";
+import { EmptyDrawer } from "@/components/art/EmptyDrawer";
+import { TrayEmpty } from "@/components/art/TrayEmpty";
+import { Unplugged } from "@/components/art/Unplugged";
+import { ProgramRows } from "@/components/programs/ProgramRows";
+import { SitePage } from "@/components/site/SitePage";
+import { StatePanel } from "@/components/ui/Bits";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
+import { loadPublicPrograms, type PublicProgram } from "@/lib/public-programs";
 
 export default function PublicProgramsPage() {
-  const [programs, setPrograms] = useState<PublicProgram[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [programs, setPrograms] = useState<PublicProgram[] | null | undefined>(undefined);
   const [search, setSearch] = useState("");
 
-  useEffect(() => {
-    fetch("/api/v1/public/programs")
-      .then((res) => (res.ok ? res.json() : []))
-      .then((data) => {
-        if (Array.isArray(data)) setPrograms(data);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
+  const load = () => { void loadPublicPrograms().then(setPrograms); };
+  useEffect(load, []);
 
-  const filtered = programs.filter((p) => {
-    const q = search.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      p.name.toLowerCase().includes(q) ||
-      p.slug.toLowerCase().includes(q) ||
-      (p.organization?.name || "").toLowerCase().includes(q)
-    );
-  });
+  const q = search.trim().toLowerCase();
+  const found = (programs ?? []).filter((p) => !q || [p.name, p.slug, p.organization?.name, p.organization?.domain, ...(p.inScope ?? [])].some((v) => v?.toLowerCase().includes(q)));
 
   return (
-    <Box
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        flexDirection: "column",
-        backgroundColor: "var(--canvas-bg)",
-      }}
-    >
-      <Navbar />
+    <SitePage>
+      <div className="u-row" style={{ justifyContent: "space-between", alignItems: "flex-end", gap: "24px 48px", marginBottom: 28 }}>
+        <h1>Find where to report it.</h1>
+        <TextInput
+          type="search"
+          label="Company, domain or app"
+          placeholder={programs?.length ? `Search ${programs.length} open ${programs.length === 1 ? "program" : "programs"}` : "Search programs"}
+          leftSection={<Icon name="search" size={18} />}
+          value={search}
+          onChange={(e) => setSearch(e.currentTarget.value)}
+          style={{ flex: "0 1 520px", minWidth: "min(100%, 280px)" }}
+        />
+      </div>
 
-      <Box component="main" style={{ flex: 1, padding: "var(--page-pad-y) 0" }}>
-        <Container size="var(--container-max-width)" px={{ base: "md", md: "xl" }} style={{ maxWidth: "var(--container-max-width)" }}>
-          <Stack gap="xl">
-            <Box>
-              <Text
-                size="xs"
-                fw={700}
-                style={{
-                  color: "var(--heading-accent)",
-                  letterSpacing: "0.08em",
-                  textTransform: "uppercase",
-                  marginBottom: "8px",
-                }}
-              >
-                Public Vulnerability Disclosure Directory
-              </Text>
-              <Title
-                order={1}
-                style={{
-                  fontFamily: "var(--font-display)",
-                  fontSize: "var(--type-h2)",
-                  fontWeight: 800,
-                  letterSpacing: "-0.03em",
-                  color: "var(--text-primary)",
-                  lineHeight: 1.15,
-                }}
-              >
-                Active Public Security Programs
-              </Title>
-              <Text
-                mt="xs"
-                style={{
-                  fontSize: "var(--type-lead)",
-                  color: "var(--text-secondary)",
-                  maxWidth: "62ch",
-                  lineHeight: 1.6,
-                }}
-              >
-                Browse authorized public disclosure scopes and submit encrypted vulnerability findings as a guest researcher without creating an account.
-              </Text>
-            </Box>
-
-            <Group justify="space-between" align="center" wrap="wrap" gap="md">
-              <TextInput
-                placeholder="Filter programs by name, organization, or slug..."
-                value={search}
-                onChange={(e) => setSearch(e.currentTarget.value)}
-                style={{ minWidth: 280, maxWidth: 420, flex: 1 }}
-              />
-              <Button
-                component={Link}
-                href="/cvss"
-                variant="outline"
-                size="sm"
-                style={{
-                  borderColor: "var(--border-contrast)",
-                  color: "var(--text-primary)",
-                }}
-              >
-                Open CVSS 3.1 Calculator
-              </Button>
-            </Group>
-
-            {loading ? (
-              <Box py="xl" style={{ display: "flex", justifyContent: "center" }}>
-                <Loader color="dark" size="md" />
-              </Box>
-            ) : filtered.length === 0 ? (
-              <Card
-                p="xl"
-                radius="md"
-                style={{
-                  backgroundColor: "var(--surface-card)",
-                  border: "1px dashed var(--border-contrast)",
-                }}
-              >
-                <Text fw={700} size="md" style={{ color: "var(--text-primary)" }}>
-                  No matching public programs found
-                </Text>
-                <Text size="sm" c="dimmed" mt={4}>
-                  Public programs published by tenant organizations will appear here automatically.
-                </Text>
-              </Card>
-            ) : (
-              <SimpleGrid cols={{ base: 1, md: 2, lg: 3 }} spacing="lg">
-                {filtered.map((prog) => (
-                  <Card
-                    key={prog.id}
-                    p="lg"
-                    radius="md"
-                    style={{
-                      backgroundColor: "var(--surface-card)",
-                      border: "1px solid var(--border-contrast)",
-                      display: "flex",
-                      flexDirection: "column",
-                      justifyContent: "space-between",
-                    }}
-                  >
-                    <Box>
-                      <Group justify="space-between" align="flex-start" mb="xs">
-                        <Group gap={8} align="center">
-                          <ShieldIcon size={18} color="var(--heading-accent)" />
-                          <Text fw={700} size="md" style={{ color: "var(--text-primary)" }}>
-                            {prog.name}
-                          </Text>
-                        </Group>
-                        <Badge
-                          variant="light"
-                          styles={{
-                            root: {
-                              backgroundColor: "var(--surface-banner)",
-                              color: "var(--surface-banner-text)",
-                              fontSize: "12px",
-                              padding: "8px 12px",
-                              height: "auto",
-                              lineHeight: 1.2,
-                              borderRadius: "6px",
-                              textTransform: "uppercase",
-                              fontWeight: 700,
-                            },
-                          }}
-                        >
-                          PUBLIC
-                        </Badge>
-                      </Group>
-
-                      <Text size="xs" ff="monospace" c="dimmed" mb="sm">
-                        org: {prog.organization?.name || prog.slug} · scope: {prog.slug}
-                      </Text>
-
-                      <Text size="sm" c="dimmed" lineClamp={3} mb="md" style={{ lineHeight: 1.55 }}>
-                        {(prog.policyMarkdown || "Authorized security research covered under standard safe harbor terms.").replace(/[#*]/g, "")}
-                      </Text>
-                    </Box>
-
-                    <Box pt="sm" style={{ borderTop: "1px solid var(--border-subtle)" }}>
-                      <Group justify="space-between" align="center" mb="sm">
-                        <Text size="xs" c="dimmed">
-                          In scope: <strong>{prog.inScope?.length ?? 0}</strong> asset{prog.inScope?.length === 1 ? "" : "s"}
-                        </Text>
-                        {prog.organization?.domainVerified && (
-                          <Text size="xs" c="dimmed">Domain verified</Text>
-                        )}
-                      </Group>
-                      <Button
-                        component={Link}
-                        href={`/programs/${encodeURIComponent(prog.slug)}`}
-                        fullWidth
-                        size="sm"
-                        style={{ backgroundColor: "var(--color-primary)", color: "var(--color-primary-contrast)" }}
-                        rightSection={<ArrowRightIcon size={14} color="currentColor" />}
-                      >
-                        Submit Guest Report
-                      </Button>
-                    </Box>
-                  </Card>
-                ))}
-              </SimpleGrid>
-            )}
-          </Stack>
-        </Container>
-      </Box>
-
-      <Footer />
-    </Box>
+      {programs === undefined ? (
+        <p className="u-panel" role="status">Loading programs</p>
+      ) : programs === null ? (
+        <StatePanel art={<Unplugged width={380} />} title="The list did not load." actions={<Button onClick={() => { setPrograms(undefined); load(); }}>Try again</Button>}>
+          We could not reach the directory. If you already have a program’s address, you can still open it directly.
+        </StatePanel>
+      ) : programs.length === 0 ? (
+        <StatePanel art={<TrayEmpty width={340} />} title="No program is open yet." actions={<ButtonLink href="/workspace/new">Start a program</ButtonLink>}>
+          Public programs appear here as soon as a team publishes one.
+        </StatePanel>
+      ) : found.length === 0 ? (
+        <StatePanel art={<EmptyDrawer width={360} />} title={`${search.trim()} has no program here.`} actions={<Button onClick={() => setSearch("")}>Clear search</Button>}>
+          Look for a security.txt file on their site first. If there is none, their support address is the next best place. Do not test systems without permission.
+        </StatePanel>
+      ) : (
+        <>
+          <div className="u-panel" style={{ background: "var(--c-sheet)", paddingBlock: 12 }}><ProgramRows programs={found} /></div>
+          <p className="u-sm u-soft" style={{ marginTop: 20 }}>Rewards, if any, are set and paid by each program.</p>
+        </>
+      )}
+    </SitePage>
   );
 }

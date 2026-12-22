@@ -1,7 +1,27 @@
 import { ProgramItem } from "./types";
 import { mapServerProgram } from "./storage";
-import { orgRequest, verifyStepUp } from "@/lib/api-client";
-import { GitHubCommitData } from "./report/tabs/ReportRemediationTab";
+import { orgRequest, readApiError, verifyStepUp } from "@/lib/api-client";
+
+export interface GitHubCommitData {
+  sha: string;
+  shortSha: string;
+  authorName: string;
+  authorEmail: string;
+  authorLogin: string | null;
+  authorAvatar: string | null;
+  message: string;
+  committedAt: string;
+  gpgVerified: boolean;
+  gpgReason: string;
+  gpgSignature: string | null;
+  htmlUrl: string;
+  repoUrl: string;
+  comparisonStatus: string;
+  aheadBy: number;
+  behindBy: number;
+  targetBranch: string;
+  verifiedAt: string;
+}
 
 export async function createWorkspaceApi(params: {
   orgName: string;
@@ -143,5 +163,6 @@ export async function assignReportDefenderApi(
     credentials: "include",
     body: JSON.stringify(params),
   });
+  if (!res.ok) throw new Error(await readApiError(res, "The report was not reassigned"));
   return res.json();
 }

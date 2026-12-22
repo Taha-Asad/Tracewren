@@ -1,145 +1,86 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Badge, Button, FileButton, Group, PasswordInput, Stack, Table, Text, Textarea } from "@mantine/core";
+import { Note } from "@/components/ui/Bits";
+import { Button } from "@/components/ui/Button";
+import { useKeySession } from "@/components/workspace/key-session";
 import { createReportRewrapper } from "@/lib/openpgp-v6";
 import { listPendingRewraps, rewrapOneReport, type PendingRewrap } from "@/lib/report-rewrap";
+import styles from "./settings.module.css";
 
 type RowStatus = { state: "done" } | { state: "failed"; message: string } | { state: "working" };
 
-export interface RewrapSettingsProps {
-  organizationId: string;
-  /** Report ids that just became stale in this session, so the list refreshes when they appear. */
-  queuedReportIds: string[];
-  canManage: boolean;
-}
-
 /**
- * FR-3.8b: re-encrypts reports still readable only by an older set of keys. Runs entirely in this browser
- * with the defender's own private key; the server receives ciphertext only and checks the inventory is complete.
+ * FR-3.8b: re-seals reports still readable only by an older set of keys. Runs entirely in this browser with the
+ * defender's own unlocked key; the server receives ciphertext only and checks the inventory is complete.
  */
-export function RewrapSettings({ organizationId, queuedReportIds }: RewrapSettingsProps) {
+export function RewrapSettings({ organizationId, stale }: { organizationId: string; /** Changes when reports may have become stale in this session. */ stale: number }) {
+  const key = useKeySession();
   const [pending, setPending] = useState<PendingRewrap[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [privateKey, setPrivateKey] = useState("");
-  const [passphrase, setPassphrase] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<Record<string, RowStatus>>({});
 
-  const reload = useCallback(async () => {
-    try {
-      setPending(await listPendingRewraps(organizationId));
-      setError(null);
-    } catch (err) {
-      setPending([]);
-      setError(err instanceof Error ? err.message : "Reports awaiting re-encryption could not be loaded.");
-    }
-  }, [organizationId]);
-
+  const load = useCallback(
+    () => listPendingRewraps(organizationId).then((rows) => ({ rows, error: null as string | null }), (err: unknown) => ({ rows: null, error: err instanceof Error ? err.message : "The list could not be loaded." })),
+    [organizationId],
+  );
   useEffect(() => {
-    void reload();
-  }, [reload, queuedReportIds.length]);
+    let live = true;
+    void load().then((r) => { if (live) { setPending(r.rows); setError(r.error); } });
+    return () => { live = false; };
+  }, [load, stale]);
 
   const mine = (pending ?? []).filter((p) => p.callerCanRewrap);
 
   const run = async () => {
     if (busy || mine.length === 0) return;
-    if (!privateKey.includes("BEGIN PGP PRIVATE KEY BLOCK")) return setError("Load your private key file (.asc) first.");
+    if (!key.unlocked) return key.askToUnlock();
     setBusy(true);
     setError(null);
-    let rewrapper;
     try {
-      rewrapper = await createReportRewrapper({ privateKeyArmored: privateKey, passphrase });
-    } catch {
-      setBusy(false);
-      return setError("The key could not be unlocked. Check the file and passphrase.");
-    }
-    for (const report of mine) {
-      setStatus((s) => ({ ...s, [report.reportId]: { state: "working" } }));
-      try {
-        await rewrapOneReport(organizationId, report.reportId, rewrapper);
-        setStatus((s) => ({ ...s, [report.reportId]: { state: "done" } }));
-      } catch (err) {
-        setStatus((s) => ({ ...s, [report.reportId]: { state: "failed", message: err instanceof Error ? err.message : "Failed" } }));
+      const rewrapper = await key.withKey((privateKeyArmored) => createReportRewrapper({ privateKeyArmored, passphrase: "" }));
+      for (const report of mine) {
+        setStatus((s) => ({ ...s, [report.reportId]: { state: "working" } }));
+        try {
+          await rewrapOneReport(organizationId, report.reportId, rewrapper);
+          setStatus((s) => ({ ...s, [report.reportId]: { state: "done" } }));
+        } catch (err) {
+          setStatus((s) => ({ ...s, [report.reportId]: { state: "failed", message: err instanceof Error ? err.message : "Failed" } }));
+        }
       }
+      const next = await load();
+      setPending(next.rows ?? pending);
+      setError(next.error);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The reports could not be re-sealed.");
+    } finally {
+      setBusy(false);
     }
-    setPassphrase("");
-    setBusy(false);
-    await reload();
   };
 
-  if (pending === null) return <Text size="sm" c="dimmed">Checking for reports that need re-encrypting.</Text>;
   return (
-    <Stack gap="md">
-      {error && <Alert color="red" variant="light" role="alert">{error}</Alert>}
-      {pending.length === 0 ? (
-        <Text size="sm" c="dimmed">Every report is encrypted for the current set of keys.</Text>
-      ) : (
+    <div className="u-stack">
+      {error && <Note kind="bad" title="That did not work">{error}</Note>}
+      {pending === null && !error && <p role="status">Checking your reports</p>}
+      {pending?.length === 0 && <Note kind="ok" title="Every report is sealed for the right people." />}
+      {pending && pending.length > 0 && (
         <>
-          <Table.ScrollContainer minWidth={420}>
-            <Table verticalSpacing="xs">
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Report</Table.Th>
-                  <Table.Th>Program</Table.Th>
-                  <Table.Th>Status</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {pending.map((p) => {
-                  const s = status[p.reportId];
-                  return (
-                    <Table.Tr key={p.reportId}>
-                      <Table.Td><Text size="sm" ff="monospace">{p.displayId ?? p.reportId.slice(0, 8)}</Text></Table.Td>
-                      <Table.Td><Text size="sm">{p.programSlug}</Text></Table.Td>
-                      <Table.Td>
-                        {s?.state === "failed" ? (
-                          <Text size="xs" c="red">{s.message}</Text>
-                        ) : s?.state === "working" ? (
-                          <Badge variant="light" color="gray" radius="sm">Re-encrypting</Badge>
-                        ) : p.callerCanRewrap ? (
-                          <Badge variant="light" color="orange" radius="sm">Needs re-encrypting</Badge>
-                        ) : (
-                          <Text size="xs" c="dimmed">A defender with a key on this report must do it</Text>
-                        )}
-                      </Table.Td>
-                    </Table.Tr>
-                  );
-                })}
-              </Table.Tbody>
-            </Table>
-          </Table.ScrollContainer>
-          {mine.length > 0 && (
-            <Stack gap="sm">
-              <Group gap="xs" align="flex-end">
-                <FileButton onChange={(file) => file && void file.text().then(setPrivateKey)} accept=".asc,text/plain">
-                  {(props) => (
-                    <Button {...props} size="sm" variant="default" styles={{ root: { minHeight: "var(--target-min-height)" } }}>
-                      Load private key file
-                    </Button>
-                  )}
-                </FileButton>
-                {privateKey && <Text size="xs" c="dimmed">Key loaded in this browser only.</Text>}
-              </Group>
-              <Textarea
-                label="Or paste your private key"
-                minRows={2}
-                maxRows={4}
-                autosize={false}
-                value={privateKey}
-                onChange={(e) => setPrivateKey(e.currentTarget.value)}
-                styles={{ input: { fontFamily: "var(--font-mono)", fontSize: "var(--type-micro)" } }}
-              />
-              <PasswordInput label="Key passphrase" value={passphrase} onChange={(e) => setPassphrase(e.currentTarget.value)} autoComplete="current-password" />
-              <Group>
-                <Button size="sm" color="teal" styles={{ root: { minHeight: "var(--target-min-height)" } }} loading={busy} onClick={run}>
-                  Re-encrypt {mine.length} report{mine.length === 1 ? "" : "s"}
-                </Button>
-              </Group>
-            </Stack>
-          )}
+          <ul className={styles.rows}>
+            {pending.map((p) => {
+              const s = status[p.reportId];
+              return (
+                <li key={p.reportId}>
+                  <span><span className="u-mono">{p.displayId ?? p.reportId.slice(0, 8)}</span><small>{p.programSlug}</small></span>
+                  <span className="u-chip" data-kind={s?.state === "failed" ? "ember" : s?.state === "working" ? undefined : "honey"}>{s?.state === "failed" ? "Failed" : s?.state === "working" ? "Re-sealing" : p.callerCanRewrap ? "Needs re-sealing" : "Needs someone else"}</span>
+                  <small>{s?.state === "failed" ? s.message : p.callerCanRewrap ? "" : "Your key cannot open it. A defender who can must do this."}</small>
+                </li>
+              );
+            })}
+          </ul>
+          {mine.length > 0 && <div><Button size="lg" icon={key.unlocked ? "lock" : "unlock"} disabled={busy} onClick={() => void run()}>{busy ? "Re-sealing" : key.unlocked ? `Re-seal ${mine.length} ${mine.length === 1 ? "report" : "reports"}` : "Unlock to re-seal"}</Button></div>}
         </>
       )}
-    </Stack>
+    </div>
   );
 }

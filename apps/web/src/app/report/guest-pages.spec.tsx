@@ -9,6 +9,8 @@ import { saveEncryptedKey, listEncryptedKeys } from "@/lib/key-vault";
 const pushMock = vi.fn();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock }),
+  usePathname: () => "/report/track/11111111-1111-4111-8111-111111111111",
+  useSearchParams: () => new URLSearchParams(),
   useParams: () => ({ id: "11111111-1111-4111-8111-111111111111" }),
 }));
 
@@ -81,13 +83,13 @@ describe("Guest Report Restore & Track Pages (FR-1.6a–f, FR-3.2, FR-8.1)", () 
 
     renderWithMantine(<GuestReportRestorePage />);
 
-    fireEvent.change(screen.getByLabelText(/paste \.bbt-recovery\.json/i), {
+    fireEvent.change(screen.getByLabelText("Contents of .bbt-recovery.json"), {
       target: { value: JSON.stringify(pkg) },
     });
-    fireEvent.change(screen.getByLabelText(/Recovery Passphrase/i), {
+    fireEvent.change(screen.getByLabelText(/^Recovery passphrase/), {
       target: { value: "RecoveryPassphrase123!" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Decrypt Recovery Package Locally/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Open my report" }));
 
     await waitFor(() => {
       expect(screen.getByTestId("restored-session-card")).toBeTruthy();
@@ -109,7 +111,7 @@ describe("Guest Report Restore & Track Pages (FR-1.6a–f, FR-3.2, FR-8.1)", () 
     );
 
     // Token is passed strictly via URL fragment for immediate replaceState scrubbing on the tracker
-    fireEvent.click(screen.getByRole("button", { name: /Open Guest Report Tracker/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Open my report" }));
     expect(pushMock).toHaveBeenCalledWith(
       "/report/track/11111111-1111-4111-8111-111111111111#token=guest-bearer-token-xyz",
     );
@@ -185,16 +187,16 @@ describe("Guest Report Restore & Track Pages (FR-1.6a–f, FR-3.2, FR-8.1)", () 
     expect(window.location.search).toBe(""); // FR-1.6d: bare pathname only
     expect(listEncryptedKeys).toHaveBeenCalledWith("guest:11111111-1111-4111-8111-111111111111");
     await waitFor(() => {
-      expect((screen.getByLabelText(/Guest OpenPGP v6 Private Key/i) as HTMLTextAreaElement).value).toContain(
+      expect((screen.getByLabelText("Private key") as HTMLTextAreaElement).value).toContain(
         "FROM_IDB",
       );
     });
 
     // Unlock and decrypt OpenPGP v6 report in browser (key already loaded from IndexedDB!)
-    fireEvent.change(screen.getByLabelText(/Key Passphrase/i), {
+    fireEvent.change(screen.getByLabelText("Recovery passphrase"), {
       target: { value: "GuestKeyPassword123!" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Decrypt Report & Comments/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Unlock" }));
 
     await waitFor(() => {
       expect(screen.getByText("Reflected XSS in Search")).toBeTruthy();
@@ -202,13 +204,13 @@ describe("Guest Report Restore & Track Pages (FR-1.6a–f, FR-3.2, FR-8.1)", () 
 
     // SafeMarkdown neutralized <script> while keeping **verified**
     expect(container.querySelectorAll("script")).toHaveLength(0);
-    expect(container.querySelector("strong")?.textContent).toBe("verified");
+    expect(Array.from(container.querySelectorAll("strong"), (el) => el.textContent)).toContain("verified");
 
     // Sign and post comment
-    fireEvent.change(screen.getByLabelText(/Post Signed Follow-Up Comment/i), {
+    fireEvent.change(screen.getByLabelText("Write to the team"), {
       target: { value: "Additional stack trace attached." },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Sign & Post Comment/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
     await waitFor(() => {
       const mutateCall = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/guest/mutate"));
@@ -223,7 +225,7 @@ describe("Guest Report Restore & Track Pages (FR-1.6a–f, FR-3.2, FR-8.1)", () 
     });
 
     // Rotate token via signature-only endpoint (no X-Guest-Token header sent!)
-    fireEvent.click(screen.getByRole("button", { name: /Rotate Token/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Replace my private link" }));
     await waitFor(() => {
       const rotateCall = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/guest-token/rotate"));
       expect(rotateCall).toBeTruthy();

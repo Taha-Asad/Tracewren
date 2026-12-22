@@ -1,8 +1,9 @@
 "use client";
 
+import { shortDate } from "@/lib/report-words";
 import { useEffect, useState } from "react";
-import { Alert, Anchor, Badge, Box, Button, Card, Group, List, Stack, Text } from "@mantine/core";
-import { CheckIcon, LockIcon, ShieldIcon } from "@/components/workspace/icons";
+import { Note } from "@/components/ui/Bits";
+import { Button } from "@/components/ui/Button";
 import { formatFingerprint, verifySecurityTxtInBrowser, type BrowserVerificationResult } from "@/lib/security-txt";
 
 interface PublicSecurityTxtRecord {
@@ -19,33 +20,16 @@ interface PublicSecurityTxtRecord {
   crossCheckUrl: string | null;
 }
 
-const SERVER_STATUS: Record<PublicSecurityTxtRecord["status"], { color: string; label: string }> = {
-  VALID: { color: "teal", label: "Signature valid" },
-  EXPIRING_SOON: { color: "yellow", label: "Valid, expiring soon" },
-  EXPIRED: { color: "red", label: "Expired" },
-  KEY_REVOKED: { color: "red", label: "Signing key revoked" },
-  SIGNATURE_INVALID: { color: "red", label: "Signature invalid" },
+const SERVER_STATUS: Record<PublicSecurityTxtRecord["status"], { kind?: "ember" | "honey"; label: string }> = {
+  VALID: { label: "Signature valid" },
+  EXPIRING_SOON: { kind: "honey", label: "Valid, expiring soon" },
+  EXPIRED: { kind: "ember", label: "Expired" },
+  KEY_REVOKED: { kind: "ember", label: "Signing key revoked" },
+  SIGNATURE_INVALID: { kind: "ember", label: "Signature invalid" },
 };
 
 function CheckRow({ ok, label }: { ok: boolean; label: string }) {
-  return (
-    <List.Item
-      icon={
-        ok ? (
-          <CheckIcon size={14} color="var(--heading-accent)" />
-        ) : (
-          <Box component="span" aria-hidden style={{ display: "inline-block", width: 14, height: 2, marginTop: 6, backgroundColor: "var(--mantine-color-red-6)" }} />
-        )
-      }
-    >
-      <Text size="sm" c={ok ? undefined : "red"}>
-        <Text span fw={600}>
-          {ok ? "Pass" : "Fail"}:
-        </Text>{" "}
-        {label}
-      </Text>
-    </List.Item>
-  );
+  return <li>{ok ? "Pass" : "Fail"}: {label}</li>;
 }
 
 export function SecurityTxtVerificationCard({ slug }: { slug: string }) {
@@ -104,88 +88,43 @@ export function SecurityTxtVerificationCard({ slug }: { slug: string }) {
   const fileUrl = `/api/v1/programs/${encodeURIComponent(slug)}/security.txt`;
 
   return (
-    <Card
-      p="lg"
-      radius="md"
-      mt="lg"
-      data-testid="security-txt-verification"
-      style={{ backgroundColor: "var(--surface-card)", border: "1px solid var(--border-contrast)" }}
-    >
-      <Stack gap="sm">
-        <Group gap="xs">
-          <ShieldIcon size={18} color="var(--heading-accent)" />
-          <Text fw={700} style={{ color: "var(--text-primary)" }}>
-            Signed security.txt
-          </Text>
-          {record && (
-            <Badge size="sm" variant="light" color={SERVER_STATUS[record.status].color}>
-              {SERVER_STATUS[record.status].label}
-            </Badge>
-          )}
-        </Group>
+    <section className="u-panel u-stack" data-testid="security-txt-verification">
+      <div className="u-row" style={{ justifyContent: "space-between" }}>
+        <h2 style={{ fontSize: "var(--type-h3)" }}>Check their key</h2>
+        {record && <span className="u-chip" data-kind={SERVER_STATUS[record.status].kind}>{SERVER_STATUS[record.status].label}</span>}
+      </div>
+      {state === "loading" && <p className="u-soft">Loading signature details.</p>}
+      {state === "missing" && <p className="u-soft">This program has not published a signed security.txt yet, so its contact details cannot be verified by signature.</p>}
+      {state === "error" && <Note kind="wait" title="Signature details are unavailable right now." />}
 
-        {state === "loading" && <Text size="sm" c="dimmed">Loading signature details.</Text>}
-        {state === "missing" && (
-          <Text size="sm" c="dimmed">
-            This program has not published a signed security.txt yet, so its contact details cannot be verified by signature.
-          </Text>
-        )}
-        {state === "error" && <Text size="sm" c="red">Signature details are unavailable right now.</Text>}
-
-        {state === "ready" && record && (
-          <>
-            <Text size="sm" c="dimmed">
-              Signed by the owner of {record.organizationName} on {new Date(record.signedAt).toLocaleDateString()}, valid until{" "}
-              {new Date(record.expiresAt).toLocaleDateString()}.
-            </Text>
-            <Box>
-              <Text size="xs" fw={700} c="dimmed" mb={2}>
-                SIGNING KEY FINGERPRINT (SHA-256)
-              </Text>
-              <Text ff="monospace" size="sm" style={{ wordBreak: "break-word", color: "var(--text-primary)" }}>
-                {formatFingerprint(record.signerFingerprint)}
-              </Text>
-            </Box>
-            <Text size="xs" c="dimmed">
-              {record.crossCheckUrl ? (
-                <>
-                  To rule out a compromised platform, compare this fingerprint with the one published at{" "}
-                  <Anchor href={record.crossCheckUrl} target="_blank" rel="noopener noreferrer" size="xs">
-                    {record.crossCheckUrl}
-                  </Anchor>
-                  .
-                </>
-              ) : (
-                "This organization has not verified a domain, so there is no independent copy of the fingerprint to compare against."
-              )}
-            </Text>
-            <Group gap="sm" wrap="wrap">
-              <Button size="sm" color="teal" leftSection={<LockIcon size={14} />} loading={verifying} onClick={() => void runVerification()}>
-                Verify in my browser
-              </Button>
-              <Button size="sm" variant="subtle" color="gray" component="a" href={fileUrl} target="_blank" rel="noopener noreferrer">
-                View signed file
-              </Button>
-            </Group>
-
-            {result && (
-              <Alert color={result.trusted ? "teal" : "red"} variant="light" title={result.trusted ? "Verified in your browser" : "Verification failed"}>
-                <List spacing={4} size="sm">
-                  <CheckRow ok={result.fingerprintMatches} label="the signing key matches the fingerprint shown above" />
-                  <CheckRow ok={result.signatureValid} label="the signature covers the file exactly as served" />
-                  <CheckRow ok={result.canonicalMatches} label="the file names this program's address as its canonical location" />
-                  <CheckRow ok={result.notExpired} label="the file has not expired" />
-                </List>
-                {result.error && (
-                  <Text size="xs" mt={6}>
-                    {result.error}
-                  </Text>
-                )}
-              </Alert>
+      {state === "ready" && record && (
+        <>
+          <p className="u-soft">Signed by the owner of {record.organizationName} on {shortDate(record.signedAt)}, valid until {shortDate(record.expiresAt)}.</p>
+          <p className="u-mono u-break" style={{ fontSize: "var(--type-ui)", fontWeight: 500 }} aria-label="Signing key fingerprint">{formatFingerprint(record.signerFingerprint)}</p>
+          <p className="u-sm u-soft">
+            {record.crossCheckUrl ? (
+              <>Compare it with the copy on their own site: <a className="u-break" href={record.crossCheckUrl} target="_blank" rel="noopener noreferrer">{record.crossCheckUrl}</a>. If they differ, stop.</>
+            ) : (
+              "This organization has not verified a domain, so there is no independent copy of the fingerprint to compare against."
             )}
-          </>
-        )}
-      </Stack>
-    </Card>
+          </p>
+          <div className="u-row">
+            <Button kind="quiet" disabled={verifying} onClick={() => void runVerification()}>{verifying ? "Checking" : "Verify in my browser"}</Button>
+            <a className="u-link" href={fileUrl} target="_blank" rel="noopener noreferrer">View signed file</a>
+          </div>
+          {result && (
+            <Note kind={result.trusted ? "ok" : "bad"} title={result.trusted ? "Verified in your browser" : "Verification failed"}>
+              <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+                <CheckRow ok={result.fingerprintMatches} label="the signing key matches the fingerprint shown above" />
+                <CheckRow ok={result.signatureValid} label="the signature covers the file exactly as served" />
+                <CheckRow ok={result.canonicalMatches} label="the file names this program's address as its canonical location" />
+                <CheckRow ok={result.notExpired} label="the file has not expired" />
+              </ul>
+              {result.error}
+            </Note>
+          )}
+        </>
+      )}
+    </section>
   );
 }

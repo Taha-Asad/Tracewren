@@ -3,12 +3,12 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithMantine } from "@/test-utils";
 import { setMockParams } from "../../../vitest.setup";
-import { AuthShell } from "@/components/auth/AuthShell";
 import { AuthFrame } from "@/components/auth/AuthFrame";
 import LoginPage from "@/app/auth/login/page";
 import NewWorkspacePage from "@/app/workspace/new/page";
 import ProgramsPage from "@/app/programs/page";
 import ProgramDetailPage from "@/app/programs/[slug]/page";
+import ReportPage from "@/app/programs/[slug]/report/page";
 import { TurnstileWidget } from "@/components/intake/TurnstileWidget";
 
 vi.mock("@/lib/openpgp-v6", () => ({
@@ -54,23 +54,11 @@ describe("Auth pages, OAuth/AuthShell & Public Programs pages DOM coverage", () 
     window.localStorage.clear();
   });
 
-  it("covers AuthShell and AuthFrame", () => {
-    const shell = renderWithMantine(
-      <AuthShell title="Welcome" subtitle="Sign in">
-        <div>Form Body</div>
-      </AuthShell>,
-    );
-    expect(shell.container.textContent).toContain("Welcome");
-    shell.unmount();
-
-    const frame = renderWithMantine(
-      <AuthFrame title={["Welcome", "back"]} subtitle="Sign in" footer={<span>Footer</span>}>
-        <div>Card Body</div>
-      </AuthFrame>,
-    );
-    expect(frame.container.textContent).toContain("Welcome");
-    expect(frame.container.textContent).toContain("Card Body");
-    frame.unmount();
+  it("AuthFrame shows its title, its form and its way out", () => {
+    renderWithMantine(<AuthFrame title="Welcome back." subtitle="Sign in" footer={<span>Footer</span>}><div>Card Body</div></AuthFrame>);
+    expect(screen.getByRole("heading", { name: "Welcome back." })).toBeTruthy();
+    expect(screen.getByText("Card Body")).toBeTruthy();
+    expect(screen.getByText("Footer")).toBeTruthy();
   });
 
   it("covers LoginPage validation, MFA challenge, API error, network throw, and success", async () => {
@@ -136,14 +124,6 @@ describe("Auth pages, OAuth/AuthShell & Public Programs pages DOM coverage", () 
     // Toggle buttons (defender/hunter, rememberMe)
     container.querySelectorAll('input[type="checkbox"]').forEach((cb) => fireEvent.click(cb));
     unmount();
-
-    // Also click "Sign in with Step-Up TOTP Code" on a fresh mount (line 326)
-    const freshLogin = renderWithMantine(<LoginPage />);
-    const stepUpBtn = Array.from(freshLogin.container.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("Sign in with Step-Up TOTP Code"),
-    );
-    if (stepUpBtn) fireEvent.click(stepUpBtn);
-    freshLogin.unmount();
   });
 
   it("covers NewWorkspacePage 3-step registration flow, validation, QR, and submission", async () => {
@@ -157,7 +137,7 @@ describe("Auth pages, OAuth/AuthShell & Public Programs pages DOM coverage", () 
 
     // Step 1: organization. Empty submit is refused.
     fireEvent.submit(form());
-    expect(container.textContent).toContain("Enter the organization name");
+    expect(container.textContent).toContain("Enter the organization name and its program address");
     fireEvent.change(textInputs()[0], { target: { value: "Acme Security" } });
     await waitFor(() => expect(textInputs()[1]?.value).toBe("acme-security"));
     fireEvent.change(textInputs()[1], { target: { value: "acme-sec" } });
@@ -203,7 +183,7 @@ describe("Auth pages, OAuth/AuthShell & Public Programs pages DOM coverage", () 
     const step2Form = container.querySelector("form")!;
     // 1. Short TOTP (<6 digits)
     fireEvent.submit(step2Form);
-    expect(container.textContent).toContain("6-digit TOTP");
+    expect(container.textContent).toContain("Enter the 6-digit code");
 
     const codeInput = step2Form.querySelector<HTMLInputElement>('input[maxlength="6"], input[inputmode="numeric"]')!;
     fireEvent.change(codeInput, { target: { value: "000000" } });
@@ -222,7 +202,7 @@ describe("Auth pages, OAuth/AuthShell & Public Programs pages DOM coverage", () 
     // 4. Valid TOTP code + server 201 success
     fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 201 }));
     fireEvent.submit(step2Form);
-    await waitFor(() => expect(container.textContent).toContain("workspace created"));
+    await waitFor(() => expect(container.textContent).toContain("workspace is created"));
 
     // 5. Back to Step 1 button
     const backBtn = Array.from(container.querySelectorAll("button")).find((b) =>
@@ -261,14 +241,14 @@ describe("Auth pages, OAuth/AuthShell & Public Programs pages DOM coverage", () 
     const searchInput = p1.container.querySelector("input");
     if (searchInput) {
       fireEvent.change(searchInput, { target: { value: "nonexistent-xyz" } });
-      expect(p1.container.textContent).toMatch(/No matching/i);
+      expect(p1.container.textContent).toContain("nonexistent-xyz has no program here.");
       fireEvent.change(searchInput, { target: { value: "acme" } });
     }
     p1.unmount();
 
     fetchSpy.mockRejectedValue(new Error("offline"));
     const p2 = renderWithMantine(<ProgramsPage />);
-    await waitFor(() => expect(p2.container.textContent).toMatch(/No matching|programs/i));
+    await waitFor(() => expect(p2.container.textContent).toContain("The list did not load."));
     p2.unmount();
   });
 
@@ -279,7 +259,7 @@ describe("Auth pages, OAuth/AuthShell & Public Programs pages DOM coverage", () 
     setMockParams({ slug: "missing-prog" });
     fetchSpy.mockImplementation(async () => new Response(null, { status: 404 }));
     const notFoundView = renderWithMantine(<ProgramDetailPage />);
-    await waitFor(() => expect(notFoundView.container.textContent).toMatch(/Not Found/i));
+    await waitFor(() => expect(notFoundView.container.textContent).toMatch(/not found/i));
     notFoundView.unmount();
 
     // Populated program + guest submission
@@ -335,62 +315,38 @@ describe("Auth pages, OAuth/AuthShell & Public Programs pages DOM coverage", () 
       }
       return new Response(null, { status: 401 });
     });
-    const detail = renderWithMantine(<ProgramDetailPage />);
-    await waitFor(() => expect(detail.container.textContent).toContain("Acme Core VDP"));
+    const rules = renderWithMantine(<ProgramDetailPage />);
+    await waitFor(() => expect(rules.container.textContent).toContain("Acme Core VDP"));
+    expect(rules.container.querySelector('a[href="/programs/acme-core/report"]')).toBeTruthy();
+    rules.unmount();
 
-    const form = detail.container.querySelector("form")!;
-    // Validation error (empty title/summary)
-    fireEvent.submit(form);
+    const detail = renderWithMantine(<ReportPage />);
+    const send = async (name: string) => fireEvent.click(await screen.findByRole("button", { name }));
+    const passphrase = () => screen.findByLabelText(/^Recovery passphrase/) as Promise<HTMLInputElement>;
+    await send("Seal and send");
+    expect(await screen.findByText("Say which system is affected.")).toBeTruthy();
 
-    const inputs = Array.from(detail.container.querySelectorAll<HTMLInputElement>("input"));
-    const textarea = detail.container.querySelector<HTMLTextAreaElement>("textarea");
-    for (const inp of inputs) {
-      if (inp.placeholder?.includes("Broken Object Level")) {
-        fireEvent.change(inp, { target: { value: "Stored XSS in Profile" } });
-      } else if (inp.placeholder?.includes("Alex Rivera")) {
-        fireEvent.change(inp, { target: { value: "Researcher X" } });
-      } else if (inp.placeholder?.includes("researcher@example.com")) {
-        fireEvent.change(inp, { target: { value: "rx@example.com" } });
-      } else if (inp.placeholder?.includes("https://api.example.com")) {
-        fireEvent.change(inp, { target: { value: "https://acme.com/api/profile" } });
-      } else if (inp.placeholder?.includes(".bbt-recovery.json")) {
-        fireEvent.change(inp, { target: { value: "GuestRecoveryPass123!" } });
-      }
-    }
-    if (textarea) {
-      fireEvent.change(textarea, { target: { value: "Step 1: navigate to profile..." } });
-    }
+    fireEvent.change(screen.getByRole("combobox", { name: /Affected system/ }), { target: { value: "https://acme.com/api/profile" } });
+    fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: "Stored XSS in Profile" } });
+    fireEvent.change(screen.getByLabelText(/What happens, and how to repeat it/), { target: { value: "Step 1: navigate to profile..." } });
+    fireEvent.change(screen.getByLabelText(/Your name or handle/), { target: { value: "Researcher X" } });
+    fireEvent.change(screen.getByLabelText(/Contact email/), { target: { value: "rx@example.com" } });
+    fireEvent.change(await passphrase(), { target: { value: "GuestRecoveryPass123!" } });
 
-    // Exercise Severity Select options (Critical, Medium, Low)
-    const sevInput = detail.container.querySelector<HTMLInputElement>('input[value="High"]');
-    if (sevInput) {
-      fireEvent.click(sevInput);
-      const critOpt = Array.from(document.body.querySelectorAll('[role="option"]')).find(
-        (o) => o.textContent === "Critical",
-      );
-      if (critOpt) fireEvent.click(critOpt);
-      fireEvent.click(sevInput);
-      const lowOpt = Array.from(document.body.querySelectorAll('[role="option"]')).find(
-        (o) => o.textContent === "Low",
-      );
-      if (lowOpt) fireEvent.click(lowOpt);
-    }
+    // Submit error (429) keeps the draft and locks the passphrase while the retry is pending (Audit #100)
+    await send("Seal and send");
+    expect(await screen.findByText(/Rate limited/)).toBeTruthy();
+    expect((await passphrase()).disabled).toBe(true);
 
-    // Submit error (429) -> locks recoveryPassphrase input while retry is pending (Audit #100)
-    fireEvent.submit(form);
-    await waitFor(() => expect(detail.container.textContent).toContain("Rate limited"));
-    const passInput = detail.container.querySelector<HTMLInputElement>('input[placeholder="Passphrase for .bbt-recovery.json"]')!;
-    expect(passInput.disabled).toBe(true);
+    // Submit network error: still locked
+    await send("Try sending again");
+    expect(await screen.findByText(/Network down/)).toBeTruthy();
+    expect((await passphrase()).disabled).toBe(true);
 
-    // Submit network error -> still locked
-    fireEvent.submit(form);
-    await waitFor(() => expect(detail.container.textContent).toContain("Network down"));
-    expect(passInput.disabled).toBe(true);
-
-    // Submit success: verify zero plaintext title/summary, idempotent retry reused session+ciphertext, and passphrase unlocked after completion
-    fireEvent.submit(form);
+    // Success: zero plaintext, and the retry reused the same session and ciphertext
+    await send("Try sending again");
     await waitFor(() => expect(detail.container.textContent).toContain("ACME-01"));
-    expect(passInput.disabled).toBe(false);
+    expect(detail.container.textContent).toContain("Keep your way back");
     const sessionCalls = fetchSpy.mock.calls.filter((c) => String(c[0]).includes("/api/v1/submission-sessions"));
     expect(sessionCalls).toHaveLength(1);
     const submitCalls = fetchSpy.mock.calls.filter((c) => String(c[0]).includes("/api/reports/submit"));

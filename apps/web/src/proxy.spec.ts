@@ -30,6 +30,10 @@ describe('Next.js proxy.ts & .well-known/security.txt route coverage (P0 hardene
       'http://localhost:3000/auth/login?next=%2Fworkspace%3Fview%3Dreports',
     );
 
+    // Settings hold the keys, so they need a session too
+    expect(sources).toContain('/settings/:path*');
+    expect(proxy(new NextRequest('http://localhost:3000/settings')).status).toBe(307);
+
     // Trivially forged non-64-hex cookie must be rejected
     const forgedCookieReq = new NextRequest('http://localhost:3000/onboarding', {
       headers: { cookie: 'caulvyn_session=forged-token' },

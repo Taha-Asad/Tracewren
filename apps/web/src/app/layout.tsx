@@ -1,6 +1,7 @@
 import "@mantine/core/styles.css";
+import "../styles/tokens.css";
 import "./globals.css";
-import "./globals-workspace.css";
+import "../styles/ui.css";
 
 import type { ReactNode } from "react";
 import { headers } from "next/headers";
@@ -10,20 +11,10 @@ import {
   createTheme,
   mantineHtmlProps,
 } from "@mantine/core";
-import project from "../../../../project.json";
+import { BRAND } from "@/lib/brand";
+import { geist, geistMono } from "./fonts";
 
-const forestPalette = [
-  "#EDF5F3",
-  "#D4E8E3",
-  "#A1CEC5",
-  "#90AB86",
-  "#6CB5AC",
-  "#4A9D93",
-  "#2D7A76",
-  "#18605D",
-  "#124947",
-  "#0B3230",
-] as const;
+const forestPalette = ["#EEF5F5", "#DCEAEA", "#A1CEC5", "#84CDC3", "#6DB5AB", "#4A9D93", "#2A6F69", "#18605D", "#174C49", "#0E3B39"] as const;
 
 // Mantine's default gray with index 6 darkened from #868e96 (3.32:1) to #5f666d (5.82:1 on white),
 // because gray[6] drives dimmed text and gray outline/subtle controls in light mode (WCAG 1.4.3).
@@ -40,39 +31,34 @@ const grayPalette = [
   "#212529",
 ] as const;
 
-// Mantine defaults with index 6 darkened for the same reason: orange #fd7e14 -> #c2410c (5.18:1),
-// blue #228be6 -> #1971c2 (5.02:1).
-const orangePalette = ["#fff4e6", "#ffe8cc", "#ffd8a8", "#ffc078", "#ffa94d", "#ff922b", "#c2410c", "#f76707", "#e8590c", "#d9480f"] as const;
-const bluePalette = ["#e7f5ff", "#d0ebff", "#a5d8ff", "#74c0fc", "#4dabf7", "#339af0", "#1971c2", "#1c7ed6", "#1971c2", "#1864ab"] as const;
+// Warm colours mean failure or attention only; Mantine's red, orange, yellow and blue follow the same palette.
+const emberPalette = ["#F8E9E4", "#F3D8D0", "#F2A08C", "#E88870", "#D9694F", "#C9583F", "#A8402C", "#A8402C", "#A8402C", "#8A3323"] as const;
+const honeyPalette = ["#FAF1DF", "#F5E3C0", "#E9BC69", "#DDA94D", "#C98F2E", "#A87318", "#83530B", "#83530B", "#83530B", "#6B4409"] as const;
 
 const theme = createTheme({
   primaryColor: "forest",
+  primaryShade: { light: 9, dark: 7 },
   colors: {
     forest: forestPalette,
     teal: forestPalette,
     gray: grayPalette,
-    orange: orangePalette,
-    blue: bluePalette,
+    red: emberPalette,
+    orange: emberPalette,
+    yellow: honeyPalette,
+    blue: forestPalette,
+    green: forestPalette,
   },
-  fontSizes: {
-    xs: "0.84375rem", // 13.5px
-    sm: "0.9375rem",  // 15px
-    md: "1rem",       // 16px
-    lg: "1.125rem",   // 18px
-    xl: "1.3125rem",  // 21px
-  },
-  lineHeights: {
-    xs: "1.45",
-    sm: "1.5",
-    md: "1.55",
-    lg: "1.45",
-    xl: "1.35",
-  },
+  fontFamily: "var(--font-sans)",
+  fontFamilyMonospace: "var(--font-mono)",
+  headings: { fontFamily: "var(--font-sans)", fontWeight: "600" },
+  defaultRadius: 10,
+  respectReducedMotion: true,
+  fontSizes: { xs: "0.8125rem", sm: "0.875rem", md: "0.9375rem", lg: "1.0625rem", xl: "1.25rem" },
 });
 
 export const metadata = {
-  title: `${project.displayName} — ${project.tagline}`,
-  description: project.portalTitle,
+  title: { default: `${BRAND}: private bug bounty, with proof the fix worked`, template: `%s | ${BRAND}` },
+  description: "A private bug bounty platform. Reports are encrypted in the researcher's browser, and nothing closes as fixed until it is tested again.",
 };
 
 export default async function RootLayout({
@@ -83,7 +69,7 @@ export default async function RootLayout({
   // Reading the request headers renders every route per request, which nonce-based CSP requires (NFR-05).
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <html lang="en" {...mantineHtmlProps}>
+    <html lang="en" {...mantineHtmlProps} className={`${geist.variable} ${geistMono.variable}`}>
       <head>
         <ColorSchemeScript defaultColorScheme="auto" nonce={nonce} />
       </head>

@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { Alert, Box, Button, Code, CopyButton, Group, Modal, Select, Stack, Text, TextInput } from "@mantine/core";
+import { Modal, Select, Stack, TextInput } from "@mantine/core";
+import { Note } from "@/components/ui/Bits";
+import { Button } from "@/components/ui/Button";
 import type { ProgramItem } from "../types";
-import { CheckIcon, CopyIcon, ShieldIcon } from "../icons";
 import { sendMemberInviteApi, type MemberInviteResponse } from "../workspace-actions";
 import { StepUpCodeInput } from "../StepUpCodeInput";
 
@@ -49,7 +50,7 @@ export function InviteMemberModal({ opened, onClose, organizationId, programsLis
     e.preventDefault();
     setError(null);
     if (!program) {
-      setError("Create a program first: members are invited to a specific program.");
+      setError("Create a program first: people are added to a program.");
       return;
     }
     setSending(true);
@@ -67,7 +68,7 @@ export function InviteMemberModal({ opened, onClose, organizationId, programsLis
       setCode("");
       onInvited(response, target);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The invitation was not sent.");
+      setError(err instanceof Error ? err.message : "They were not added.");
     } finally {
       setSending(false);
     }
@@ -77,51 +78,29 @@ export function InviteMemberModal({ opened, onClose, organizationId, programsLis
     <Modal
       opened={opened}
       onClose={close}
-      title={
-        <Group gap="xs">
-          <ShieldIcon size={18} color="var(--color-primary)" />
-          <Text fw={700}>{result ? "Invitation sent" : "Invite a program member"}</Text>
-        </Group>
-      }
+      title={result ? (result.response.directAccepted ? "Added" : "Not added yet") : "Add someone to a program"}
       centered
-      styles={{ content: { backgroundColor: "var(--surface-card)" } }}
+
     >
       {result ? (
-        <Stack gap="md">
-          <Alert color="teal" variant="light" title={result.response.directAccepted ? "Member added" : "Invitation recorded"}>
-            {result.response.message ||
-              (result.response.directAccepted
-                ? `${result.email} already had an account and was added to the program.`
-                : `An invitation for ${result.email} was queued for delivery.`)}
-          </Alert>
-          {result.response.onboardingUrl && (
-            <Box p="sm" style={{ backgroundColor: "var(--surface-subtle)", borderRadius: "var(--radius-md)", border: "1px solid var(--border-subtle)" }}>
-              <Text size="xs" fw={700} c="dimmed" mb="var(--space-1)">Invitation link</Text>
-              <Code block style={{ wordBreak: "break-all", fontSize: "var(--type-micro)", marginBottom: "var(--space-2)" }}>{result.response.onboardingUrl}</Code>
-              <Group justify="space-between" align="center" wrap="wrap">
-                <Text size="xs" c="dimmed">Share it with the invitee if the email does not arrive.</Text>
-                <CopyButton value={result.response.onboardingUrl}>
-                  {({ copied, copy }) => (
-                    <Button size="xs" variant="light" color={copied ? "teal" : "gray"} onClick={copy}
-                      leftSection={copied ? <CheckIcon size={12} /> : <CopyIcon size={12} />}>
-                      {copied ? "Copied" : "Copy link"}
-                    </Button>
-                  )}
-                </CopyButton>
-              </Group>
-            </Box>
+        <Stack gap={18}>
+          {result.response.directAccepted ? (
+            <Note kind="ok" title={`${result.email} was added.`}>They can open this program once their key is registered. Older reports have to be sealed again for them.</Note>
+          ) : (
+            // The invitation link cannot be redeemed yet (gap report G-02), so it is not offered as a way in.
+            <Note kind="wait" title={`${result.email} has no account here yet.`}>Ask them to create one with this email address. Then add them again, and they join straight away.</Note>
           )}
-          <Group justify="flex-end">
-            <Button variant="default" onClick={reset}>Invite another</Button>
-            <Button color="teal" onClick={close}>Done</Button>
-          </Group>
+          <div className="u-row">
+            <Button kind="quiet" onClick={reset}>Add another</Button>
+            <Button onClick={close}>Done</Button>
+          </div>
         </Stack>
       ) : (
         <form onSubmit={submit}>
-          <Stack gap="md">
+          <Stack gap={18}>
             <TextInput label="Work email" placeholder="defender@example.com" required type="email" value={email}
               disabled={sending} onChange={(e) => setEmail(e.currentTarget.value)}
-              description="Someone who already has an account here is added straight away." />
+              description="They need an account here first. You can add them as soon as they have one." />
             <Select label="Role" data={ROLES} value={role} disabled={sending} onChange={(v) => setRole(v || "TRIAGER")} />
             <Select
               label="Program"
@@ -132,12 +111,12 @@ export function InviteMemberModal({ opened, onClose, organizationId, programsLis
               onChange={(v) => setProgramSlug(v)}
             />
             <StepUpCodeInput value={code} onChange={setCode} disabled={sending}
-              description="Adding a member is an owner action and needs a fresh authenticator code." />
-            {error && <Alert color="red" variant="light">{error}</Alert>}
-            <Group justify="flex-end" mt="sm">
-              <Button variant="subtle" color="gray" onClick={close} disabled={sending}>Cancel</Button>
-              <Button type="submit" color="teal" loading={sending} disabled={programsList.length === 0}>Send invitation</Button>
-            </Group>
+              description="Adding a member needs a fresh authenticator code." />
+            {error && <Note kind="bad" title="They were not added">{error}</Note>}
+            <div className="u-row">
+              <Button kind="plain" onClick={close} disabled={sending}>Cancel</Button>
+              <Button type="submit" disabled={sending || programsList.length === 0}>Add to program</Button>
+            </div>
           </Stack>
         </form>
       )}

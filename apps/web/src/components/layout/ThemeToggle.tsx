@@ -2,28 +2,10 @@
 
 import { useMantineColorScheme } from "@mantine/core";
 import { flushSync } from "react-dom";
+import { Icon } from "@/components/ui/Icon";
 
-interface ThemeToggleProps {
-  size?: number;
-  color?: string;
-  surface?: "auto" | "dark";
-}
-
-export function ThemeToggle({ size: requestedSize = 44, color, surface = "auto" }: ThemeToggleProps) {
-  // Touch target floor: 44x44 whatever size a caller asks for.
-  const size = Math.max(requestedSize, 44);
+export function ThemeToggle() {
   const { setColorScheme } = useMantineColorScheme();
-  const isDarkSurface = surface === "dark";
-  const baseBg = isDarkSurface
-    ? "rgba(255, 255, 255, 0.08)"
-    : "var(--surface-subtle, rgba(0, 0, 0, 0.04))";
-  const hoverBg = isDarkSurface
-    ? "rgba(255, 255, 255, 0.16)"
-    : "var(--surface-card, rgba(0, 0, 0, 0.08))";
-  const baseBorder = isDarkSurface
-    ? "1px solid rgba(255, 255, 255, 0.16)"
-    : "1px solid var(--border-contrast, rgba(0, 0, 0, 0.1))";
-  const baseColor = color || (isDarkSurface ? "#FFFFFF" : "var(--text-primary, #1A2225)");
 
   const handleToggle = (event: React.MouseEvent<HTMLButtonElement>) => {
     // Read current theme directly from the DOM attribute for instant, reliable state
@@ -90,83 +72,9 @@ export function ThemeToggle({ size: requestedSize = 44, color, surface = "auto" 
   };
 
   return (
-    <button
-      type="button"
-      onClick={handleToggle}
-      aria-label="Toggle theme color scheme"
-      title="Toggle light/dark mode"
-      style={{
-        width: size,
-        height: size,
-        minHeight: size,
-        boxSizing: "border-box",
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: baseBg,
-        border: baseBorder,
-        borderRadius: "8px",
-        cursor: "pointer",
-        color: baseColor,
-        padding: 0,
-        flexShrink: 0,
-        transition:
-          "background-color 150ms ease, color 150ms ease, transform 150ms ease, border-color 150ms ease",
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.backgroundColor = hoverBg;
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.backgroundColor = baseBg;
-      }}
-      onMouseDown={(e) => {
-        e.currentTarget.style.transform = "scale(0.92)";
-      }}
-      onMouseUp={(e) => {
-        e.currentTarget.style.transform = "scale(1)";
-      }}
-    >
-      {/* Radiant Sun Icon (Visible in Dark Mode via CSS, Switches to Light) */}
-      <svg
-        className="theme-toggle-icon-sun"
-        aria-hidden="true"
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        style={{ display: "none" }}
-      >
-        <circle cx="12" cy="12" r="4" />
-        <path d="M12 2v2" />
-        <path d="M12 20v2" />
-        <path d="m4.93 4.93 1.41 1.41" />
-        <path d="m17.66 17.66 1.41 1.41" />
-        <path d="M2 12h2" />
-        <path d="M20 12h2" />
-        <path d="m6.34 17.66-1.41 1.41" />
-        <path d="m19.07 4.93-1.41 1.41" />
-      </svg>
-
-      {/* Crescent Moon Icon (Visible in Light Mode via CSS, Switches to Dark) */}
-      <svg
-        className="theme-toggle-icon-moon"
-        aria-hidden="true"
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        style={{ display: "block" }}
-      >
-        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-      </svg>
+    <button type="button" className="u-iconbtn" onClick={handleToggle} aria-label="Switch between light and dark">
+      <Icon name="sun" className="theme-toggle-icon-sun" />
+      <Icon name="moon" className="theme-toggle-icon-moon" />
     </button>
   );
 }

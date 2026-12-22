@@ -1,0 +1,31 @@
+import type { ReactNode } from "react";
+import { Footer } from "@/components/layout/Footer";
+import { Navbar } from "@/components/layout/Navbar";
+import styles from "./site.module.css";
+
+/** Header, one content column and footer for every public page except the landing page. */
+export function SitePage({ children, footer = true }: { children: ReactNode; footer?: boolean }) {
+  return (
+    <div className={styles.page} id="top">
+      <Navbar />
+      <main className={`u-wrap ${styles.content}`}>{children}</main>
+      {footer && <Footer />}
+    </div>
+  );
+}
+
+/** Full-page message: big words on the left, the scene on the right. */
+export function PlainPage({ title, children, actions, art }: { title: string; children: ReactNode; actions: ReactNode; art: ReactNode }) {
+  return (
+    <SitePage>
+      <div className={styles.plainPage}>
+        <div>
+          <h1 className="u-hero">{title}</h1>
+          <p className="u-lead u-soft" style={{ maxWidth: 540 }}>{children}</p>
+          <div className="u-row">{actions}</div>
+        </div>
+        {art}
+      </div>
+    </SitePage>
+  );
+}

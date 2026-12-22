@@ -303,6 +303,17 @@ export async function decryptArmoredOpenPgpText(params: {
 }
 
 /**
+ * Opens a passphrase-protected private key once, so a session can read many messages without repeating the
+ * Argon2id work. The result is an unlocked key: keep it in memory only, never in storage, a log or a request.
+ */
+export async function unlockPrivateKeyArmored(params: { privateKeyArmored: string; passphrase: string }): Promise<{ fingerprint: string; unlockedArmored: string }> {
+  const openpgp = await loadOpenPgp();
+  const locked = await openpgp.readPrivateKey({ armoredKey: params.privateKeyArmored });
+  const key = locked.isDecrypted() ? locked : await openpgp.decryptKey({ privateKey: locked, passphrase: params.passphrase });
+  return { fingerprint: key.getFingerprint().toLowerCase(), unlockedArmored: key.armor() };
+}
+
+/**
  * FR-6.3 Read-Side Integrity Verification:
  * Decrypts a `CONFIG_INFRASTRUCTURE` remediation artifact in browser memory and verifies
  * `sha256(decryptedPlaintext) === expectedConfigHash` before returning the plaintext.

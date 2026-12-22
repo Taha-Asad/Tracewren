@@ -20,13 +20,14 @@ describe("HunterReportsPage (/hunter/reports, FR-1.3)", () => {
   });
 
   it("shows sign-in prompt on 401 and decrypts submitted reports locally with SafeMarkdown", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 401 }));
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify({}), { status: 401 }));
     const unauth = renderWithMantine(<HunterReportsPage />);
     await waitFor(() => expect(unauth.container.textContent).toContain("Sign in with your researcher account"));
     unauth.unmount();
 
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      new Response(
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => String(input).includes("/api/auth/me")
+      ? new Response(JSON.stringify({ user: { id: "u-1" }, memberships: [] }), { status: 200 })
+      : new Response(
         JSON.stringify([
           {
             id: "rep-1",
@@ -49,15 +50,16 @@ describe("HunterReportsPage (/hunter/reports, FR-1.3)", () => {
     const view = renderWithMantine(<HunterReportsPage />);
     await waitFor(() => expect(screen.getByTestId("hunter-report-rep-1")).toBeTruthy());
     expect(view.container.textContent).toContain("ACME-01");
-    expect(view.container.textContent).toContain("CVSS 8.6");
+    expect(view.container.textContent).toContain("8.6");
 
-    fireEvent.change(screen.getByLabelText(/Researcher OpenPGP v6 Private Key/i), {
+    fireEvent.click(screen.getByTestId("hunter-report-rep-1").querySelector("button")!);
+    fireEvent.change(await screen.findByLabelText(/^Private key/i), {
       target: { value: "-----BEGIN PGP PRIVATE KEY BLOCK-----\nKEY\n-----END PGP PRIVATE KEY BLOCK-----" },
     });
-    fireEvent.change(screen.getByLabelText(/Key Passphrase/i), {
+    fireEvent.change(screen.getByLabelText(/Key passphrase/i), {
       target: { value: "ResearcherPassphrase123!" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Decrypt Locally/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Unlock$/ }));
 
     await waitFor(() => expect(view.container.textContent).toContain("SSRF in Webhook Tester"));
     expect(view.container.querySelectorAll("script")).toHaveLength(0);

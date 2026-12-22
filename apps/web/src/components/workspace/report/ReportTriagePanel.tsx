@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Alert, Badge, Box, Button, Group, Select, Stack, Text, TextInput, Textarea } from "@mantine/core";
+import { Select, Stack, TextInput, Textarea } from "@mantine/core";
+import { Note } from "@/components/ui/Bits";
+import { Button } from "@/components/ui/Button";
 import type { ReportItem } from "../types";
 import { StepUpCodeInput } from "../StepUpCodeInput";
 import { transitionServerReportState } from "../storage";
@@ -14,7 +16,7 @@ import {
   stateLabel,
   triageActionsFor,
 } from "./triage-actions";
-import { SlaClockBadges } from "./SlaClockBadges";
+import styles from "./report.module.css";
 
 export interface ReportTransitionResult {
   reportUuid: string;
@@ -29,8 +31,6 @@ export interface ReportTriagePanelProps {
   isOwner: boolean;
   onTransitioned: (result: ReportTransitionResult) => void;
 }
-
-const TOUCH = { root: { minHeight: "var(--target-min-height)" } };
 
 function tomorrowIso(): string {
   const d = new Date(Date.now() + 24 * 60 * 60 * 1000);
@@ -117,56 +117,19 @@ export function ReportTriagePanel({ report, reports, organizationId, isOwner, on
     }
   };
 
+  if (actions.length === 0 && !done) return null;
   return (
-    <Box
-      component="section"
-      aria-label="Triage decision"
-      p="md"
-      mb="var(--space-4-5)"
-      style={{ border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-md)", backgroundColor: "var(--surface-card)" }}
-    >
-      <Group justify="space-between" align="center" wrap="wrap" gap="sm" mb={actions.length || done ? "sm" : 0}>
-        <Group gap="sm" align="center">
-          <Text size="xs" fw={700} c="dimmed" tt="uppercase" style={{ letterSpacing: "var(--tracking-label)" }}>
-            Lifecycle
-          </Text>
-          <Badge variant="light" color="gray" radius="sm" data-testid="report-state">
-            {stateLabel(report.state)}
-          </Badge>
-        </Group>
-        <SlaClockBadges report={report} size="sm" />
-      </Group>
-
-      {done && (
-        <Alert color="teal" variant="light" mb="sm" withCloseButton onClose={() => setDone(null)}>
-          {done}
-        </Alert>
+    <div className={styles.stack} role="group" aria-label="Triage decision">
+      {done && <Note kind="ok" title={done} />}
+      {!selected && (
+        <div className={styles.actions}>
+          {actions.map((a) => <Button key={a.id} kind={a.tone === "primary" ? "primary" : "quiet"} size={a.tone === "primary" ? "lg" : "md"} onClick={() => choose(a)}>{a.label}</Button>)}
+        </div>
       )}
-
-      {actions.length > 0 && (
-        <Group gap="xs" wrap="wrap">
-          {actions.map((a) => (
-            <Button
-              key={a.id}
-              size="sm"
-              styles={TOUCH}
-              variant={selected?.id === a.id ? "filled" : a.tone === "primary" ? "light" : "default"}
-              color={a.tone === "danger" ? "red" : "teal"}
-              onClick={() => choose(a)}
-              aria-pressed={selected?.id === a.id}
-            >
-              {a.label}
-            </Button>
-          ))}
-        </Group>
-      )}
-
       {selected && (
         <form onSubmit={submit} noValidate>
-          <Stack gap="sm" mt="md">
-            <Text size="sm" c="dimmed">
-              {selected.explanation}
-            </Text>
+          <Stack gap={16}>
+            <p className="u-soft">{selected.explanation}</p>
             {selected.needsRejectionCode && (
               <Select
                 label="Reason"
@@ -218,22 +181,14 @@ export function ReportTriagePanel({ report, reports, organizationId, isOwner, on
               />
             )}
             {selected.needsStepUp && <StepUpCodeInput value={totpCode} onChange={setTotpCode} />}
-            {error && (
-              <Alert color="red" variant="light" role="alert">
-                {error}
-              </Alert>
-            )}
-            <Group gap="xs">
-              <Button type="submit" size="sm" styles={TOUCH} loading={busy} color={selected.tone === "danger" ? "red" : "teal"}>
-                Confirm: {selected.label.toLowerCase()}
-              </Button>
-              <Button type="button" size="sm" styles={TOUCH} variant="subtle" color="gray" onClick={() => setSelected(null)} disabled={busy}>
-                Cancel
-              </Button>
-            </Group>
+            {error && <Note kind="bad" title="Not recorded">{error}</Note>}
+            <div className="u-row">
+              <Button type="submit" disabled={busy} kind={selected.tone === "danger" ? "danger" : "primary"}>{busy ? "Working" : `Confirm: ${selected.label.toLowerCase()}`}</Button>
+              <Button kind="quiet" onClick={() => setSelected(null)} disabled={busy}>Back</Button>
+            </div>
           </Stack>
         </form>
       )}
-    </Box>
+    </div>
   );
 }

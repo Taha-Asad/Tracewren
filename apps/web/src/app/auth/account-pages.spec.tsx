@@ -4,7 +4,7 @@ import { renderWithMantine } from "@/test-utils";
 import { setMockParams, setMockSearchParams } from "../../../vitest.setup";
 import ResetPasswordPage from "@/app/auth/reset-password/page";
 import RegisterPage from "@/app/auth/register/page";
-import ProgramDetailPage from "@/app/programs/[slug]/page";
+import ReportPage from "@/app/programs/[slug]/report/page";
 import * as openpgp from "@/lib/openpgp-v6";
 
 vi.mock("@/lib/openpgp-v6", () => ({
@@ -116,13 +116,14 @@ describe("signed-in researcher submission (UC-01 Branch A)", () => {
       }
       return json({}, 404);
     });
-    renderWithMantine(<ProgramDetailPage />);
-    expect(await screen.findByText("Submitting as alex@example.com")).toBeTruthy();
-    expect(screen.queryByLabelText(/Guest Recovery Passphrase/)).toBeNull();
+    renderWithMantine(<ReportPage />);
+    expect(await screen.findByText(/alex@example\.com/)).toBeTruthy();
+    expect(screen.queryByLabelText(/Recovery passphrase/i)).toBeNull();
 
-    fireEvent.change(screen.getByLabelText(/Vulnerability Title/), { target: { value: "IDOR on export" } });
-    fireEvent.change(screen.getByLabelText(/Proof of Concept/), { target: { value: "GET /export?id=2" } });
-    fireEvent.click(screen.getByRole("button", { name: "Encrypt & Submit Finding" }));
+    fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: "IDOR on export" } });
+    fireEvent.change(screen.getByLabelText(/What happens, and how to repeat it/), { target: { value: "GET /export?id=2" } });
+    fireEvent.change(screen.getByRole("combobox", { name: /Affected system/ }), { target: { value: "app.acme.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Seal and send" }));
     await waitFor(() => expect(submitted).not.toBeNull());
     expect(submitted).not.toHaveProperty("guestPublicKey");
     expect(vi.mocked(openpgp.generateOpenPgpV6Keypair)).not.toHaveBeenCalled();

@@ -3,9 +3,13 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Alert, Button, PasswordInput, Stack, Text, TextInput } from "@mantine/core";
+import { PasswordInput, Stack, TextInput } from "@mantine/core";
+import { Email } from "@/components/art/Email";
+import { Expired } from "@/components/art/Expired";
+import { RecoveryKey } from "@/components/art/RecoveryKey";
 import { AuthFrame } from "@/components/auth/AuthFrame";
-import { LockIcon, MailIcon } from "@/components/auth/AuthFieldIcons";
+import { Note } from "@/components/ui/Bits";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { confirmPasswordReset, requestPasswordReset } from "@/lib/account-api";
 
 function RequestForm() {
@@ -31,28 +35,22 @@ function RequestForm() {
 
   if (sent) {
     return (
-      <Alert color="teal" variant="light" role="status">
-        If an account uses {email.trim()}, a reset link is on its way. It works once and expires in 30 minutes.
-      </Alert>
+      <Note kind="ok" title="Check your email.">If an account uses {email.trim()}, a reset link is on its way. It works once and expires in 30 minutes.</Note>
     );
   }
   return (
     <form onSubmit={submit} noValidate>
-      <Stack gap="md">
-        {error && <Alert color="red" variant="light" role="alert">{error}</Alert>}
+      <Stack gap={18}>
+        {error && <Note kind="bad" title={error} />}
         <TextInput
           label="Email"
           type="email"
-          placeholder="you@example.com"
-          leftSection={<MailIcon />}
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.currentTarget.value)}
           required
         />
-        <Button type="submit" loading={busy} fullWidth>
-          Send reset link
-        </Button>
+        <Button type="submit" size="lg" disabled={busy}>Send reset link</Button>
       </Stack>
     </form>
   );
@@ -83,25 +81,19 @@ function ConfirmForm({ token }: { token: string }) {
 
   if (done) {
     return (
-      <Stack gap="md">
-        <Alert color="teal" variant="light" role="status">
-          Password changed. Every device that was signed in has been signed out.
-        </Alert>
-        <Button component={Link} href="/auth/login" fullWidth>
-          Sign in
-        </Button>
+      <Stack gap={18}>
+        <Note kind="ok" title="Password changed.">Every device that was signed in has been signed out.</Note>
+        <ButtonLink href="/auth/login" size="lg">Sign in</ButtonLink>
       </Stack>
     );
   }
   return (
     <form onSubmit={submit} noValidate>
-      <Stack gap="md">
-        {error && <Alert color="red" variant="light" role="alert">{error}</Alert>}
+      <Stack gap={18}>
+        {error && <Note kind="bad" title={error} />}
         <PasswordInput
           label="New password"
           description="At least 12 characters."
-          placeholder="Your new password"
-          leftSection={<LockIcon />}
           autoComplete="new-password"
           value={password}
           onChange={(e) => setPassword(e.currentTarget.value)}
@@ -109,19 +101,13 @@ function ConfirmForm({ token }: { token: string }) {
         />
         <PasswordInput
           label="Confirm new password"
-          placeholder="Repeat your new password"
-          leftSection={<LockIcon />}
           autoComplete="new-password"
           value={confirm}
           onChange={(e) => setConfirm(e.currentTarget.value)}
           required
         />
-        <Text size="xs" c="dimmed">
-          Your encryption keys and their passphrases do not change.
-        </Text>
-        <Button type="submit" loading={busy} fullWidth>
-          Set new password
-        </Button>
+        <p className="u-sm u-soft">Your encryption keys and their passphrases do not change.</p>
+        <Button type="submit" size="lg" disabled={busy}>Set new password</Button>
       </Stack>
     </form>
   );
@@ -132,7 +118,9 @@ function ResetPasswordContent() {
   const validToken = token && /^[0-9a-f]{64}$/.test(token) ? token : null;
   return (
     <AuthFrame
-      title={validToken ? ["Choose a", "new password"] : ["Reset your", "password"]}
+      title={validToken ? "Choose a new password." : "Reset your password."}
+      art={token && !validToken ? <Expired width={420} /> : validToken ? <RecoveryKey width={430} /> : <Email width={430} />}
+      caption="A new password does not replace your encryption key. Keep your key backup."
       subtitle={
         validToken
           ? "Setting a new password signs out every device."
@@ -140,11 +128,9 @@ function ResetPasswordContent() {
       }
       footer={<Link href="/auth/login">Back to sign in</Link>}
     >
-      <Stack gap="md">
+      <Stack gap={18}>
         {token && !validToken && (
-          <Alert color="red" variant="light" role="alert">
-            This reset link is not valid. Ask for a new one below.
-          </Alert>
+          <Note kind="bad" title="This reset link is not valid.">Ask for a new one below.</Note>
         )}
         {validToken ? <ConfirmForm token={validToken} /> : <RequestForm />}
       </Stack>

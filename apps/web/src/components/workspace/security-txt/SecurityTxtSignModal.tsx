@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { Alert, Box, Button, Code, Group, Modal, PasswordInput, Select, Stack, Text, TextInput } from "@mantine/core";
-import { KeyIcon, LockIcon } from "../icons";
+import { Modal, PasswordInput, Select, Stack, TextInput } from "@mantine/core";
+import { Note } from "@/components/ui/Bits";
+import { Button } from "@/components/ui/Button";
 import { extractArmoredPrivateKey, signSecurityTxtManifest } from "@/lib/security-txt";
 import {
   publishSignedSecurityTxt,
@@ -105,13 +106,13 @@ export function SecurityTxtSignModal({ opened, onClose, orgId, programId, progra
 
   return (
     <Modal opened={opened} onClose={close} title={`Sign security.txt for ${programSlug}`} size="lg" centered>
-      <Stack gap="md">
-        <Text size="sm" c="dimmed">
+      <Stack gap={18}>
+        <p className="u-soft">
           The manifest is signed in this browser with your personal key. Your private key and passphrase are never sent to
           the server; the server only checks the signature against the public key you registered at onboarding.
-        </Text>
+        </p>
 
-        <Group align="flex-end" wrap="wrap" gap="sm">
+        <div className="u-row" style={{ alignItems: "flex-end" }}>
           <Select
             label="Valid for"
             data={VALIDITY_OPTIONS}
@@ -123,40 +124,30 @@ export function SecurityTxtSignModal({ opened, onClose, orgId, programId, progra
             allowDeselect={false}
             style={{ flex: 1, minWidth: 180 }}
           />
-          <Button variant="light" color="teal" loading={busy === "draft"} onClick={() => void buildDraft()}>
+          <Button kind="quiet" disabled={busy === "draft"} onClick={() => void buildDraft()}>
             {draft ? "Rebuild draft" : "Build draft"}
           </Button>
-        </Group>
+        </div>
 
         {draft && (
           <>
-            <Box>
-              <Text size="xs" fw={700} c="dimmed" mb={4}>
-                TEXT YOU ARE SIGNING
-              </Text>
-              <Code block data-testid="security-txt-draft" style={{ whiteSpace: "pre-wrap", wordBreak: "break-all" }}>
+            <div className="u-stack"><strong>The text you are signing</strong><pre data-testid="security-txt-draft" className="u-break" style={{ whiteSpace: "pre-wrap" }}>
                 {draft.manifest}
-              </Code>
-            </Box>
+              </pre></div>
 
-            <Stack gap={6}>
-              <Group gap={6}>
-                <KeyIcon size={14} />
-                <Text size="sm" fw={600}>
-                  Your personal key
-                </Text>
-              </Group>
+            <Stack gap={10}>
+              <strong>Your personal key</strong>
               <input
                 type="file"
                 accept=".json,.asc,.key,.txt"
                 aria-label="Load your .bbt-user-keys.json or private key file"
                 onChange={handleKeyFile}
-                style={{ minHeight: 44 }}
+
               />
               {keyFileName && (
-                <Text size="xs" c="dimmed">
+                <p className="u-soft">
                   Loaded {keyFileName}
-                </Text>
+                </p>
               )}
               <PasswordInput
                 label="Key passphrase"
@@ -179,25 +170,21 @@ export function SecurityTxtSignModal({ opened, onClose, orgId, programId, progra
         )}
 
         {error && (
-          <Alert color="red" variant="light" title="Not published">
-            {error}
-          </Alert>
+          <Note kind="bad" title="Not published">{error}</Note>
         )}
 
-        <Group justify="flex-end" gap="sm">
-          <Button variant="subtle" color="gray" onClick={close}>
+        <div className="u-row">
+          <Button kind="plain" onClick={close}>
             Cancel
           </Button>
           <Button
-            color="teal"
-            leftSection={<LockIcon size={14} />}
-            disabled={!canSign}
-            loading={busy === "sign"}
+            icon="lock"
+            disabled={!canSign || busy === "sign"}
             onClick={() => void signAndPublish()}
           >
             Sign in browser and publish
           </Button>
-        </Group>
+        </div>
       </Stack>
     </Modal>
   );

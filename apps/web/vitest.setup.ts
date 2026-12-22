@@ -97,6 +97,11 @@ if (typeof window !== "undefined") {
     Element.prototype.scrollIntoView = () => {};
   }
 
+  // Autosizing textareas wait for fonts, which jsdom does not have
+  if (!document.fonts) {
+    Object.defineProperty(document, "fonts", { configurable: true, value: { addEventListener: () => {}, removeEventListener: () => {}, ready: Promise.resolve() } });
+  }
+
   // Always replace URL.createObjectURL/revokeObjectURL (Vitest's default jsdom Blob shim crashes on Node 26 Blobs)
   URL.createObjectURL = () => "blob:mock-url";
   URL.revokeObjectURL = () => {};

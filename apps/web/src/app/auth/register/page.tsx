@@ -2,11 +2,16 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Alert, Button, Group, PasswordInput, Stack, Text, TextInput } from "@mantine/core";
+import { PasswordInput, Stack, TextInput } from "@mantine/core";
+import { KeyHolders } from "@/components/art/KeyHolders";
+import { RecoveryKey } from "@/components/art/RecoveryKey";
+import { SealDone } from "@/components/art/SealDone";
 import { AuthFrame } from "@/components/auth/AuthFrame";
 import { AuthSteps } from "@/components/auth/AuthSteps";
-import { KeyIcon, LockIcon, MailIcon, UserIcon } from "@/components/auth/AuthFieldIcons";
+import { Note, Pairs } from "@/components/ui/Bits";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { registerResearcher } from "@/lib/account-api";
+import { saveEncryptedKey } from "@/lib/key-vault";
 import { downloadTextFile } from "@/lib/settings-api";
 import { setCachedAuthUser } from "@/lib/auth-session-cache";
 
@@ -43,6 +48,8 @@ export default function RegisterPage() {
       const out = await registerResearcher({ email, password, fullName, keyPassphrase });
       downloadTextFile(`bugbountytracker-key-${out.fingerprint.slice(0, 16)}.asc`, out.privateKeyArmored);
       setCachedAuthUser(out.user);
+      // Keep the locked key in this browser too, so replies open here without the file.
+      await saveEncryptedKey({ fingerprint: out.fingerprint, userId: out.user.id, label: "Key made with this account", publicKeyArmored: out.publicKeyArmored, privateKeyArmored: out.privateKeyArmored, createdAt: new Date().toISOString() }).catch(() => undefined);
       setCreated({ fingerprint: out.fingerprint });
     } catch (err) {
       setError(err instanceof Error ? err.message : "The account could not be created.");
@@ -53,84 +60,29 @@ export default function RegisterPage() {
 
   if (created) {
     return (
-      <AuthFrame
-        title="Account created"
-        subtitle="Your private key was downloaded to this device."
-        footer={<Link href="/auth/login">Go to sign in</Link>}
-      >
-        <Stack gap="lg">
-          <Alert color="teal" variant="light" role="status">
-            Keep the key file and its passphrase together somewhere safe. Replies to your reports are encrypted to it, and
-            the server cannot recover it for you.
-          </Alert>
-          <Text size="xs" c="dimmed" ff="monospace" style={{ wordBreak: "break-all" }}>
-            Key fingerprint {created.fingerprint}
-          </Text>
-          <Button component={Link} href="/programs" fullWidth>
-            Browse programs
-          </Button>
-        </Stack>
+      <AuthFrame title="Account created" subtitle="Your key file was downloaded to this device." art={<RecoveryKey width={430} />} caption="We cannot recover the key file. Keep a second copy." footer={<Link href="/auth/login">Go to sign in</Link>}>
+        <Note kind="wait" title="Keep the file and its passphrase somewhere safe.">Replies to your reports are sealed to this key.</Note>
+        <Pairs rows={[["Key fingerprint", <span key="f" className="u-mono">{created.fingerprint.match(/.{1,4}/g)?.join(" ")}</span>]]} />
+        <ButtonLink href="/programs" size="lg">Find a program</ButtonLink>
       </AuthFrame>
     );
   }
 
-  const footer = (
-    <span>
-      Already have an account? <Link href="/auth/login">Log in</Link>
-    </span>
-  );
+  const footer = <span className="u-row" style={{ gap: 8 }}>Already have one? <Link href="/auth/login">Sign in</Link></span>;
+  const problem = error && <Note kind="bad" title={error} />;
 
   if (step === 1) {
     return (
-      <AuthFrame
-        title={["Report under", "your own name"]}
-        subtitle="Create a researcher account to send reports and track each one."
-        footer={footer}
-      >
+      <AuthFrame title="Create your account." subtitle="For sending reports and following each one to its fix." footer={footer} art={<KeyHolders width={430} />} caption="Only people holding a key can open a report.">
         <AuthSteps steps={STEPS} current={1} />
         <form onSubmit={continueToKey} noValidate>
-          <Stack gap="lg">
-            {error && (
-              <Alert color="red" variant="light" role="alert">
-                {error}
-              </Alert>
-            )}
-            <TextInput
-              label="Name or handle (optional)"
-              placeholder="alex-rivera"
-              leftSection={<UserIcon />}
-              value={fullName}
-              onChange={(e) => setFullName(e.currentTarget.value)}
-              autoComplete="nickname"
-              maxLength={80}
-            />
-            <TextInput
-              label="Email"
-              type="email"
-              placeholder="you@example.com"
-              leftSection={<MailIcon />}
-              value={email}
-              onChange={(e) => setEmail(e.currentTarget.value)}
-              autoComplete="email"
-              required
-            />
-            <PasswordInput
-              label="Password"
-              placeholder="At least 12 characters"
-              leftSection={<LockIcon />}
-              value={password}
-              onChange={(e) => setPassword(e.currentTarget.value)}
-              autoComplete="new-password"
-              required
-            />
-            <Stack gap="sm" mt="var(--space-1)">
-              <Button type="submit" fullWidth>
-                Continue
-              </Button>
-              <Button component={Link} href="/programs" variant="default" fullWidth>
-                Report without an account
-              </Button>
-            </Stack>
+          <Stack gap={18}>
+            {problem}
+            <TextInput label="Name or handle (optional)" value={fullName} onChange={(e) => setFullName(e.currentTarget.value)} autoComplete="nickname" maxLength={80} />
+            <TextInput label="Email" type="email" value={email} onChange={(e) => setEmail(e.currentTarget.value)} autoComplete="email" required />
+            <PasswordInput label="Password" description="At least 12 characters. A short sentence works well." value={password} onChange={(e) => setPassword(e.currentTarget.value)} autoComplete="new-password" required />
+            <Button type="submit" size="lg">Continue</Button>
+            <ButtonLink href="/programs" size="lg" kind="quiet">Report without an account</ButtonLink>
           </Stack>
         </form>
       </AuthFrame>
@@ -138,55 +90,18 @@ export default function RegisterPage() {
   }
 
   return (
-    <AuthFrame
-      title={["Protect your", "encryption key"]}
-      subtitle="Your browser makes a key only you hold. This passphrase locks the key file you download; a password reset never changes it."
-      footer={footer}
-    >
+    <AuthFrame title="Make your key." subtitle="It is made in this browser. The passphrase locks the file you download, and a password reset never changes it." footer={footer} art={<SealDone width={430} />} caption="A password opens your account. A key opens your reports.">
       <AuthSteps steps={STEPS} current={2} />
       <form onSubmit={submit} noValidate>
-        <Stack gap="lg">
-          {error && (
-            <Alert color="red" variant="light" role="alert">
-              {error}
-            </Alert>
-          )}
-          <PasswordInput
-            label="Key passphrase"
-            placeholder="Different from your password"
-            leftSection={<KeyIcon />}
-            value={keyPassphrase}
-            onChange={(e) => setKeyPassphrase(e.currentTarget.value)}
-            autoComplete="new-password"
-            required
-          />
-          <PasswordInput
-            label="Confirm key passphrase"
-            placeholder="Repeat the key passphrase"
-            leftSection={<KeyIcon />}
-            value={keyConfirm}
-            onChange={(e) => setKeyConfirm(e.currentTarget.value)}
-            autoComplete="new-password"
-            required
-          />
-          <Group gap="sm" grow mt="var(--space-1)">
-            <Button
-              variant="default"
-              onClick={() => {
-                setError(null);
-                setStep(1);
-              }}
-              disabled={busy}
-            >
-              Back
-            </Button>
-            <Button type="submit" loading={busy}>
-              Create account
-            </Button>
-          </Group>
-          <Text size="xs" c="dimmed" ta="center">
-            Creating the account downloads your key file.
-          </Text>
+        <Stack gap={18}>
+          {problem}
+          <PasswordInput label="Key passphrase" description="At least 12 characters, and not your password." value={keyPassphrase} onChange={(e) => setKeyPassphrase(e.currentTarget.value)} autoComplete="new-password" required />
+          <PasswordInput label="Confirm key passphrase" value={keyConfirm} onChange={(e) => setKeyConfirm(e.currentTarget.value)} autoComplete="new-password" required />
+          <div className="u-row">
+            <Button type="submit" size="lg" disabled={busy}>{busy ? "Making your key" : "Create account"}</Button>
+            <Button size="lg" kind="quiet" disabled={busy} onClick={() => { setError(null); setStep(1); }}>Back</Button>
+          </div>
+          <p className="u-sm u-soft">Creating the account downloads your key file.</p>
         </Stack>
       </form>
     </AuthFrame>

@@ -1,534 +1,66 @@
 "use client";
 
-import React, { useEffect, useState, useMemo } from "react";
-import {
-  ActionIcon,
-  Box,
-  Button,
-  Divider,
-  Group,
-  Paper,
-  SimpleGrid,
-  Stack,
-  Text,
-  Tooltip,
-} from "@mantine/core";
-import { ShieldIcon, CheckIcon } from "./icons";
-
-export type AttackVector = "N" | "A" | "L" | "P";
-export type AttackComplexity = "L" | "H";
-export type PrivilegesRequired = "N" | "L" | "H";
-export type UserInteraction = "N" | "R";
-export type Scope = "U" | "C";
-export type ImpactMetric = "N" | "L" | "H";
+import { useEffect, useId, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { severityOf } from "@/components/ui/Bits";
+import { baseScore, metricsFrom, QUESTIONS, targetsFor, vectorOf } from "@/lib/cvss";
+import styles from "./CvssCalculatorWidget.module.css";
 
 export interface CvssCalculatorWidgetProps {
   /** Starting CVSS 3.1 base vector, e.g. the report's current one. Invalid or missing metrics use the defaults. */
   initialVector?: string | null;
-  /** Called with the vector and the preview score whenever a metric changes. The server recalculates on save. */
+  /** Called with the vector and the preview score whenever an answer changes. The server recalculates on save. */
   onVectorChange?: (vector: string, previewScore: number) => void;
+  /** One column, for drawers. */
+  compact?: boolean;
 }
 
-/** Reads one metric from a CVSS 3.1 vector, falling back when it is missing or not an allowed value. */
-function metricFrom<T extends string>(vector: string | null | undefined, key: string, allowed: readonly T[], fallback: T): T {
-  const match = vector?.match(new RegExp(`(?:^|/)${key}:([A-Z])(?:/|$)`));
-  const value = match?.[1] as T | undefined;
-  return value && allowed.includes(value) ? value : fallback;
-}
-
-export const CvssCalculatorWidget: React.FC<CvssCalculatorWidgetProps> = ({ initialVector, onVectorChange }) => {
-  const [av, setAv] = useState<AttackVector>(() => metricFrom(initialVector, "AV", ["N", "A", "L", "P"] as const, "N"));
-  const [ac, setAc] = useState<AttackComplexity>(() => metricFrom(initialVector, "AC", ["L", "H"] as const, "L"));
-  const [pr, setPr] = useState<PrivilegesRequired>(() => metricFrom(initialVector, "PR", ["N", "L", "H"] as const, "N"));
-  const [ui, setUi] = useState<UserInteraction>(() => metricFrom(initialVector, "UI", ["N", "R"] as const, "N"));
-  const [scope, setScope] = useState<Scope>(() => metricFrom(initialVector, "S", ["U", "C"] as const, "U"));
-  const [c, setC] = useState<ImpactMetric>(() => metricFrom(initialVector, "C", ["N", "L", "H"] as const, "H"));
-  const [i, setI] = useState<ImpactMetric>(() => metricFrom(initialVector, "I", ["N", "L", "H"] as const, "H"));
-  const [a, setA] = useState<ImpactMetric>(() => metricFrom(initialVector, "A", ["N", "L", "H"] as const, "H"));
-
+export function CvssCalculatorWidget({ initialVector, onVectorChange, compact }: CvssCalculatorWidgetProps) {
+  const id = useId();
+  const [metrics, setMetrics] = useState(() => metricsFrom(initialVector));
   const [copied, setCopied] = useState(false);
-
-  // Formulate CVSS 3.1 Vector String
-  const vectorString = useMemo(() => {
-    return `CVSS:3.1/AV:${av}/AC:${ac}/PR:${pr}/UI:${ui}/S:${scope}/C:${c}/I:${i}/A:${a}`;
-  }, [av, ac, pr, ui, scope, c, i, a]);
-
-  // Client-side instant calculation based on FIRST.org specifications
-  const calculation = useMemo(() => {
-    const avW = { N: 0.85, A: 0.62, L: 0.55, P: 0.2 }[av];
-    const acW = { L: 0.77, H: 0.44 }[ac];
-    const prW = scope === "C" ? { N: 0.85, L: 0.68, H: 0.5 }[pr] : { N: 0.85, L: 0.62, H: 0.27 }[pr];
-    const uiW = { N: 0.85, R: 0.62 }[ui];
-    const impW = { N: 0.0, L: 0.22, H: 0.56 };
-
-    const iss = 1.0 - (1.0 - impW[c]) * (1.0 - impW[i]) * (1.0 - impW[a]);
-    if (iss <= 0) {
-      return { score: 0.0, severity: "NONE", triage: "14 days", sla: "180 days" };
-    }
-
-    const impact = scope === "C"
-      ? 7.52 * (iss - 0.029) - 3.25 * Math.pow(iss - 0.02, 15)
-      : 6.42 * iss;
-
-    const exploitability = 8.22 * avW * acW * prW * uiW;
-
-    const raw = scope === "C"
-      ? Math.min(1.08 * (impact + exploitability), 10.0)
-      : Math.min(impact + exploitability, 10.0);
-
-    const rounded9 = Math.round(raw * 1000000000) / 1000000000;
-    const score = Math.round(Math.ceil(rounded9 * 10) * 10) / 100;
-
-    // SRS FR-5.4 targets, the same table the API uses (apps/api/src/reports/sla-policy.ts).
-    let severity = "NONE";
-    let triage = "14 days";
-    let sla = "180 days";
-
-    if (score >= 9.0) {
-      severity = "CRITICAL";
-      triage = "48 hours";
-      sla = "14 days";
-    } else if (score >= 7.0) {
-      severity = "HIGH";
-      triage = "72 hours";
-      sla = "30 days";
-    } else if (score >= 4.0) {
-      severity = "MEDIUM";
-      triage = "7 days";
-      sla = "90 days";
-    } else if (score > 0.0) {
-      severity = "LOW";
-    }
-
-    return { score, severity, triage, sla };
-  }, [av, ac, pr, ui, scope, c, i, a]);
+  const vector = vectorOf(metrics);
+  const score = baseScore(metrics);
+  const targets = targetsFor(score);
 
   useEffect(() => {
-    onVectorChange?.(vectorString, calculation.score);
-  }, [vectorString, calculation.score, onVectorChange]);
+    onVectorChange?.(vector, score);
+  }, [vector, score, onVectorChange]);
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(vectorString);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const getSeverityColor = (sev: string) => {
-    switch (sev) {
-      case "CRITICAL":
-        return "#B91C1C"; // Red-700
-      case "HIGH":
-        return "#D97706"; // Amber-600
-      case "MEDIUM":
-        return "#2563EB"; // Blue-600
-      case "LOW":
-        return "#0D9488"; // Teal-600
-      default:
-        return "#64748B"; // Slate-500
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(vector);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
     }
   };
 
   return (
-    <Paper
-      p={{ base: "md", sm: "xl" }}
-      radius="md"
-      style={{
-        backgroundColor: "var(--surface-card)",
-        border: "1px solid var(--border-contrast)",
-      }}
-    >
-      <Stack gap="xl">
-        {/* Header Bar with Live Metric Readout */}
-        <Group justify="space-between" align="flex-start" wrap="wrap" gap="md">
-          <Box style={{ flex: 1, minWidth: 260 }}>
-            <Group gap="xs" align="center" mb={4}>
-              <Box
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: 8,
-                  backgroundColor: "rgba(11,46,34,0.08)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  color: "var(--heading-accent)",
-                }}
-              >
-                <ShieldIcon size={18} />
-              </Box>
-              <Text
-                component="h2"
-                style={{
-                  fontFamily: "var(--font-heading)",
-                  fontSize: "1.35rem",
-                  fontWeight: 800,
-                  color: "var(--text-primary)",
-                  margin: 0,
-                }}
-              >
-                CVSS v3.1 Scoring &amp; Bounty Award Engine
-              </Text>
-            </Group>
-            <Text size="sm" c="dimmed">
-              FIRST.org deterministic calculation engine with automated SLA timeline mapping and tiered bounty projections.
-            </Text>
-          </Box>
-
-          {/* Live Score Display - Mantine Paper, Zero Chips */}
-          <Paper
-            px="md"
-            py="xs"
-            radius="sm"
-            style={{
-              backgroundColor: "var(--surface-subtle)",
-              border: "1px solid var(--border-subtle)",
-              borderLeft: `4px solid ${getSeverityColor(calculation.severity)}`,
-              display: "flex",
-              alignItems: "center",
-              gap: 16,
-            }}
-          >
-            <Box style={{ textAlign: "right" }}>
-              <Text size="10px" fw={700} c="dimmed" style={{ letterSpacing: "0.08em", textTransform: "uppercase" }}>
-                Base Score
-              </Text>
-              <Text
-                size="26px"
-                fw={900}
-                style={{
-                  fontFamily: "var(--font-mono)",
-                  lineHeight: 1.1,
-                  color: "var(--text-primary)",
-                }}
-              >
-                {calculation.score.toFixed(1)}
-              </Text>
-            </Box>
-
-            <Divider orientation="vertical" style={{ borderColor: "var(--border-subtle)" }} />
-
-            <Box>
-              <Text size="10px" fw={700} c="dimmed" style={{ letterSpacing: "0.08em", textTransform: "uppercase" }}>
-                Severity
-              </Text>
-              <Text
-                size="sm"
-                fw={800}
-                style={{
-                  letterSpacing: "0.04em",
-                  textTransform: "uppercase",
-                  color: getSeverityColor(calculation.severity),
-                }}
-              >
-                {calculation.severity}
-              </Text>
-            </Box>
-          </Paper>
-        </Group>
-
-        {/* Vector String Display Bar */}
-        <Paper
-          px="md"
-          py="xs"
-          radius="sm"
-          style={{
-            backgroundColor: "var(--surface-subtle)",
-            border: "1px solid var(--border-subtle)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 12,
-            overflowX: "auto",
-          }}
-        >
-          <Text
-            size="xs"
-            fw={600}
-            style={{
-              fontFamily: "var(--font-mono)",
-              color: "var(--text-primary)",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {vectorString}
-          </Text>
-
-          <Button
-            size="xs"
-            variant="default"
-            onClick={handleCopy}
-            leftSection={copied ? <CheckIcon size={12} color="#0D9488" /> : undefined}
-            style={{ flexShrink: 0 }}
-          >
-            {copied ? "Copied" : "Copy Vector"}
-          </Button>
-        </Paper>
-
-        {/* Metric Selectors Grid (2 Columns on Desktop) */}
-        <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
-          {/* Metric 1: Attack Vector */}
-          <Box>
-            <Text size="11px" fw={700} c="dimmed" mb={6} style={{ letterSpacing: "0.06em", textTransform: "uppercase" }}>
-              Attack Vector (AV)
-            </Text>
-            <Group gap={6} grow>
-              {[
-                { label: "Network (N)", val: "N" as AttackVector },
-                { label: "Adjacent (A)", val: "A" as AttackVector },
-                { label: "Local (L)", val: "L" as AttackVector },
-                { label: "Physical (P)", val: "P" as AttackVector },
-              ].map((opt) => (
-                <Button
-                  key={opt.val}
-                  size="xs"
-                  variant={av === opt.val ? "filled" : "default"}
-                  color={av === opt.val ? "teal" : undefined}
-                  onClick={() => setAv(opt.val)}
-                  style={{
-                    fontWeight: av === opt.val ? 700 : 500,
-                    fontSize: "12px",
-                  }}
-                >
-                  {opt.label}
-                </Button>
+    <div className={`${styles.wrap} ${compact ? styles.compact : ""}`}>
+      <div className={styles.questions}>
+        {QUESTIONS.map((q) => (
+          <fieldset key={q.key} className={styles.q}>
+            <legend>{q.ask}</legend>
+            <div className={styles.options}>
+              {q.options.map(([value, label]) => (
+                <label key={value}>
+                  <input type="radio" name={`${id}-${q.key}`} value={value} checked={metrics[q.key] === value} onChange={() => setMetrics((m) => ({ ...m, [q.key]: value }))} />
+                  {label}
+                </label>
               ))}
-            </Group>
-          </Box>
-
-          {/* Metric 2: Attack Complexity */}
-          <Box>
-            <Text size="11px" fw={700} c="dimmed" mb={6} style={{ letterSpacing: "0.06em", textTransform: "uppercase" }}>
-              Attack Complexity (AC)
-            </Text>
-            <Group gap={6} grow>
-              {[
-                { label: "Low (L)", val: "L" as AttackComplexity },
-                { label: "High (H)", val: "H" as AttackComplexity },
-              ].map((opt) => (
-                <Button
-                  key={opt.val}
-                  size="xs"
-                  variant={ac === opt.val ? "filled" : "default"}
-                  color={ac === opt.val ? "teal" : undefined}
-                  onClick={() => setAc(opt.val)}
-                  style={{
-                    fontWeight: ac === opt.val ? 700 : 500,
-                    fontSize: "12px",
-                  }}
-                >
-                  {opt.label}
-                </Button>
-              ))}
-            </Group>
-          </Box>
-
-          {/* Metric 3: Privileges Required */}
-          <Box>
-            <Text size="11px" fw={700} c="dimmed" mb={6} style={{ letterSpacing: "0.06em", textTransform: "uppercase" }}>
-              Privileges Required (PR)
-            </Text>
-            <Group gap={6} grow>
-              {[
-                { label: "None (N)", val: "N" as PrivilegesRequired },
-                { label: "Low (L)", val: "L" as PrivilegesRequired },
-                { label: "High (H)", val: "H" as PrivilegesRequired },
-              ].map((opt) => (
-                <Button
-                  key={opt.val}
-                  size="xs"
-                  variant={pr === opt.val ? "filled" : "default"}
-                  color={pr === opt.val ? "teal" : undefined}
-                  onClick={() => setPr(opt.val)}
-                  style={{
-                    fontWeight: pr === opt.val ? 700 : 500,
-                    fontSize: "12px",
-                  }}
-                >
-                  {opt.label}
-                </Button>
-              ))}
-            </Group>
-          </Box>
-
-          {/* Metric 4: User Interaction */}
-          <Box>
-            <Text size="11px" fw={700} c="dimmed" mb={6} style={{ letterSpacing: "0.06em", textTransform: "uppercase" }}>
-              User Interaction (UI)
-            </Text>
-            <Group gap={6} grow>
-              {[
-                { label: "None (N)", val: "N" as UserInteraction },
-                { label: "Required (R)", val: "R" as UserInteraction },
-              ].map((opt) => (
-                <Button
-                  key={opt.val}
-                  size="xs"
-                  variant={ui === opt.val ? "filled" : "default"}
-                  color={ui === opt.val ? "teal" : undefined}
-                  onClick={() => setUi(opt.val)}
-                  style={{
-                    fontWeight: ui === opt.val ? 700 : 500,
-                    fontSize: "12px",
-                  }}
-                >
-                  {opt.label}
-                </Button>
-              ))}
-            </Group>
-          </Box>
-
-          {/* Metric 5: Scope */}
-          <Box>
-            <Text size="11px" fw={700} c="dimmed" mb={6} style={{ letterSpacing: "0.06em", textTransform: "uppercase" }}>
-              Scope (S)
-            </Text>
-            <Group gap={6} grow>
-              {[
-                { label: "Unchanged (U)", val: "U" as Scope },
-                { label: "Changed (C)", val: "C" as Scope },
-              ].map((opt) => (
-                <Button
-                  key={opt.val}
-                  size="xs"
-                  variant={scope === opt.val ? "filled" : "default"}
-                  color={scope === opt.val ? "teal" : undefined}
-                  onClick={() => setScope(opt.val)}
-                  style={{
-                    fontWeight: scope === opt.val ? 700 : 500,
-                    fontSize: "12px",
-                  }}
-                >
-                  {opt.label}
-                </Button>
-              ))}
-            </Group>
-          </Box>
-
-          {/* Metric 6: Impact Trio (CIA) */}
-          <Box>
-            <Text size="11px" fw={700} c="dimmed" mb={6} style={{ letterSpacing: "0.06em", textTransform: "uppercase" }}>
-              Confidentiality / Integrity / Availability (CIA)
-            </Text>
-            <SimpleGrid cols={3} spacing={6}>
-              {/* Conf */}
-              <Box>
-                <Text size="10px" fw={600} c="dimmed" ta="center" mb={2}>CONF</Text>
-                <Group gap={2} grow>
-                  {(["N", "L", "H"] as ImpactMetric[]).map((val) => (
-                    <Button
-                      key={val}
-                      size="compact-xs"
-                      variant={c === val ? "filled" : "default"}
-                      color={c === val ? "teal" : undefined}
-                      onClick={() => setC(val)}
-                      style={{ padding: "0 4px", fontSize: "11px", fontWeight: c === val ? 700 : 400 }}
-                    >
-                      {val}
-                    </Button>
-                  ))}
-                </Group>
-              </Box>
-
-              {/* Integ */}
-              <Box>
-                <Text size="10px" fw={600} c="dimmed" ta="center" mb={2}>INTEG</Text>
-                <Group gap={2} grow>
-                  {(["N", "L", "H"] as ImpactMetric[]).map((val) => (
-                    <Button
-                      key={val}
-                      size="compact-xs"
-                      variant={i === val ? "filled" : "default"}
-                      color={i === val ? "teal" : undefined}
-                      onClick={() => setI(val)}
-                      style={{ padding: "0 4px", fontSize: "11px", fontWeight: i === val ? 700 : 400 }}
-                    >
-                      {val}
-                    </Button>
-                  ))}
-                </Group>
-              </Box>
-
-              {/* Avail */}
-              <Box>
-                <Text size="10px" fw={600} c="dimmed" ta="center" mb={2}>AVAIL</Text>
-                <Group gap={2} grow>
-                  {(["N", "L", "H"] as ImpactMetric[]).map((val) => (
-                    <Button
-                      key={val}
-                      size="compact-xs"
-                      variant={a === val ? "filled" : "default"}
-                      color={a === val ? "teal" : undefined}
-                      onClick={() => setA(val)}
-                      style={{ padding: "0 4px", fontSize: "11px", fontWeight: a === val ? 700 : 400 }}
-                    >
-                      {val}
-                    </Button>
-                  ))}
-                </Group>
-              </Box>
-            </SimpleGrid>
-          </Box>
-        </SimpleGrid>
-
-        {/* FR-5.4 triage and fix targets for the calculated severity */}
-        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
-          <Paper
-            p="md"
-            radius="sm"
-            style={{
-              backgroundColor: "var(--surface-subtle)",
-              border: "1px solid var(--border-subtle)",
-              borderLeft: "3px solid #0D9488",
-            }}
-          >
-            <Text size="10px" fw={700} c="dimmed" style={{ letterSpacing: "0.08em", textTransform: "uppercase" }}>
-              Triage target
-            </Text>
-            <Text
-              size="lg"
-              fw={800}
-              mt={2}
-              style={{
-                color: "var(--text-primary)",
-                fontFamily: "var(--font-mono)",
-              }}
-            >
-              {calculation.triage}
-            </Text>
-            <Text size="xs" c="dimmed" mt={4}>
-              Time from submission to a first triage decision for this severity.
-            </Text>
-          </Paper>
-
-          <Paper
-            p="md"
-            radius="sm"
-            style={{
-              backgroundColor: "var(--surface-subtle)",
-              border: "1px solid var(--border-subtle)",
-              borderLeft: "3px solid #2563EB",
-            }}
-          >
-            <Text size="10px" fw={700} c="dimmed" style={{ letterSpacing: "0.08em", textTransform: "uppercase" }}>
-              Fix target
-            </Text>
-            <Text
-              size="lg"
-              fw={800}
-              mt={2}
-              style={{
-                color: "var(--text-primary)",
-                fontFamily: "var(--font-mono)",
-              }}
-            >
-              {calculation.sla}
-            </Text>
-            <Text size="xs" c="dimmed" mt={4}>
-              Time from acceptance to a deployed fix. The hourly job alerts the team before it is missed.
-            </Text>
-          </Paper>
-        </SimpleGrid>
-      </Stack>
-    </Paper>
+            </div>
+          </fieldset>
+        ))}
+      </div>
+      <section className={`on-deep ${styles.result}`} aria-live="polite">
+        <div><span className={styles.score}>{score.toFixed(1)}</span> <strong>{score === 0 ? "No impact" : severityOf(score)}</strong></div>
+        <div className={styles.meter} aria-hidden><i style={{ transform: `scaleX(${score / 10})` }} /></div>
+        <p className="u-sm">Reply within {targets.reply}. Fix within {targets.fix}.</p>
+        <p className={`u-mono ${styles.vector}`}>{vector}</p>
+        <div><Button kind="deep" icon={copied ? "check" : "copy"} onClick={() => void copy()}>{copied ? "Copied" : "Copy vector"}</Button></div>
+      </section>
+    </div>
   );
-};
+}

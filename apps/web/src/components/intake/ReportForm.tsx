@@ -1,0 +1,129 @@
+"use client";
+
+import { Autocomplete, PasswordInput, Select, Textarea, TextInput } from "@mantine/core";
+import Link from "next/link";
+import { EmptyDrawer } from "@/components/art/EmptyDrawer";
+import { RecoveryKey } from "@/components/art/RecoveryKey";
+import { SealClosing } from "@/components/art/SealClosing";
+import { SealDone } from "@/components/art/SealDone";
+import { SealOpen } from "@/components/art/SealOpen";
+import { Note, Pairs, StatePanel } from "@/components/ui/Bits";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
+import { PROBLEM_KINDS } from "@/lib/report-words";
+import { TurnstileWidget } from "./TurnstileWidget";
+import { downloadJson, SEVERITY_DEFAULT_VECTORS, useSubmission, type SeverityChoice } from "./use-submission";
+import styles from "./intake.module.css";
+
+const STAGES = {
+  keys: { title: "Finding the right locks.", text: "We fetch the public keys of the people who may open this.", part: 0.3, Art: SealOpen },
+  sealing: { title: "Almost sealed.", text: "Your title and report are encrypted here, in your browser.", part: 0.65, Art: SealClosing },
+  sending: { title: "Sealed. Sending now.", text: "Only ciphertext leaves this device, plus the facts listed as readable.", part: 0.92, Art: SealDone },
+};
+
+export function ProgramMissing() {
+  return (
+    <StatePanel as="h1" art={<EmptyDrawer width={360} />} title="Program not found." actions={<ButtonLink href="/programs">Search programs</ButtonLink>}>
+      It is private, or the address is wrong. A private program is only visible to people it invited.
+    </StatePanel>
+  );
+}
+
+export function ReportForm({ slug }: { slug: string }) {
+  const s = useSubmission(slug);
+  const { program, researcher, signedIn } = s;
+
+  if (s.loading) return <p role="status" className="u-panel">Opening the report form</p>;
+  if (!program) return <ProgramMissing />;
+  const team = program.organization?.name || program.name;
+
+  if (s.submitting) {
+    const { title, text, part, Art } = STAGES[s.stage];
+    return (
+      <div className={styles.sealing} role="status">
+        <Art width={560} />
+        <div><h1>{title}</h1><p className="u-lead u-soft">{text}</p><div className={styles.bar}><i style={{ transform: `scaleX(${part})` }} /></div></div>
+      </div>
+    );
+  }
+
+  if (s.submittedId) {
+    const guest = Boolean(s.recoveryFile);
+    return (
+      <>
+        <section className={`${styles.sent} u-enter`} aria-live="polite">
+          {guest ? <RecoveryKey width={460} /> : <SealDone width={460} />}
+          <div>
+            <h1 style={{ fontSize: "var(--type-h1)" }}>{guest ? "Your report is sent. Keep your way back." : "Your report is sent."}</h1>
+            <p className="u-body u-soft">{guest ? "We downloaded a recovery file. With your passphrase it is the only thing that opens this report again. We do not have a copy and cannot make another." : "It is sealed to your own key, so you can open it from your account."}</p>
+            <Pairs rows={[["Report", <span key="i" className="u-mono">{s.submittedId}</span>], ["Sent to", team]]} />
+            <div className="u-row">
+              {s.recoveryFile && <Button size="lg" icon="download" onClick={() => downloadJson(s.recoveryFile!)}>Download it again</Button>}
+              <ButtonLink size="lg" kind={guest ? "quiet" : "primary"} href={guest ? "/report/restore" : "/hunter/reports"}>{guest ? "Open my report" : "See my reports"}</ButtonLink>
+            </div>
+          </div>
+        </section>
+        <p className="u-body u-soft" style={{ marginTop: 28 }}>You do not need to keep this page open.</p>
+      </>
+    );
+  }
+
+  return (
+    <div className={styles.cols}>
+      <form className={`u-panel ${styles.form}`} onSubmit={s.handleSubmit} noValidate>
+        <div><ButtonLink href={`/programs/${encodeURIComponent(program.slug)}`} kind="plain" icon="back">Rules and scope</ButtonLink><h1 style={{ fontSize: "var(--type-h1)" }}>Report to {team}</h1></div>
+
+        {researcher.status === "ready" && <Note kind="lock" title={`Submitting as ${researcher.email}`}>Sealed to your own key as well, so no recovery file is needed.</Note>}
+        {researcher.status === "no-key" && <Note kind="wait" title="Add an encryption key first">You are signed in as {researcher.email}, but this account has no active key. <Link href="/settings">Make one in Settings</Link>, or sign out to report without an account.</Note>}
+
+        <div className={styles.pair}>
+          <Autocomplete label="Affected system" required value={s.targetAsset} onChange={s.setTargetAsset} data={program.inScope ?? []} description={program.inScope?.length ? "Pick one, or type the exact address." : "Type the exact address."} />
+          <Select label="Kind of problem" description="Readable, so the right person is told." value={s.operationalLabel} onChange={(v) => s.setOperationalLabel(v || "UNSPECIFIED_SECURITY_DEFECT")} data={Object.entries(PROBLEM_KINDS).map(([value, label]) => ({ value, label }))} allowDeselect={false} />
+        </div>
+        <Select label="How serious do you think it is?" description="The team can read this and sets the final score." value={s.severity} onChange={(v) => s.chooseSeverity((v || "Medium") as SeverityChoice)} data={Object.keys(SEVERITY_DEFAULT_VECTORS)} allowDeselect={false} />
+        <TextInput label="Title" required description="Sealed. One line about the result." value={s.title} onChange={(e) => s.setTitle(e.currentTarget.value)} />
+        <Textarea label="What happens, and how to repeat it" required autosize minRows={9} description="Sealed. Say why it matters, then number the steps and name the test accounts you used." value={s.summary} onChange={(e) => s.setSummary(e.currentTarget.value)} />
+
+        <details className={styles.more}>
+          <summary>Add your name, or an exact score</summary>
+          <div className={styles.form}>
+            <div className={styles.pair}>
+              <TextInput label="Your name or handle (optional)" description="Sealed." value={s.reporterName} onChange={(e) => s.setReporterName(e.currentTarget.value)} autoComplete="nickname" />
+              <TextInput label="Contact email (optional)" description="Sealed." type="email" value={s.reporterEmail} onChange={(e) => s.setReporterEmail(e.currentTarget.value)} autoComplete="email" />
+            </div>
+            <TextInput label="CVSS 3.1 vector" description={<>Readable. Work one out with the <Link href="/cvss" target="_blank">severity calculator</Link>.</>} value={s.cvssVector} onChange={(e) => s.setCvssVector(e.currentTarget.value)} spellCheck={false} />
+          </div>
+        </details>
+
+        {!signedIn && (
+          <PasswordInput
+            label="Recovery passphrase"
+            description={s.hasPendingRetry ? "Locked while we retry, so your recovery file still matches." : "At least 8 characters. It opens the recovery file you get after sending."}
+            disabled={s.hasPendingRetry}
+            required
+            value={s.recoveryPassphrase}
+            onChange={(e) => s.setRecoveryPassphrase(e.currentTarget.value)}
+            autoComplete="new-password"
+          />
+        )}
+        <TurnstileWidget siteKey={s.turnstileSiteKey || undefined} resetCounter={s.turnstileResetCounter} onToken={s.setTurnstileToken} />
+        {s.errorMsg && <Note kind="bad" title={s.hasPendingRetry ? "Not sent yet. Your report is still here." : "Not sent"}>{s.errorMsg}</Note>}
+        <div className="u-row"><Button type="submit" size="lg" icon="lock">{s.hasPendingRetry ? "Try sending again" : "Seal and send"}</Button><span className="u-sm u-soft">Your draft stays in this tab until you send it.</span></div>
+      </form>
+
+      <aside className={styles.aside}>
+        <section className={`on-deep ${styles.who}`}>
+          <h2 style={{ fontSize: "var(--type-h4)" }}>Who will be able to open this</h2>
+          <ul>
+            <li><Icon name="key" />Defenders at {team}</li>
+            <li><Icon name="archive" />Their offline recovery key</li>
+            <li><Icon name="user" />{signedIn ? "You, with your key" : "You, with your recovery file"}</li>
+          </ul>
+          <p>BugBountyTracker is not on this list. We store it and cannot read it.</p>
+        </section>
+        <section className={styles.see}><h2 style={{ fontSize: "var(--type-ui)" }}>What we can see</h2><p className="u-sm u-soft">The program, the affected system, the kind of problem, your suggested severity, and dates.</p></section>
+        {!signedIn && <section className={styles.see}><h2 style={{ fontSize: "var(--type-ui)" }}>Reporting often?</h2><p className="u-sm u-soft">An account keeps your reports in one list. <Link href="/auth/login">Sign in</Link> or <Link href="/auth/register">create one</Link> before you start.</p></section>}
+      </aside>
+    </div>
+  );
+}

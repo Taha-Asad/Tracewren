@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Alert, Box, Button, Group, Stack, Text, Textarea } from "@mantine/core";
+import { Stack, Textarea } from "@mantine/core";
+import { Note } from "@/components/ui/Bits";
+import { Button } from "@/components/ui/Button";
 import type { ReportItem } from "../types";
 import { CvssCalculatorWidget } from "../CvssCalculatorWidget";
 import { orgRequest } from "@/lib/api-client";
@@ -71,46 +73,14 @@ export function ReportCvssRescore({ report, organizationId, onRescored }: Report
   };
 
   return (
-    <Stack gap="md">
-      <Box>
-        <Text size="sm" fw={600} style={{ color: "var(--text-primary)" }}>
-          Current score: {report.cvssScored === false ? "not scored yet" : `${report.cvss.toFixed(1)}`}
-        </Text>
-        {report.cvssVector && (
-          <Text size="xs" c="dimmed" ff="monospace" style={{ wordBreak: "break-all" }}>
-            {report.cvssVector}
-          </Text>
-        )}
-      </Box>
-      <CvssCalculatorWidget initialVector={report.cvssVector} onVectorChange={handleVector} />
-      <form onSubmit={save} noValidate>
-        <Stack gap="sm">
-          <Textarea
-            label="Explanation for the researcher"
-            description="Required. Encrypted in your browser for the researcher and the program's defenders."
-            minRows={3}
-            maxLength={8000}
-            value={explanation}
-            onChange={(e) => setExplanation(e.currentTarget.value)}
-            required
-          />
-          {error && (
-            <Alert color="red" variant="light" role="alert">
-              {error}
-            </Alert>
-          )}
-          {saved && (
-            <Alert color="teal" variant="light">
-              {saved}
-            </Alert>
-          )}
-          <Group>
-            <Button type="submit" size="sm" loading={busy} color="teal" styles={{ root: { minHeight: "var(--target-min-height)" } }}>
-              Save score
-            </Button>
-          </Group>
-        </Stack>
-      </form>
-    </Stack>
+    <form onSubmit={save} noValidate>
+      <Stack gap={20}>
+        <CvssCalculatorWidget compact initialVector={report.cvssVector} onVectorChange={handleVector} />
+        <Textarea label="Explanation for the researcher" description="Required. Sealed for the researcher and your team." autosize minRows={3} maxLength={8000} value={explanation} onChange={(e) => setExplanation(e.currentTarget.value)} required />
+        {error && <Note kind="bad" title="The score was not saved">{error}</Note>}
+        {saved && <Note kind="ok" title={saved} />}
+        <div><Button type="submit" size="lg" disabled={busy}>{busy ? "Saving" : "Save score"}</Button></div>
+      </Stack>
+    </form>
   );
 }

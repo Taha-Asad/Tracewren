@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Badge, Button, Group, PasswordInput, Stack, Text } from "@mantine/core";
+import { PasswordInput, Stack } from "@mantine/core";
+import { Note } from "@/components/ui/Bits";
+import { Button } from "@/components/ui/Button";
 import { StepUpCodeInput } from "@/components/workspace/StepUpCodeInput";
 import { TOTP_CODE_RE, orgRequest, verifyStepUp } from "@/lib/api-client";
 
 const SLACK_RE = /^https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9]{6,32}\/[A-Za-z0-9]{6,32}\/[A-Za-z0-9]{16,64}$/;
-const TOUCH = { root: { minHeight: "var(--target-min-height)" } };
 
 /**
  * BR-5.3: team notifications to a Slack incoming webhook. Messages carry only the report number, category and
@@ -61,20 +62,20 @@ export function SlackSettings({ organizationId, isOwner, canView }: { organizati
     }
   };
 
-  if (!canView) return <Text size="sm" c="dimmed">Only organization owners and admins can see notification settings.</Text>;
+  if (!canView) return <p className="u-soft">Only organization owners and admins can see notification settings.</p>;
   return (
-    <Stack gap="sm">
-      {error && <Alert color="red" variant="light" role="alert">{error}</Alert>}
-      {notice && <Alert color="teal" variant="light" role="status">{notice}</Alert>}
-      <Group gap="xs">
-        <Text size="sm">Slack channel</Text>
+    <Stack gap={18}>
+      {error && <Note kind="bad" title="That did not work">{error}</Note>}
+      {notice && <Note kind="ok" title={notice} />}
+      <div className="u-row">
+        <p>Slack channel</p>
         {configured === null ? null : (
-          <Badge variant="light" radius="sm" color={configured ? "teal" : "gray"}>{configured ? "Connected" : "Not connected"}</Badge>
+          <span className="u-chip">{configured ? "Connected" : "Not connected"}</span>
         )}
-      </Group>
-      <Text size="xs" c="dimmed">
+      </div>
+      <p className="u-soft">
         Posts show only the report number, its category and its status, with a link back here. Report contents never leave the encrypted workspace.
-      </Text>
+      </p>
       {isOwner ? (
         <>
           <PasswordInput
@@ -85,19 +86,19 @@ export function SlackSettings({ organizationId, isOwner, canView }: { organizati
             autoComplete="off"
           />
           <StepUpCodeInput value={totp} onChange={setTotp} />
-          <Group gap="xs">
-            <Button size="sm" styles={TOUCH} loading={busy} onClick={() => void save(false)}>
+          <div className="u-row">
+            <Button disabled={busy} onClick={() => void save(false)}>
               {configured ? "Replace webhook" : "Connect Slack"}
             </Button>
             {configured && (
-              <Button size="sm" variant="subtle" color="red" styles={TOUCH} disabled={busy} onClick={() => void save(true)}>
+              <Button kind="plain" disabled={busy} onClick={() => void save(true)}>
                 Disconnect
               </Button>
             )}
-          </Group>
+          </div>
         </>
       ) : (
-        <Text size="sm" c="dimmed">Only the organization owner can change the Slack connection.</Text>
+        <p className="u-soft">Only the organization owner can change the Slack connection.</p>
       )}
     </Stack>
   );

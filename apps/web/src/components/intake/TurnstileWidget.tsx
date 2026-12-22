@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Box, Group, Text } from "@mantine/core";
-import { ShieldIcon } from "@/components/workspace/icons";
+import { Note } from "@/components/ui/Bits";
 
 declare global {
   interface Window {
@@ -111,31 +110,12 @@ export function TurnstileWidget({ siteKey, resetCounter = 0, onToken }: Turnstil
   }, [resetCounter, siteKey]);
 
   if (!siteKey) {
-    return (
-      <Box
-        p="sm"
-        style={{
-          backgroundColor: "var(--surface-subtle)",
-          border: "1px solid var(--border-subtle)",
-          borderRadius: 8,
-        }}
-      >
-        <Group gap="xs">
-          <ShieldIcon size={16} color="var(--heading-accent)" />
-          <Text size="xs" c="dimmed">
-            Cloudflare Turnstile local development mode active (production requires NEXT_PUBLIC_TURNSTILE_SITE_KEY).
-          </Text>
-        </Group>
-      </Box>
-    );
+    return <Note title="Person check is in local test mode.">Production needs NEXT_PUBLIC_TURNSTILE_SITE_KEY.</Note>;
   }
-
   return (
-    <Box>
-      <Text size="xs" fw={600} mb={6} style={{ color: "var(--text-primary)" }}>
-        Human Verification (Cloudflare Turnstile)
-      </Text>
+    <div className="u-stack" style={{ gap: 6 }}>
+      <span className="u-sm" style={{ fontWeight: 500 }}>Check that you are a person</span>
       <div ref={containerRef} data-testid="turnstile-widget-container" />
-    </Box>
+    </div>
   );
 }

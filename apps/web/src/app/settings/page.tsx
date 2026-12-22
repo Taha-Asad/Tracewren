@@ -1,135 +1,75 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { Alert, Anchor, Box, Button, Container, Group, Select, Stack, Text, Title } from "@mantine/core";
-import type { Membership } from "@/components/workspace/types";
-import { resolveInitialOrgId } from "@/app/workspace/workspace-helpers";
-import { SettingsSection } from "@/components/settings/SettingsSection";
-import { MembersSettings } from "@/components/settings/MembersSettings";
-import { KeysSettings } from "@/components/settings/KeysSettings";
 import { GithubSettings } from "@/components/settings/GithubSettings";
-import { SlackSettings } from "@/components/settings/SlackSettings";
+import { KeysSettings } from "@/components/settings/KeysSettings";
 import { RecoveryKeySettings } from "@/components/settings/RecoveryKeySettings";
 import { RewrapSettings } from "@/components/settings/RewrapSettings";
+import { SettingsSection } from "@/components/settings/SettingsSection";
+import { SlackSettings } from "@/components/settings/SlackSettings";
+import styles from "@/components/settings/settings.module.css";
+import { StorageQuotaPanel } from "@/components/workspace/quota/StorageQuotaPanel";
+import type { Membership, UserProfile } from "@/components/workspace/types";
+import { WorkspaceGate } from "@/components/workspace/WorkspaceGate";
 
-interface SessionUser {
-  id: string;
-  email: string;
-  fullName?: string | null;
+const GROUPS = [
+  { title: "You", items: [["keys", "Your keys"]] },
+  { title: "This workspace", items: [["recovery", "Recovery key"], ["reseal", "Re-seal reports"], ["storage", "Storage"], ["github", "GitHub"], ["slack", "Slack"]] },
+] as const;
+/** Section names used in links before the redesign. */
+const OLD: Record<string, string> = { reencrypt: "reseal", notifications: "slack" };
+
+function sectionFrom(hash: string): string {
+  const id = OLD[hash.slice(1)] ?? hash.slice(1);
+  return GROUPS.some((g) => g.items.some(([i]) => i === id)) ? id : "keys";
 }
 
-const SECTIONS = [
-  { id: "members", label: "Members" },
-  { id: "keys", label: "My keys" },
-  { id: "reencrypt", label: "Re-encryption" },
-  { id: "recovery", label: "Recovery key" },
-  { id: "github", label: "GitHub" },
-  { id: "notifications", label: "Notifications" },
-];
-
-/** SCR-10 / SCR-11: organization and personal security settings. */
-export default function SettingsPage() {
-  const [user, setUser] = useState<SessionUser | null>(null);
-  const [memberships, setMemberships] = useState<Membership[]>([]);
-  const [orgId, setOrgId] = useState<string | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [rewrapQueue, setRewrapQueue] = useState<string[]>([]);
-
+function Sections({ org, user }: { org: Membership; user: UserProfile }) {
+  const [here, setHere] = useState("keys");
+  const [stale, setStale] = useState(0);
   useEffect(() => {
-    let cancelled = false;
-    fetch("/api/auth/me", { credentials: "include" })
-      .then(async (res) => {
-        if (res.status === 401) {
-          window.location.replace("/auth/login");
-          return;
-        }
-        if (!res.ok) throw new Error(`Your session could not be loaded (HTTP ${res.status}).`);
-        const data = (await res.json()) as { user: SessionUser; memberships?: Membership[] };
-        if (cancelled) return;
-        const list = Array.isArray(data.memberships) ? data.memberships : [];
-        setUser(data.user);
-        setMemberships(list);
-        setOrgId(resolveInitialOrgId(list, data.user?.id, window.location.search));
-      })
-      .catch((err) => !cancelled && setLoadError(err instanceof Error ? err.message : "Your session could not be loaded."));
-    return () => {
-      cancelled = true;
+    let live = true;
+    const read = () => {
+      if (window.location.hash === "#members") return window.location.replace("/workspace?view=people");
+      if (live) setHere(sectionFrom(window.location.hash));
     };
+    queueMicrotask(read);
+    window.addEventListener("hashchange", read);
+    return () => { live = false; window.removeEventListener("hashchange", read); };
   }, []);
 
-  const org = memberships.find((m) => m.organizationId === orgId);
-  const isOwner = org?.role === "ORG_OWNER";
-  const canManage = isOwner || org?.role === "ORG_ADMIN";
-  const queueRewrap = (ids: string[]) => setRewrapQueue((prev) => [...new Set([...prev, ...ids])]);
-
-  const switchOrg = (id: string | null) => {
-    if (!id) return;
-    setOrgId(id);
-    setRewrapQueue([]);
-    if (user?.id) localStorage.setItem(`bbt_active_org_${user.id}`, id);
-  };
-
+  const isOwner = org.role === "ORG_OWNER";
+  const canView = isOwner || org.role === "ORG_ADMIN";
+  const id = org.organizationId;
   return (
-    <Box component="main" style={{ minHeight: "100vh", backgroundColor: "var(--canvas-bg)" }} py={{ base: "md", sm: "xl" }}>
-      <Container size={880} px={{ base: "sm", sm: "md" }}>
-        <Stack gap="lg">
-          <Group justify="space-between" align="flex-end" wrap="wrap" gap="sm">
-            <Box>
-              <Anchor component={Link} href="/workspace" size="sm" c="dimmed">
-                Back to workspace
-              </Anchor>
-              <Title order={1} mt="var(--space-1)" style={{ fontSize: "var(--type-h2)", color: "var(--text-primary)" }}>
-                Settings
-              </Title>
-            </Box>
-            {memberships.length > 1 && (
-              <Select
-                aria-label="Organization"
-                data={memberships.map((m) => ({ value: m.organizationId, label: m.organizationName }))}
-                value={orgId}
-                onChange={switchOrg}
-                allowDeselect={false}
-                w={{ base: "100%", sm: 260 }}
-              />
-            )}
-          </Group>
-
-          {loadError && <Alert color="red" variant="light">{loadError}</Alert>}
-          {!loadError && !user && <Text size="sm" c="dimmed">Loading your settings.</Text>}
-          {user && !org && <Alert color="gray" variant="light">You are not a member of an organization yet.</Alert>}
-
-          {user && org && (
-            <>
-              <Group component="nav" aria-label="Settings sections" gap="xs" wrap="wrap">
-                {SECTIONS.map((s) => (
-                  <Button key={s.id} component="a" href={`#${s.id}`} size="xs" variant="default" styles={{ root: { minHeight: "var(--target-min-height)" } }}>
-                    {s.label}
-                  </Button>
-                ))}
-              </Group>
-              <SettingsSection id="members" title="Members" description={`People who can read ${org.organizationName}'s reports, by program.`}>
-                <MembersSettings key={org.organizationId} organizationId={org.organizationId} canManage={canManage} onRewrapNeeded={queueRewrap} />
-              </SettingsSection>
-              <SettingsSection id="keys" title="My keys" description="Your personal encryption keys. They work in every organization you belong to.">
-                <KeysSettings userName={user.fullName || user.email} userEmail={user.email} onRewrapNeeded={queueRewrap} />
-              </SettingsSection>
-              <SettingsSection id="reencrypt" title="Re-encryption" description="After someone is removed, a key is revoked or the recovery key changes, existing reports are re-encrypted for the people who should still read them.">
-                <RewrapSettings key={org.organizationId} organizationId={org.organizationId} queuedReportIds={rewrapQueue} canManage={canManage} />
-              </SettingsSection>
-              <SettingsSection id="recovery" title="Recovery key" description="The offline key that can open every report if all defenders lose access.">
-                <RecoveryKeySettings key={org.organizationId} organizationId={org.organizationId} organizationName={org.organizationName} isOwner={isOwner} />
-              </SettingsSection>
-              <SettingsSection id="github" title="GitHub" description="Lets defenders check that a fix commit really exists before asking for a retest.">
-                <GithubSettings key={org.organizationId} organizationId={org.organizationId} isOwner={isOwner} />
-              </SettingsSection>
-              <SettingsSection id="notifications" title="Notifications" description="Tell your team's chat channel when reports arrive, change status or miss a deadline.">
-                <SlackSettings key={org.organizationId} organizationId={org.organizationId} isOwner={isOwner} canView={canManage} />
-              </SettingsSection>
-            </>
-          )}
-        </Stack>
-      </Container>
-    </Box>
+    <>
+      <h1 style={{ fontSize: "var(--type-h1)", marginBottom: "var(--space-6)" }}>Settings</h1>
+      <div className={styles.layout}>
+        <nav className={styles.side} aria-label="Settings">
+          {GROUPS.map((g) => [<h2 key={g.title}>{g.title}</h2>, ...g.items.map(([i, label]) => <a key={i} href={`#${i}`} aria-current={here === i ? "page" : undefined}>{label}</a>)])}
+        </nav>
+        {here === "keys" && <SettingsSection id="keys" title="Your keys" description="These open the reports sealed to you, in every workspace you belong to. Only the public half is on our server."><KeysSettings userName={user.fullName || user.email} userEmail={user.email} onRewrapNeeded={() => setStale((n) => n + 1)} /></SettingsSection>}
+        {here === "recovery" && <SettingsSection id="recovery" title="Recovery key" description="The key you keep offline. It opens every report if all your defenders lose theirs."><RecoveryKeySettings key={id} organizationId={id} organizationName={org.organizationName} isOwner={isOwner} /></SettingsSection>}
+        {here === "reseal" && <SettingsSection id="reseal" title="Re-seal reports" description="When someone leaves or a key changes, older reports are sealed again for the people who should still read them. It happens on this device."><RewrapSettings key={id} organizationId={id} stale={stale} /></SettingsSection>}
+        {here === "storage" && <SettingsSection id="storage" title="Storage" description="Space for researcher replies and security actions is kept aside, so a full workspace never blocks them."><StorageQuotaPanel key={id} orgId={id} role={org.role} /></SettingsSection>}
+        {here === "github" && <SettingsSection id="github" title="GitHub" description="Lets your team pick a fix from recent commits, and checks that it is really on your release branch."><GithubSettings key={id} organizationId={id} isOwner={isOwner} /></SettingsSection>}
+        {here === "slack" && <SettingsSection id="slack" title="Slack" description="Tells your channel when a report arrives, moves or misses a deadline."><SlackSettings key={id} organizationId={id} isOwner={isOwner} canView={canView} /></SettingsSection>}
+      </div>
+    </>
   );
+}
+
+/** Researchers have keys but no workspace, so their settings are just those. */
+function OwnKeys({ user }: { user: UserProfile }) {
+  return (
+    <>
+      <h1 style={{ fontSize: "var(--type-h1)", marginBottom: "var(--space-6)" }}>Settings</h1>
+      <SettingsSection id="keys" title="Your keys" description="These open the reports you sent and every reply to them. Only the public half is on our server."><KeysSettings userName={user.fullName || user.email} userEmail={user.email} onRewrapNeeded={() => undefined} /></SettingsSection>
+    </>
+  );
+}
+
+/** SCR-10 / SCR-11: personal keys and workspace security settings. People are managed in the workspace itself. */
+export default function SettingsPage() {
+  return <WorkspaceGate here="settings" onGo={(href) => window.location.assign(href)} alone={(user) => <OwnKeys user={user} />}>{({ org, user }) => <Sections org={org} user={user} />}</WorkspaceGate>;
 }

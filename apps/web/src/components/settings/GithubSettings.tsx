@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Badge, Button, Group, PasswordInput, Stack, Text, TextInput } from "@mantine/core";
+import { PasswordInput, Stack, TextInput } from "@mantine/core";
+import { Note } from "@/components/ui/Bits";
+import { Button } from "@/components/ui/Button";
 import { StepUpCodeInput } from "@/components/workspace/StepUpCodeInput";
 import { fetchServerGithubConfig, saveServerGithubConfig } from "@/components/workspace/storage";
 import { TOTP_CODE_RE } from "@/lib/api-client";
@@ -73,28 +75,24 @@ export function GithubSettings({ organizationId, isOwner }: { organizationId: st
   };
 
   return (
-    <Stack gap="md">
-      <Group gap="xs">
-        <Text size="sm" fw={600}>Status</Text>
+    <Stack gap={18}>
+      <div className="u-row">
+        <p>Status</p>
         {stored === undefined ? (
-          <Text size="sm" c="dimmed">Loading.</Text>
+          <p className="u-soft">Loading.</p>
         ) : stored?.hasToken ? (
-          <Badge variant="light" color="teal" radius="sm">Connected to {stored.selectedRepo || "a repository"}</Badge>
+          <span className="u-chip">Connected to {stored.selectedRepo || "a repository"}</span>
         ) : (
-          <Badge variant="light" color="gray" radius="sm">Not connected</Badge>
+          <span className="u-chip">Not connected</span>
         )}
-      </Group>
-      {error && <Alert color="red" variant="light" role="alert">{error}</Alert>}
-      {notice && (
-        <Alert color="teal" variant="light" withCloseButton onClose={() => setNotice(null)}>
-          {notice}
-        </Alert>
-      )}
+      </div>
+      {error && <Note kind="bad" title="Nothing was changed">{error}</Note>}
+      {notice && <Note kind="ok" title={notice} />}
       {!isOwner ? (
-        <Text size="sm" c="dimmed">Only the organization owner can change the GitHub connection.</Text>
+        <p className="u-soft">Only the organization owner can change the GitHub connection.</p>
       ) : (
         <form onSubmit={(e) => { e.preventDefault(); void run(true); }} noValidate>
-          <Stack gap="sm">
+          <Stack gap={18}>
             <TextInput label="Repository" placeholder="acme/api" value={repo} onChange={(e) => setRepo(e.currentTarget.value)} required />
             <TextInput label="Default branch" value={branch} onChange={(e) => setBranch(e.currentTarget.value)} />
             <PasswordInput
@@ -106,14 +104,14 @@ export function GithubSettings({ organizationId, isOwner }: { organizationId: st
               required
             />
             <StepUpCodeInput value={totp} onChange={setTotp} />
-            <Group gap="xs">
-              <Button type="submit" size="sm" color="teal" styles={{ root: { minHeight: "var(--target-min-height)" } }} loading={busy}>Save connection</Button>
+            <div className="u-row">
+              <Button type="submit" disabled={busy}>Save connection</Button>
               {stored?.hasToken && (
-                <Button type="button" size="sm" variant="subtle" color="red" styles={{ root: { minHeight: "var(--target-min-height)" } }} onClick={() => void run(false)} disabled={busy}>
+                <Button kind="plain" onClick={() => void run(false)} disabled={busy}>
                   Disconnect
                 </Button>
               )}
-            </Group>
+            </div>
           </Stack>
         </form>
       )}

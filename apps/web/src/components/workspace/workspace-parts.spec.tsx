@@ -1,0 +1,210 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { renderWithMantine } from "@/test-utils";
+import { readRoute, routeHref } from "@/app/workspace/workspace-helpers";
+import * as openpgp from "@/lib/openpgp-v6";
+import { checkChain } from "./audit-api";
+import { CommitList } from "./github/CommitList";
+import { KeySessionProvider, useKeySession, useSealed } from "./key-session";
+import { nextStep, queueHeadline, splitQueue } from "./queue";
+import { sealConfiguration } from "./report/FixDrawer";
+import { sendReportMessage } from "./report/report-actions";
+import { loadMarks, noticesFor, saveMarks } from "./shell/notices";
+import type { ReportItem } from "./types";
+import { HistoryView } from "./views/HistoryView";
+
+const NOW = new Date("2026-12-22T12:00:00Z");
+const report = (over: Partial<ReportItem>): ReportItem => ({ id: "MER-1", uuid: "u-1", programSlug: "core", title: "T", severity: "High", cvss: 7, state: "NEW", ...over }) as ReportItem;
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+const SEALED = "-----BEGIN PGP MESSAGE-----\nX\n-----END PGP MESSAGE-----";
+
+afterEach(() => { vi.restoreAllMocks(); window.localStorage.clear(); });
+
+describe("queue", () => {
+  it("knows whose move it is, and hands it back when the researcher runs out of time", () => {
+    expect(nextStep(report({ state: "ACCEPTED" }), NOW).mover).toBe("team");
+    const waiting = { state: "RETEST_PENDING", retestTimeoutDue: "2026-12-23T00:00:00Z" };
+    expect(nextStep(report(waiting), NOW).mover).toBe("researcher");
+    const late = { ...waiting, retestTimeoutDue: "2026-12-21T00:00:00Z" };
+    expect(nextStep(report(late), NOW).mover).toBe("team");
+    // A paused clock never runs out
+    expect(nextStep(report({ ...late, capacityDeadlinePaused: true }), NOW).mover).toBe("researcher");
+    expect(nextStep(report({ state: "DUPLICATE" }), NOW).mover).toBe("nobody");
+  });
+
+  it("puts the nearest deadline first and keeps closed reports apart", () => {
+    const { team, researcher, closed } = splitQueue([
+      report({ id: "A", cvss: 9.9 }),
+      report({ id: "B", slaTriageDue: "2026-12-24T00:00:00Z" }),
+      report({ id: "C", slaTriageDue: "2026-12-22T13:00:00Z" }),
+      report({ id: "D", state: "NEED_MORE_INFO" }),
+      report({ id: "E", state: "VERIFIED_INTERNAL" }),
+    ], NOW);
+    expect(team.map((r) => r.id)).toEqual(["C", "B", "A"]);
+    expect(researcher.map((r) => r.id)).toEqual(["D"]);
+    expect(closed.map((r) => r.id)).toEqual(["E"]);
+    expect([queueHeadline(0, 0), queueHeadline(0, 2), queueHeadline(1, 0), queueHeadline(3, 0), queueHeadline(12, 0)]).toEqual(["No open reports.", "Nothing needs you right now.", "One report needs you.", "Three reports need you.", "12 reports need you."]);
+  });
+});
+
+describe("addresses", () => {
+  it("round-trips and still understands links sent before the redesign", () => {
+    expect(readRoute("?view=triage-members")).toEqual({ view: "people", report: null, tab: null });
+    expect(readRoute("?view=nonsense").view).toBe("reports");
+    expect(readRoute(routeHref({ report: "MER-1", tab: "fixes" }).split("?")[1])).toEqual({ view: "reports", report: "MER-1", tab: "fixes" });
+    expect(routeHref({ view: "reports" })).toBe("/workspace");
+  });
+});
+
+describe("notices", () => {
+  it("lists missed deadlines first and never carries a report title", () => {
+    const list = noticesFor([report({ id: "B", uuid: "b", title: "SECRET" }), report({ id: "A", uuid: "a", slaTriageDue: "2026-12-21T00:00:00Z", title: "SECRET" })], NOW);
+    expect(list[0]).toMatchObject({ kind: "late", reportId: "A" });
+    expect(JSON.stringify(list)).not.toContain("SECRET");
+  });
+
+  it("keeps marks per person and workspace, and ignores damaged storage", () => {
+    const list = noticesFor([report({})], NOW);
+    saveMarks("o1", "u1", { [list[0].id]: "archived", gone: "read" }, list);
+    expect(loadMarks("o1", "u1")).toEqual({ [list[0].id]: "archived" });
+    expect(loadMarks("o1", "u2")).toEqual({});
+    expect(loadMarks("o2", "u1")).toEqual({});
+    window.localStorage.setItem("bbt_notices_o1_u1", "{bad");
+    expect(loadMarks("o1", "u1")).toEqual({});
+    window.localStorage.setItem("bbt_notices_o1_u1", '{"a":"hacked"}');
+    expect(loadMarks("o1", "u1")).toEqual({});
+  });
+});
+
+describe("key session (FR-3.6)", () => {
+  function Probe() {
+    const key = useKeySession();
+    const [text] = useSealed([SEALED]);
+    return (
+      <>
+        <output>{text.state}:{text.text ?? ""}</output>
+        <button type="button" onClick={() => void key.unlock("PRIVATE", "pass").catch(() => undefined)}>open</button>
+        <button type="button" onClick={key.lock}>lock</button>
+      </>
+    );
+  }
+  const shown = () => screen.getByRole("status").textContent;
+
+  it("reads sealed text only while unlocked, and stores nothing in the browser", async () => {
+    vi.spyOn(openpgp, "unlockPrivateKeyArmored").mockResolvedValue({ fingerprint: "f".repeat(64), unlockedArmored: "OPEN" });
+    vi.spyOn(openpgp, "decryptArmoredOpenPgpText").mockResolvedValue("the finding");
+    renderWithMantine(<KeySessionProvider><Probe /></KeySessionProvider>);
+    expect(shown()).toBe("locked:");
+    fireEvent.click(screen.getByText("open"));
+    await waitFor(() => expect(shown()).toBe("plain:the finding"));
+    expect(JSON.stringify([{ ...window.localStorage }, { ...window.sessionStorage }])).not.toMatch(/OPEN|the finding/);
+    expect(window.localStorage.length + window.sessionStorage.length).toBe(0);
+    fireEvent.click(screen.getByText("lock"));
+    expect(shown()).toBe("locked:");
+  });
+
+  it("drops text that finishes opening after the key was locked", async () => {
+    let finish: (s: string) => void = () => undefined;
+    vi.spyOn(openpgp, "unlockPrivateKeyArmored").mockResolvedValue({ fingerprint: "f".repeat(64), unlockedArmored: "OPEN" });
+    const decrypt = vi.spyOn(openpgp, "decryptArmoredOpenPgpText").mockReturnValue(new Promise((r) => { finish = r; }));
+    renderWithMantine(<KeySessionProvider><Probe /></KeySessionProvider>);
+    fireEvent.click(screen.getByText("open"));
+    await waitFor(() => expect(decrypt).toHaveBeenCalled());
+    fireEvent.click(screen.getByText("lock"));
+    await act(async () => { finish("the finding"); await Promise.resolve(); });
+    expect(shown()).toBe("locked:");
+  });
+
+  it("stays locked with a wrong passphrase, and says when a text is not sealed to this key", async () => {
+    const unlock = vi.spyOn(openpgp, "unlockPrivateKeyArmored").mockRejectedValueOnce(new Error("Incorrect key passphrase"));
+    vi.spyOn(openpgp, "decryptArmoredOpenPgpText").mockRejectedValue(new Error("no session key"));
+    renderWithMantine(<KeySessionProvider><Probe /></KeySessionProvider>);
+    fireEvent.click(screen.getByText("open"));
+    await waitFor(() => expect(unlock).toHaveBeenCalled());
+    expect(shown()).toBe("locked:");
+    unlock.mockResolvedValue({ fingerprint: "f".repeat(64), unlockedArmored: "OPEN" });
+    fireEvent.click(screen.getByText("open"));
+    await waitFor(() => expect(shown()).toBe("unreadable:"));
+  });
+});
+
+describe("sealing", () => {
+  it("does not send a researcher message when the researcher has no key", async () => {
+    const f = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => (String(url).includes("pgp-key") ? new Response("RING") : json({ programId: "p1", guestPublicKey: null })));
+    vi.spyOn(openpgp, "parseProgramKeyringArmor").mockReturnValue({ publicKeys: ["K"], recipientSetVersion: 2 } as never);
+    await expect(sendReportMessage({ report: report({}), organizationId: "o1", userId: "u1", lane: "RESEARCHER_ORG", text: "hello" })).rejects.toThrow("It was not sent");
+    expect(f.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+  });
+
+  it("refuses to seal a configuration without keys, or over the limit", async () => {
+    const f = vi.spyOn(globalThis, "fetch").mockResolvedValue(json({}, 503));
+    await expect(sealConfiguration(report({}), " ", "")).rejects.toThrow("Paste the configuration");
+    await expect(sealConfiguration(report({}), "x".repeat(163_841), "")).rejects.toThrow("160 KiB");
+    expect(f).not.toHaveBeenCalled();
+    await expect(sealConfiguration(report({}), "deny all", "")).rejects.toThrow("(503)");
+  });
+});
+
+describe("CommitList (FR-6.2c)", () => {
+  const commit = (n: number) => ({ sha: String(n).padStart(40, "a"), shortSha: `s${n}`, message: `Change ${n}`, fullMessage: "", authorName: "Dana", committedAt: "2026-12-20T10:00:00Z", gpgVerified: false });
+  const show = (props: Partial<Parameters<typeof CommitList>[0]> = {}) => {
+    const onSha = vi.fn();
+    renderWithMantine(<CommitList repo="acme/api" onRepo={vi.fn()} branch="main" onBranch={vi.fn()} sha="" onSha={onSha} token="" onToken={vi.fn()} {...props} />);
+    return onSha;
+  };
+
+  it("loads older pages, and will not offer a commit whose retest failed", async () => {
+    const f = vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+      const { page } = JSON.parse(String(init?.body));
+      return json({ ok: true, commits: page === 1 ? Array.from({ length: 30 }, (_, i) => commit(i)) : [commit(30)] });
+    });
+    const onSha = show({ tried: [commit(0).sha] });
+    expect((await screen.findByRole("radio", { name: /Change 0 .*Already tried|Change 0Dana.*Already tried/ }) as HTMLInputElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: /Change 1Dana/ }));
+    expect(onSha).toHaveBeenCalledWith(commit(1).sha);
+    fireEvent.click(screen.getByRole("button", { name: "Show older commits" }));
+    expect(await screen.findByRole("radio", { name: /Change 30/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Show older commits" })).toBeNull();
+    expect(JSON.parse(String(f.mock.calls[1][1]?.body))).toMatchObject({ repo: "acme/api", branch: "main", page: 2 });
+  });
+
+  it("still lets a commit be pasted when the list cannot be loaded", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(json({ ok: false, error: "Repository not found." }, 404));
+    const onSha = show();
+    expect(await screen.findByText(/Repository not found/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/^Commit/), { target: { value: ` ${"b".repeat(40)} ` } });
+    expect(onSha).toHaveBeenCalledWith("b".repeat(40));
+  });
+});
+
+describe("history (FR-8.5)", () => {
+  it("treats anything but an explicit valid answer as a failure", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(json({ eventsChecked: 5 })).mockResolvedValueOnce(json({ valid: "true" }));
+    expect((await checkChain("o1")).valid).toBe(false);
+    expect((await checkChain("o1")).valid).toBe(false);
+  });
+
+  it("names each action, links its report and warns when the chain is broken", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => String(url).includes("verify")
+      ? json({ valid: false, eventsChecked: 2, errors: ["Entry 2 does not match"] })
+      : json([
+        { id: "e2", reportId: "u-1", tenantSeqNo: "7", actorType: "DEFENDER", action: "REMEDIATION_DEPLOYED", eventDigest: "a".repeat(64), timestamp: "2026-12-20T10:00:00Z" },
+        { id: "e1", reportId: null, tenantSeqNo: "3", actorType: "SYSTEM", action: "SOME_NEW_ACTION", eventDigest: "b".repeat(64), timestamp: "2026-12-19T10:00:00Z" },
+      ]));
+    const onOpen = vi.fn();
+    renderWithMantine(<HistoryView orgId="o1" reports={[report({})]} onOpen={onOpen} />);
+    expect(await screen.findByText("Fix went live")).toBeTruthy();
+    expect(screen.getByText("Some new action")).toBeTruthy();
+    expect(await screen.findByText("The history does not add up")).toBeTruthy();
+    expect(screen.queryByText("Nothing in the history has been changed.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "MER-1" }));
+    expect(onOpen).toHaveBeenCalledWith("MER-1");
+  });
+
+  it("does not show an empty history when loading failed", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => json({ message: "no" }, 403));
+    renderWithMantine(<HistoryView orgId="o1" reports={[]} onOpen={vi.fn()} />);
+    expect(await screen.findByText("The history could not be loaded")).toBeTruthy();
+    expect(screen.queryByText("Nothing has happened yet.")).toBeNull();
+  });
+});

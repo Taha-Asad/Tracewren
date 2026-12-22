@@ -1,59 +1,40 @@
-"use client";
-
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
+import { SealOpen } from "@/components/art/SealOpen";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
-import { AuthShowcase, type ShowcaseAudience } from "./AuthShowcase";
 import styles from "./AuthFrame.module.css";
 
 interface AuthFrameProps {
-  /** One or two lines; each array item starts a new line. */
-  title: string | [string, string];
+  title: ReactNode;
   subtitle?: ReactNode;
   children: ReactNode;
   /** Line under the form, e.g. the sign-in link. */
   footer?: ReactNode;
-  /** narrow: short forms. wide: forms with a QR code or longer labels. */
-  width?: "narrow" | "wide";
-  /** Whose journey the showcase panel tells. */
-  audience?: ShowcaseAudience;
+  wide?: boolean;
+  /** The scene beside the form. Hidden on small screens, where the form is what matters. */
+  art?: ReactNode;
+  caption?: ReactNode;
 }
 
-/**
- * Sign-in, sign-up and registration layout. The form owns an open column (no card); on wide screens a deep teal
- * panel, in the landing page's palette, shows a sample report moving to a verified fix. Below 1024px only the
- * form remains.
- */
-export function AuthFrame({ title, subtitle, children, footer, width = "narrow", audience = "researcher" }: AuthFrameProps) {
-  const lines = Array.isArray(title) ? title : [title];
-  const formStyle = { "--form-w": width === "wide" ? "var(--auth-form-wide)" : "var(--auth-form-narrow)" } as CSSProperties;
-
+/** Sign-in, registration and recovery: the form on the left, one scene with one plain sentence on the right. */
+export function AuthFrame({ title, subtitle, children, footer, wide, art = <SealOpen width={430} />, caption = "Signing in opens your workspace. Your key opens the reports." }: AuthFrameProps) {
   return (
     <div className={styles.page}>
       <div className={styles.formSide}>
-        <header className={styles.topbar}>
-          <BrandLogo size="md" />
-          <ThemeToggle />
-        </header>
-
-        <main className={styles.formMain}>
-          <section className={styles.form} style={formStyle} aria-labelledby="auth-frame-title">
-            <h1 id="auth-frame-title" className={styles.title}>
-              {lines.map((line, i) => (
-                <span key={line}>
-                  {i > 0 && <br />}
-                  {line}
-                </span>
-              ))}
-            </h1>
-            {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
+        <header className={styles.topbar}><BrandLogo /><ThemeToggle /></header>
+        <main className={styles.main}>
+          <section className={styles.form} data-wide={wide ? "" : undefined} aria-labelledby="auth-title">
+            <div className={styles.head}>
+              <h1 id="auth-title" style={{ fontSize: "var(--type-h1)" }}>{title}</h1>
+              {subtitle && <p>{subtitle}</p>}
+            </div>
             {children}
             {footer && <div className={styles.footer}>{footer}</div>}
           </section>
         </main>
+        <p className={styles.promise}>Private by design. We cannot read reports.</p>
       </div>
-
-      <AuthShowcase audience={audience} />
+      <aside className={styles.picture}>{art}<p>{caption}</p></aside>
     </div>
   );
 }

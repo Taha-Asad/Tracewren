@@ -24,6 +24,7 @@ export async function confirmPasswordReset(token: string, newPassword: string): 
 
 export interface RegisteredResearcher {
   user: { id: string; email: string; fullName: string | null };
+  publicKeyArmored: string;
   privateKeyArmored: string;
   fingerprint: string;
 }
@@ -52,5 +53,5 @@ export async function registerResearcher(params: {
     },
     "The account could not be created",
   )) as { user: RegisteredResearcher["user"] };
-  return { user: out.user, privateKeyArmored: kp.privateKeyArmored, fingerprint: kp.fingerprint };
+  return { user: out.user, publicKeyArmored: kp.publicKeyArmored, privateKeyArmored: kp.privateKeyArmored, fingerprint: kp.fingerprint };
 }

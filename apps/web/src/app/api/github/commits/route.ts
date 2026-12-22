@@ -25,6 +25,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // FR-6.2c: 30 commits a page, older pages on request.
+    const page = Number.isInteger(body?.page) && body.page >= 1 && body.page <= 100 ? body.page : 1;
+
     const headers: Record<string, string> = {
       Accept: "application/vnd.github.v3+json",
       "User-Agent": "Caulvyn-Verifier/1.0",
@@ -35,7 +38,7 @@ export async function POST(req: NextRequest) {
     }
 
     const [owner, repoName] = cleanRepo.split("/");
-    const commitsUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repoName)}/commits?sha=${encodeURIComponent(cleanBranch)}&per_page=15`;
+    const commitsUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repoName)}/commits?sha=${encodeURIComponent(cleanBranch)}&per_page=30&page=${page}`;
     const commitsRes = await fetch(commitsUrl, { headers, signal: AbortSignal.timeout(10000) });
 
     if (!commitsRes.ok) {
@@ -47,7 +50,7 @@ export async function POST(req: NextRequest) {
       }
       if (commitsRes.status === 401) {
         return NextResponse.json(
-          { ok: false, error: "Access denied. A valid GitHub token with 'repo' scope is required for private repositories." },
+          { ok: false, error: "Access denied. A private repository needs a read-only token." },
           { status: 401 }
         );
       }

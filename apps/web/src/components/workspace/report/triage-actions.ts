@@ -1,3 +1,4 @@
+import { stateWords } from "@/lib/report-words";
 import type { ReportItem } from "../types";
 
 /**
@@ -54,14 +55,14 @@ const START_TRIAGE: TriageAction = {
   label: "Start triage",
   targetState: "TRIAGING",
   tone: "primary",
-  explanation: "Moves the report into triage so it can be accepted, questioned, rejected or linked.",
+  explanation: "Tells the researcher someone is reading it. You can then accept it, ask a question or close it.",
 };
 const ACCEPT: TriageAction = {
   id: "ACCEPT",
   label: "Accept",
   targetState: "ACCEPTED",
   tone: "primary",
-  explanation: "Confirms the vulnerability. The fix deadline starts now and follows the report's severity.",
+  explanation: "Confirms the problem is real. The deadline for a fix starts now and follows the severity.",
 };
 const NEED_MORE_INFO: TriageAction = {
   id: "NEED_MORE_INFO",
@@ -69,7 +70,7 @@ const NEED_MORE_INFO: TriageAction = {
   targetState: "NEED_MORE_INFO",
   tone: "neutral",
   explanation:
-    "Pauses triage until the researcher replies. They have 14 days; post your question in the researcher discussion lane first.",
+    "Write your question in the conversation first. The researcher then has 14 days to answer.",
 };
 const REJECT_INVALID: TriageAction = {
   id: "REJECT_INVALID",
@@ -190,24 +191,4 @@ export function queueStatusForState(state: string): ReportItem["status"] {
   return "Under review";
 }
 
-const STATE_LABELS: Record<string, string> = {
-  NEW: "New",
-  TRIAGING: "In triage",
-  NEED_MORE_INFO: "Waiting on researcher",
-  ACCEPTED: "Accepted",
-  FIX_PROPOSED: "Fix proposed",
-  RETEST_PENDING: "Retest pending",
-  VERIFIED_RESEARCHER: "Verified by researcher",
-  VERIFIED_INTERNAL: "Verified internally",
-  CLOSED_UNVERIFIED_TIMEOUT: "Closed, unverified",
-  CLOSED_INCOMPLETE: "Closed, incomplete",
-  RISK_ACCEPTED: "Risk accepted",
-  REJECTED_INVALID: "Rejected",
-  REJECTED_SPAM: "Spam",
-  DUPLICATE: "Duplicate",
-  WITHDRAWN: "Withdrawn",
-};
-
-export function stateLabel(state: string | undefined): string {
-  return (state && STATE_LABELS[state]) || "Unknown";
-}
+export const stateLabel = (state: string | undefined): string => stateWords(state);

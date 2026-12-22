@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { fireEvent, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithMantine } from "@/test-utils";
 import { mockPush, setMockSearchParams } from "../../../vitest.setup";
 import OnboardingPage from "@/app/onboarding/page";
@@ -75,13 +75,11 @@ describe("OnboardingPage full 7-step DOM & error coverage", () => {
 
     setMockSearchParams("step=2");
     const mfaSkipView = renderWithMantine(<OnboardingPage />);
-    await waitFor(() => expect(mfaSkipView.container.textContent).toContain("Confirm current 6-digit code"));
-    // Click Verify with empty code when mfaVerified is already true -> covers lines 367-371
-    const verifyBtn = Array.from(mfaSkipView.container.querySelectorAll("button")).find((b) =>
-      b.textContent?.match(/Verify|Continue/i),
-    );
-    if (verifyBtn) fireEvent.click(verifyBtn);
-    await waitFor(() => expect(mfaSkipView.container.textContent).toMatch(/DNS|domain/i));
+    expect(await screen.findByText("Two-step sign-in is on.")).toBeTruthy();
+    // Already on: no code is asked for, and the next step opens
+    expect(screen.queryByLabelText(/Six-digit code/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByText("Prove the domain is yours.")).toBeTruthy();
     mfaSkipView.unmount();
 
     // Also mount with domainVerified: true & mfaEnabled: false on ?step=2 + QR error -> covers lines 245-246, 291-298, 322
@@ -107,13 +105,14 @@ describe("OnboardingPage full 7-step DOM & error coverage", () => {
     );
     setMockSearchParams("slug=prever-org&step=2");
     const preVerView = renderWithMantine(<OnboardingPage />);
-    await waitFor(() => expect(preVerView.container.textContent).toContain("Confirm current 6-digit code"));
+    await waitFor(() => expect(preVerView.container.textContent).toContain("Turn on two-step sign-in."));
     preVerView.unmount();
 
     // Also mount with no ?step= and no ?slug= to hit line 271 (setActiveStep(1))
     setMockSearchParams("");
     const noSlugView = renderWithMantine(<OnboardingPage />);
-    await waitFor(() => expect(noSlugView.container.textContent).toContain("Fallback Org"));
+    // Workspace and two-step sign-in are done, so setup opens at the domain
+    expect(await screen.findByText("Prove the domain is yours.")).toBeTruthy();
     noSlugView.unmount();
   });
 
@@ -161,226 +160,104 @@ describe("OnboardingPage full 7-step DOM & error coverage", () => {
     });
 
     setMockSearchParams("slug=acme-cyber&step=1");
-    const { container, unmount } = renderWithMantine(<OnboardingPage />);
-    await waitFor(() => expect(container.querySelector('input[placeholder="e.g. Northstar Security"]')).toBeTruthy());
+    const { unmount } = renderWithMantine(<OnboardingPage />);
+    const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+    const type = (label: RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    const heading = (name: string) => screen.findByRole("heading", { name });
+    const alert = async (text: string) => expect((await screen.findByRole("alert")).textContent).toContain(text);
 
-    // STEP 1: Edit all 4 fields, test empty validation (line 352), then proceed to Step 2
-    const orgNameInp = container.querySelector<HTMLInputElement>('input[placeholder="e.g. Northstar Security"]')!;
-    const slugInp = container.querySelector<HTMLInputElement>('input[placeholder="e.g. northstar"]')!;
-    const progInp = container.querySelector<HTMLInputElement>('input[placeholder="e.g. Core vulnerability disclosure"]')!;
-    const urlInp = container.querySelector<HTMLInputElement>('input[placeholder="e.g. https://domain.example/security"]')!;
+    // Step 1 states the facts the server already holds; nothing editable that would not be saved.
+    await heading("This is your workspace.");
+    expect(screen.getByText("Acme Cyber")).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    press("Continue");
 
-    fireEvent.change(orgNameInp, { target: { value: "" } });
-    const step1Btn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.match(/Save|Continue|Next/i),
-    )!;
-    fireEvent.click(step1Btn);
-    expect(container.textContent).toContain("Organization name and slug are required");
-
-    fireEvent.change(orgNameInp, { target: { value: "Acme Cyber" } });
-    fireEvent.change(slugInp, { target: { value: "acme-cyber-v2" } });
-    fireEvent.change(slugInp, { target: { value: "acme-cyber" } });
-    fireEvent.change(progInp, { target: { value: "Core VDP" } });
-    fireEvent.change(urlInp, { target: { value: "https://acme.com/vdp" } });
-    fireEvent.click(step1Btn);
-
-    // STEP 2: Test Back button to Step 1 (line 1263), then re-advance to Step 2
-    await waitFor(() => expect(container.querySelector('input[placeholder="123 456"]')).toBeTruthy());
-    const backFrom2 = Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Back");
-    if (backFrom2) {
-      fireEvent.click(backFrom2);
-      await waitFor(() => expect(container.querySelector('input[placeholder="e.g. Northstar Security"]')).toBeTruthy());
-      const step1BtnAgain = Array.from(container.querySelectorAll("button")).find((b) =>
-        b.textContent?.match(/Save|Continue|Next/i),
-      )!;
-      fireEvent.click(step1BtnAgain);
-      await waitFor(() => expect(container.querySelector('input[placeholder="123 456"]')).toBeTruthy());
-    }
-    const revealBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.match(/manual|secret|key/i),
-    );
-    if (revealBtn) fireEvent.click(revealBtn);
-    const copySecretBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.match(/Copy/i),
-    );
-    if (copySecretBtn) fireEvent.click(copySecretBtn);
-
-    const mfaInput = container.querySelector<HTMLInputElement>('input[placeholder="123 456"]')!;
-    const mfaSubmitBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.match(/Verify|Confirm/i),
-    )!;
-    fireEvent.change(mfaInput, { target: { value: "12" } });
-    fireEvent.click(mfaSubmitBtn);
-    expect(container.textContent).toContain("6-digit numerical");
-
-    fireEvent.change(mfaInput, { target: { value: "000000" } });
+    // Step 2: back and forth, then short, wrong and right codes
+    await heading("Turn on two-step sign-in.");
+    press("Back");
+    await heading("This is your workspace.");
+    press("Continue");
+    await heading("Turn on two-step sign-in.");
+    type(/Six-digit code/, "12");
+    press("Check the code");
+    await alert("Enter the 6-digit code");
+    type(/Six-digit code/, "000000");
     verifySpy.mockResolvedValueOnce(false);
-    fireEvent.click(mfaSubmitBtn);
-    await waitFor(() => expect(container.textContent).toContain("Invalid authenticator code"));
-
-    fireEvent.change(mfaInput, { target: { value: "123456" } });
+    press("Check the code");
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Invalid authenticator code"));
+    type(/Six-digit code/, "123456");
     verifySpy.mockResolvedValueOnce(true);
-    fireEvent.click(mfaSubmitBtn);
+    press("Check the code");
 
-    // STEP 3: Edit domain input to a distinct value (line 1366), test Back to Step 2 (line 1426), return, copy TXT host & value, verify error (400), verify success (200) -> Step 4
-    await waitFor(() => expect(container.querySelector('input[placeholder="e.g. northstar.example"]')).toBeTruthy());
-    const domainInp = container.querySelector<HTMLInputElement>('input[placeholder="e.g. northstar.example"]')!;
-    fireEvent.change(domainInp, { target: { value: "security.acme.com" } });
-    fireEvent.change(domainInp, { target: { value: "acme.com" } });
-    const backFrom3 = Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Back");
-    if (backFrom3) {
-      fireEvent.click(backFrom3);
-      await waitFor(() => expect(container.querySelector('input[placeholder="123 456"]')).toBeTruthy());
-      // Click unlocked Step 3 item in segmented timeline <ol.mini li> (lines 950-951)
-      const timelineItems = container.querySelectorAll("ol.mini li");
-      if (timelineItems[2]) fireEvent.click(timelineItems[2]);
-      await waitFor(() => expect(container.querySelector('input[placeholder="e.g. northstar.example"]')).toBeTruthy());
-    }
-    Array.from(container.querySelectorAll("button"))
-      .filter((b) => b.textContent?.match(/Copy/i))
-      .forEach((b) => fireEvent.click(b));
+    // Step 3: a step already reached can be opened from the progress line; the first check fails, the second passes
+    await heading("Prove the domain is yours.");
+    press("Back");
+    await heading("Two-step sign-in is on.");
+    press(/^Step 3/);
+    await heading("Prove the domain is yours.");
+    press("Check the record");
+    expect(await screen.findByText(/TXT record not found yet/)).toBeTruthy();
+    press("Check the record");
 
-    const verifyDomainBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.match(/Verify DNS|Verify Domain|Check DNS/i),
-    )!;
-    fireEvent.click(verifyDomainBtn);
-    await waitFor(() => expect(container.textContent).toContain("TXT record not found yet"));
-
-    fireEvent.click(verifyDomainBtn);
-    await waitFor(() =>
-      expect(container.querySelector('input[placeholder="Passphrase to protect local key (min 8 chars)"]')).toBeTruthy(),
-    );
-
-    // Click Back from Step 4 to Step 3 (line 1563) and click Continue to Step 4 (lines 1435-1436)
-    const backFrom4 = Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Back");
-    if (backFrom4) {
-      fireEvent.click(backFrom4);
-      await waitFor(() => expect(container.textContent).toMatch(/Continue|Domain.*Verified/i));
-      const cont4 = Array.from(container.querySelectorAll("button")).find((b) =>
-        b.textContent?.match(/Continue/i),
-      );
-      if (cont4) fireEvent.click(cont4);
-    }
-
-    // STEP 4: Personal key passphrase validation (short, mismatch) + generate & download -> Step 5
-    await waitFor(() =>
-      expect(container.querySelector('input[placeholder="Passphrase to protect local key (min 8 chars)"]')).toBeTruthy(),
-    );
-    const p1 = container.querySelector<HTMLInputElement>('input[placeholder="Passphrase to protect local key (min 8 chars)"]')!;
-    const p2 = container.querySelector<HTMLInputElement>('input[placeholder="Repeat passphrase"]')!;
-    const genBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.match(/Generate|Download/i),
-    )!;
-
-    fireEvent.change(p1, { target: { value: "short" } });
-    fireEvent.change(p2, { target: { value: "short" } });
-    fireEvent.click(genBtn);
-    expect(container.textContent).toContain("at least 8 characters");
-
-    fireEvent.change(p1, { target: { value: "StrongPass123!" } });
-    fireEvent.change(p2, { target: { value: "Different123!" } });
-    fireEvent.click(genBtn);
-    expect(container.textContent).toContain("do not match");
-
-    fireEvent.change(p2, { target: { value: "StrongPass123!" } });
+    // Step 4: short, mismatched, then a real key
+    await heading("Make the key that opens reports.");
+    press("Back");
+    await heading("acme.com is yours.");
+    press("Continue");
+    await heading("Make the key that opens reports.");
+    type(/^Key passphrase/, "short");
+    type(/Repeat key passphrase/, "short");
+    press("Create my key");
+    await alert("at least 8 characters");
+    type(/^Key passphrase/, "StrongPass123!");
+    type(/Repeat key passphrase/, "Different123!");
+    press("Create my key");
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("do not match"));
+    type(/Repeat key passphrase/, "StrongPass123!");
     fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ id: "k-1", fingerprint: "a".repeat(64) }), { status: 201 }));
-    fireEvent.click(genBtn);
-
-    // Now on Step 5! Verify Step 4 posted to POST /api/v1/keys (not /api/v1/keys/me)
-    await waitFor(() =>
-      expect(container.querySelector('input[placeholder="Enter offline master passphrase (min 8 chars)"]')).toBeTruthy(),
-    );
-    expect(fetchSpy).toHaveBeenCalledWith("/api/v1/keys", expect.objectContaining({ method: "POST" }));
+    press("Create my key");
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledWith("/api/v1/keys", expect.objectContaining({ method: "POST" })));
     expect(fetchSpy.mock.calls.some((c) => String(c[0]).includes("/api/v1/keys/me"))).toBe(false);
-    const backTo4 = Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.match(/Back/i));
-    if (backTo4) {
-      fireEvent.click(backTo4);
-      await waitFor(() => expect(container.textContent).toMatch(/Continue|Key generated/i));
-      const cont5 = Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.match(/Continue/i));
-      if (cont5) fireEvent.click(cont5);
-    }
+    const keyCall = fetchSpy.mock.calls.find((c) => String(c[0]) === "/api/v1/keys");
+    expect(String(keyCall?.[1]?.body)).not.toMatch(/PRIVATE KEY|StrongPass123!/);
 
-    // STEP 5: Recovery key validations (short, mismatch, unchecked ack), challenge before download, download, empty test pass, wrong test pass, right test pass -> Step 6
-    await waitFor(() =>
-      expect(container.querySelector('input[placeholder="Enter offline master passphrase (min 8 chars)"]')).toBeTruthy(),
-    );
-    const r1 = container.querySelector<HTMLInputElement>('input[placeholder="Enter offline master passphrase (min 8 chars)"]')!;
-    const r2 = container.querySelector<HTMLInputElement>('input[placeholder="Repeat master passphrase"]')!;
-    const dlBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("Download Master Recovery Key"),
-    )!;
-    const testBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("Decrypt & Verify Key Offline"),
-    )!;
+    // Step 5: recovery key rules, then the test that proves it opens
+    await heading("Save the recovery key.");
+    type(/^Recovery passphrase/, "short");
+    type(/Repeat recovery passphrase/, "short");
+    press("Download recovery key");
+    await alert("at least 8 characters");
+    type(/^Recovery passphrase/, "MasterRecovery123!");
+    type(/Repeat recovery passphrase/, "Mismatch123!");
+    press("Download recovery key");
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("do not match"));
+    type(/^Recovery passphrase/, "StrongPass123!");
+    type(/Repeat recovery passphrase/, "StrongPass123!");
+    press("Download recovery key");
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/different|not your key passphrase|differ/i));
+    type(/^Recovery passphrase/, "MasterRecovery123!");
+    type(/Repeat recovery passphrase/, "MasterRecovery123!");
+    press("Download recovery key");
+    await heading("Now check that it opens.");
+    press("Test the key");
+    await alert("Enter the recovery passphrase to test the key");
+    type(/Type the recovery passphrase again/, "WrongPass");
+    press("Test the key");
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("does not open the recovery key"));
+    type(/Type the recovery passphrase again/, "MasterRecovery123!");
+    press("Test the key");
 
-    fireEvent.change(r1, { target: { value: "short" } });
-    fireEvent.change(r2, { target: { value: "short" } });
-    fireEvent.click(dlBtn);
-    expect(container.textContent).toContain("at least 8 characters");
-
-    fireEvent.change(r1, { target: { value: "MasterRecovery123!" } });
-    fireEvent.change(r2, { target: { value: "Mismatch123!" } });
-    fireEvent.click(dlBtn);
-    expect(container.textContent).toContain("do not match");
-
-    // Same passphrase as Step 4 personalPassphrase -> security risk rejection (lines 474-477)
-    fireEvent.change(r1, { target: { value: "StrongPass123!" } });
-    fireEvent.change(r2, { target: { value: "StrongPass123!" } });
-    fireEvent.click(dlBtn);
-    expect(container.textContent).toContain("must be different from your personal encryption passphrase");
-
-    fireEvent.change(r1, { target: { value: "MasterRecovery123!" } });
-    fireEvent.change(r2, { target: { value: "MasterRecovery123!" } });
-    fireEvent.click(dlBtn);
-    await waitFor(() => expect(container.textContent).toContain("Re-download"));
-
-    // Now recoveryDownloaded === true -> run test challenge: empty, wrong, matching
-    const testInp = container.querySelector<HTMLInputElement>('input[placeholder="Type the recovery passphrase you just set"]')!;
-    fireEvent.click(testBtn);
-    await waitFor(() => expect(container.textContent).toContain("Enter the offline key passphrase"));
-
-    fireEvent.change(testInp, { target: { value: "WrongPass" } });
-    fireEvent.click(testBtn);
-    await waitFor(() => expect(container.textContent).toContain("Decryption challenge failed"));
-
-    fireEvent.change(testInp, { target: { value: "MasterRecovery123!" } });
-    fireEvent.click(testBtn);
-
-    // Now on Step 6! Go back to Step 5 and click Continue to Step 6 (lines 1741-1742)
-    await waitFor(() => expect(container.textContent).toMatch(/Defenders|Triage|Confirm/i));
-    const backTo5 = Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.match(/Back/i));
-    if (backTo5) {
-      fireEvent.click(backTo5);
-      await waitFor(() => expect(container.textContent).toMatch(/Continue/i));
-      const cont6 = Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.match(/Continue/i));
-      if (cont6) fireEvent.click(cont6);
-    }
-
-    // STEP 6: Confirm defenders -> Step 7 (lines 525-527)
-    const confirmDefBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.match(/Confirm|Continue|Proceed/i),
-    )!;
-    fireEvent.click(confirmDefBtn);
-
-    // STEP 7: Test Back to Step 6 (line 1989) then return to Step 7, then Activate error (500) & success (200)
-    await waitFor(() => expect(container.textContent).toMatch(/Activate|Sign/i));
-    const backFrom7 = Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Back");
-    if (backFrom7) {
-      fireEvent.click(backFrom7);
-      await waitFor(() => expect(container.textContent).toMatch(/Confirm|Defenders/i));
-      const confirmDefAgain = Array.from(container.querySelectorAll("button")).find((b) =>
-        b.textContent?.match(/Confirm|Continue|Proceed/i),
-      )!;
-      fireEvent.click(confirmDefAgain);
-      await waitFor(() => expect(container.textContent).toMatch(/Activate|Sign/i));
-    }
-    const activateBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.match(/Sign|Activate/i),
-    )!;
-    fireEvent.click(activateBtn);
-    await waitFor(() => expect(container.textContent).toContain("Activation transient error"));
-
-    fireEvent.click(activateBtn);
+    // Step 6 and 7: activation fails once, then opens the workspace
+    await heading("You can open reports. Who else should?");
+    press("Back");
+    await heading("The recovery key works.");
+    press("Continue");
+    await heading("You can open reports. Who else should?");
+    press("Continue");
+    await heading("Ready to open your program.");
+    press("Open my program");
+    await alert("Activation transient error");
+    press("Open my program");
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/workspace"), { timeout: 3000 });
     unmount();
   }, 60_000);

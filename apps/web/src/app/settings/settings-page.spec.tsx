@@ -29,33 +29,43 @@ function mockServer(role: string, extra: (url: string, init?: RequestInit) => Re
   });
 }
 
+function open(section: string) {
+  window.history.replaceState(null, "", `/settings#${section}`);
+  return renderWithMantine(<SettingsPage />);
+}
+const wait = { timeout: 5000 };
+
 describe("Settings page (SCR-10/11)", () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    window.history.replaceState(null, "", "/");
+  });
 
-  it("shows every section to the owner with live data", async () => {
+  it("gives the owner every section, one at a time, with live data", async () => {
     mockServer("ORG_OWNER");
-    renderWithMantine(<SettingsPage />);
-    expect(await screen.findByText("Dana", {}, { timeout: 5000 })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Invite member" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Remove" })).toBeTruthy();
-    expect(await screen.findByText("Every report is encrypted for the current set of keys.", {}, { timeout: 5000 })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Generate, test and download/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Save connection" })).toBeTruthy();
-    expect(screen.getByText("Active")).toBeTruthy();
+    open("keys");
+    expect(await screen.findByText("Active", {}, wait)).toBeTruthy();
+    const go = (id: string) => { window.location.hash = id; };
+    go("recovery");
+    expect(await screen.findByRole("button", { name: /Make, test and download/ }, wait)).toBeTruthy();
+    go("github");
+    expect(await screen.findByRole("button", { name: "Save connection" }, wait)).toBeTruthy();
+    go("reencrypt"); // the name used in older links
+    expect(await screen.findByText("Every report is sealed for the right people.", {}, wait)).toBeTruthy();
   });
 
-  it("hides owner-only controls from a defender", async () => {
+  it.each([
+    ["recovery", "Only the organization owner can replace the recovery key."],
+    ["github", "Only the organization owner can change the GitHub connection."],
+    ["slack", "Only organization owners and admins can see notification settings."],
+  ])("hides owner-only controls in %s from a defender", async (section, text) => {
     mockServer("ORG_DEFENDER");
-    renderWithMantine(<SettingsPage />);
-    expect(await screen.findByText("Dana", {}, { timeout: 5000 })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Invite member" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
-    expect(screen.getByText("Only the organization owner can rotate the recovery key.")).toBeTruthy();
-    expect(screen.getByText("Only the organization owner can change the GitHub connection.")).toBeTruthy();
-    expect(screen.getByText("Only organization owners and admins can see notification settings.")).toBeTruthy();
+    open(section);
+    expect(await screen.findByText(text, {}, wait)).toBeTruthy();
+    expect(screen.queryByLabelText(/Authenticator code/i)).toBeNull();
   });
 
-  it("revokes a key only after the step-up code and lists the reports to re-encrypt", async () => {
+  it("revokes a key only after the step-up code, then lists the reports to re-seal", async () => {
     let pending: unknown[] = [];
     const fetchSpy = mockServer("ORG_OWNER", (url) => {
       if (url === "/api/auth/mfa/step-up") return new Response(JSON.stringify({ verified: true }), { status: 200 });
@@ -69,8 +79,8 @@ describe("Settings page (SCR-10/11)", () => {
       if (url === "/api/v1/rewrap/pending") return new Response(JSON.stringify(pending), { status: 200 });
       return null;
     });
-    renderWithMantine(<SettingsPage />);
-    fireEvent.click(await screen.findByRole("button", { name: "Revoke" }, { timeout: 5000 }));
+    open("keys");
+    fireEvent.click(await screen.findByRole("button", { name: "Revoke" }, wait));
     const dialog = await screen.findByRole("group", { name: "Confirm key revocation" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Revoke key" }));
     expect(fetchSpy.mock.calls.some(([u]) => String(u).includes("/revoke"))).toBe(false);
@@ -78,8 +88,18 @@ describe("Settings page (SCR-10/11)", () => {
     fireEvent.change(within(dialog).getByLabelText(/Authenticator code/i), { target: { value: "123456" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Revoke key" }));
     expect(await screen.findByText(/removed from 1 report/)).toBeTruthy();
+    window.location.hash = "reseal";
     await waitFor(() => expect(screen.getByText("COR-01")).toBeTruthy());
-    expect(screen.getByText("A defender with a key on this report must do it")).toBeTruthy();
+    expect(screen.getByText("Your key cannot open it. A defender who can must do this.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /re-seal/i })).toBeNull();
+  });
+
+  it("lets a researcher in no workspace reach their own keys, and nothing else", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => new Response(JSON.stringify(String(url).includes("/api/auth/me") ? { user: { id: "u-9", email: "r@example.com", fullName: null }, memberships: [] } : []), { status: 200 }));
+    open("recovery");
+    expect(await screen.findByRole("heading", { name: "Your keys" }, wait)).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Make and download the key" }, wait)).toBeTruthy();
+    expect(screen.queryByText(/Recovery key|GitHub|Slack/)).toBeNull();
   });
 
   it("connects Slack only with a Slack webhook URL and a step-up code, and never echoes the URL", async () => {
@@ -96,7 +116,7 @@ describe("Settings page (SCR-10/11)", () => {
       }
       return null;
     });
-    renderWithMantine(<SettingsPage />);
+    open("slack");
     const connect = await screen.findByRole("button", { name: "Connect Slack" }, { timeout: 5000 });
     const section = connect.closest("section") ?? document.body;
     fireEvent.change(within(section as HTMLElement).getByLabelText(/Webhook URL/), { target: { value: "https://example.com/hook" } });

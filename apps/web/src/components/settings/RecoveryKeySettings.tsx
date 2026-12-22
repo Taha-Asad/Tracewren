@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Alert, Button, Group, List, PasswordInput, Stack, Text } from "@mantine/core";
+import { PasswordInput, Stack } from "@mantine/core";
+import { Note } from "@/components/ui/Bits";
+import { Button } from "@/components/ui/Button";
 import type { ProgramItem } from "@/components/workspace/types";
 import { fetchServerPrograms } from "@/components/workspace/storage";
 import { StepUpCodeInput } from "@/components/workspace/StepUpCodeInput";
 import { TOTP_CODE_RE } from "@/lib/api-client";
 import { generateOpenPgpV6Keypair, runRecoveryKeyDecryptionChallenge } from "@/lib/openpgp-v6";
 import { formatFingerprint } from "@/lib/security-txt";
+import styles from "./settings.module.css";
 import { downloadTextFile, rotateRecoveryKey, type RecoveryRotationOutcome } from "@/lib/settings-api";
 
 interface PendingKey {
@@ -34,7 +37,7 @@ export function RecoveryKeySettings({ organizationId, isOwner, organizationName 
     void fetchServerPrograms(organizationId).then((p) => setPrograms(p ?? []));
   }, [organizationId]);
 
-  if (!isOwner) return <Text size="sm" c="dimmed">Only the organization owner can rotate the recovery key.</Text>;
+  if (!isOwner) return <p className="u-soft">Only the organization owner can replace the recovery key.</p>;
 
   const generate = async (event: React.SyntheticEvent) => {
     event.preventDefault();
@@ -82,45 +85,43 @@ export function RecoveryKeySettings({ organizationId, isOwner, organizationName 
   };
 
   return (
-    <Stack gap="md">
-      {error && <Alert color="red" variant="light" role="alert">{error}</Alert>}
+    <Stack gap={18}>
+      {error && <Note kind="bad" title="That did not work">{error}</Note>}
       {outcomes && (
-        <Alert color={outcomes.every((o) => o.ok) ? "teal" : "orange"} variant="light">
-          <List size="sm" spacing={4}>
-            {outcomes.map((o) => (
-              <List.Item key={o.programId}>{o.ok ? `${o.programName}: new recovery key installed.` : `${o.programName}: ${o.error}`}</List.Item>
-            ))}
-          </List>
-          <Text size="sm" mt="xs">Existing reports must be re-encrypted before the new recovery key can open them.</Text>
-        </Alert>
+        <Note kind={outcomes.every((o) => o.ok) ? "ok" : "wait"} title={outcomes.every((o) => o.ok) ? "The new recovery key is in place." : "Some programs still use the old key."}>
+          <ul className={styles.plainList}>
+            {outcomes.map((o) => <li key={o.programId}>{o.ok ? `${o.programName}: new recovery key installed.` : `${o.programName}: ${o.error}`}</li>)}
+          </ul>
+          Re-seal your existing reports so the new key can open them too.
+        </Note>
       )}
       {programs.length === 0 ? (
-        <Text size="sm" c="dimmed">There are no programs yet.</Text>
+        <p className="u-soft">There are no programs yet.</p>
       ) : !pending ? (
         <form onSubmit={generate} noValidate>
-          <Stack gap="sm">
-            <Text size="sm">
-              Rotate if the recovery key file or its passphrase may be exposed, or when the people who held it leave. The new key
-              applies to all {programs.length} program(s).
-            </Text>
+          <Stack gap={18}>
+            <p>
+              Replace it if the recovery key file or its passphrase may be exposed, or when the people who held it leave. The new key
+              covers {programs.length === 1 ? "your program" : `all ${programs.length} programs`}.
+            </p>
             <PasswordInput label="New recovery passphrase" description="At least 16 characters. Store it apart from the key file." value={passphrase} onChange={(e) => setPassphrase(e.currentTarget.value)} autoComplete="new-password" required />
             <PasswordInput label="Confirm passphrase" value={confirm} onChange={(e) => setConfirm(e.currentTarget.value)} autoComplete="new-password" required />
-            <Group>
-              <Button type="submit" size="sm" color="teal" styles={{ root: { minHeight: "var(--target-min-height)" } }} loading={busy}>Generate, test and download</Button>
-            </Group>
+            <div className="u-row">
+              <Button type="submit" disabled={busy}>Make, test and download</Button>
+            </div>
           </Stack>
         </form>
       ) : (
-        <Stack gap="sm">
-          <Text size="sm">
-            New key <Text span ff="monospace" size="xs">{formatFingerprint(pending.fingerprint)}</Text> passed its test decryption and the private key was
+        <Stack gap={18}>
+          <p>
+            New key <span className="u-mono u-break">{formatFingerprint(pending.fingerprint)}</span> passed its test decryption and the private key was
             downloaded. Confirm you have stored it, then install it.
-          </Text>
+          </p>
           <StepUpCodeInput value={totp} onChange={setTotp} />
-          <Group gap="xs">
-            <Button size="sm" color="teal" styles={{ root: { minHeight: "var(--target-min-height)" } }} loading={busy} onClick={install}>Install on all programs</Button>
-            <Button size="sm" variant="subtle" color="gray" styles={{ root: { minHeight: "var(--target-min-height)" } }} onClick={() => setPending(null)} disabled={busy}>Discard</Button>
-          </Group>
+          <div className="u-row">
+            <Button disabled={busy} onClick={install}>Install on all programs</Button>
+            <Button kind="plain" onClick={() => setPending(null)} disabled={busy}>Discard</Button>
+          </div>
         </Stack>
       )}
     </Stack>

@@ -82,11 +82,13 @@ describe("Owner admin modals (FR-1.3c step-up, FR-2.4, FR-3.8a)", () => {
     renderWithMantine(<InviteMemberModal opened onClose={vi.fn()} organizationId="org-1" programsList={[program]} onInvited={onInvited} />);
     typeInto(/Work email/i, "new@acme.com");
     typeInto(/Authenticator code/i, "654321");
-    fireEvent.click(screen.getByRole("button", { name: /Send invitation/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Add to program/i }));
     await waitFor(() => expect(onInvited).toHaveBeenCalled());
     const body = JSON.parse(String(fetchSpy.mock.calls[1][1]?.body));
     expect(body).toMatchObject({ email: "new@acme.com", programSlug: "core", programName: "Core", organizationId: "org-1" });
-    expect(await screen.findByText("http://localhost/invite?token=x")).toBeTruthy();
+    expect(await screen.findByText(/has no account here yet/)).toBeTruthy();
+    // Nothing can redeem the link yet, so it must not be offered
+    expect(screen.queryByText(/invite\?token/)).toBeNull();
   });
 
   it("InviteMemberModal shows a rejected code instead of a fake success", async () => {
@@ -95,7 +97,7 @@ describe("Owner admin modals (FR-1.3c step-up, FR-2.4, FR-3.8a)", () => {
     renderWithMantine(<InviteMemberModal opened onClose={vi.fn()} organizationId="org-1" programsList={[program]} onInvited={onInvited} />);
     typeInto(/Work email/i, "new@acme.com");
     typeInto(/Authenticator code/i, "000000");
-    fireEvent.click(screen.getByRole("button", { name: /Send invitation/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Add to program/i }));
     expect(await screen.findByText(/Invalid authenticator code/i)).toBeTruthy();
     expect(onInvited).not.toHaveBeenCalled();
   });

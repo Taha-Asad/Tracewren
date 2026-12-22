@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { Alert, Box, Button, Group, Modal, Stack, Text } from "@mantine/core";
-import { TrashIcon } from "../icons";
+import { Modal, Stack } from "@mantine/core";
+import { Note } from "@/components/ui/Bits";
+import { Button } from "@/components/ui/Button";
 import type { TriageMemberItem } from "../types";
 import { offboardServerDefender, type OffboardResult } from "../storage";
 import { StepUpCodeInput } from "../StepUpCodeInput";
@@ -60,33 +61,18 @@ export function RevokeMemberModal({ removeMemberTarget, organizationId, onClose,
     <Modal
       opened={!!removeMemberTarget}
       onClose={close}
-      title={
-        <Group gap="xs">
-          <TrashIcon size={16} color="var(--mantine-color-red-7)" />
-          <Text fw={700} c="red.7">Remove from program</Text>
-        </Group>
-      }
+      title={`Remove ${removeMemberTarget?.name ?? "this person"}?`}
       centered
-      styles={{ content: { backgroundColor: "var(--surface-card)" } }}
     >
-      <Stack gap="md">
-        <Text size="sm" style={{ color: "var(--text-primary)" }}>
-          Remove <strong>{removeMemberTarget?.name}</strong> ({removeMemberTarget?.email}) from{" "}
-          <strong>{removeMemberTarget?.programName}</strong>?
-        </Text>
-        <Box p="sm" style={{ backgroundColor: "var(--surface-subtle)", borderRadius: "var(--radius-md)", border: "1px solid var(--border-subtle)" }}>
-          <Text size="xs" c="dimmed" style={{ lineHeight: 1.5 }}>
-            They lose access straight away and are left out of new reports. Existing reports they could read
-            still need re-encrypting without their key: Settings, Keys, Re-encrypt reports.
-          </Text>
-        </Box>
+      <Stack gap={18}>
+        <p>They lose access to <strong>{removeMemberTarget?.programName}</strong> straight away and are left out of new reports. Reports they could already read stay sealed to their key until you re-seal them.</p>
         <StepUpCodeInput value={code} onChange={setCode} disabled={removing}
           description="Removing a member is an owner action and needs a fresh authenticator code." />
-        {error && <Alert color="red" variant="light">{error}</Alert>}
-        <Group justify="flex-end" mt="sm">
-          <Button variant="subtle" color="gray" onClick={close} disabled={removing}>Cancel</Button>
-          <Button color="red" loading={removing} onClick={() => void confirm()}>Remove member</Button>
-        </Group>
+        {error && <Note kind="bad" title="Nobody was removed">{error}</Note>}
+        <div className="u-row">
+          <Button kind="plain" onClick={close} disabled={removing}>Cancel</Button>
+          <Button kind="danger" disabled={removing} onClick={() => void confirm()}>Remove member</Button>
+        </div>
       </Stack>
     </Modal>
   );

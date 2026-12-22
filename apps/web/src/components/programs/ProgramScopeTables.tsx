@@ -1,49 +1,28 @@
-"use client";
-
-import { Box, Stack, Table, Text } from "@mantine/core";
+import { Icon } from "@/components/ui/Icon";
+import styles from "@/components/intake/intake.module.css";
 
 export interface ProgramScopeTablesProps {
   inScope: string[];
   outOfScope: string[];
 }
 
-function ScopeTable({ caption, rows, empty }: { caption: string; rows: string[]; empty: string }) {
+function ScopeList({ title, rows, empty, no }: { title: string; rows: string[]; empty: string; no?: boolean }) {
   return (
-    <Box>
-      <Text size="xs" fw={700} tt="uppercase" c="dimmed" mb="var(--space-1-5)" style={{ letterSpacing: "var(--tracking-label)" }}>
-        {caption}
-      </Text>
-      {rows.length === 0 ? (
-        <Text size="sm" c="dimmed">{empty}</Text>
-      ) : (
-        <Table
-          withTableBorder
-          verticalSpacing={6}
-          horizontalSpacing="sm"
-          styles={{ table: { borderColor: "var(--border-subtle)" }, td: { borderColor: "var(--border-subtle)" } }}
-        >
-          <Table.Caption style={{ captionSide: "top", textAlign: "left", position: "absolute", left: -9999 }}>{caption}</Table.Caption>
-          <Table.Tbody>
-            {rows.map((asset) => (
-              <Table.Tr key={asset}>
-                <Table.Td style={{ fontFamily: "var(--font-mono)", fontSize: "var(--type-small)", wordBreak: "break-all", color: "var(--text-primary)" }}>
-                  {asset}
-                </Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
+    <section className="u-panel">
+      <h2 style={{ fontSize: "var(--type-h3)" }}>{title}</h2>
+      {rows.length === 0 ? <p className="u-soft" style={{ marginTop: 10 }}>{empty}</p> : (
+        <ul className={styles.scope} data-no={no ? "" : undefined}>{rows.map((asset) => <li key={asset} className="u-mono"><Icon name={no ? "x" : "check"} size={18} weight={2} />{asset}</li>)}</ul>
       )}
-    </Box>
+    </section>
   );
 }
 
-/** FR-2.4: the program's structured IN_SCOPE and OUT_OF_SCOPE asset tables, exactly as the owner set them. */
+/** FR-2.4: the program's structured IN_SCOPE and OUT_OF_SCOPE lists, exactly as the owner set them. */
 export function ProgramScopeTables({ inScope, outOfScope }: ProgramScopeTablesProps) {
   return (
-    <Stack gap="md">
-      <ScopeTable caption="In scope" rows={inScope} empty="The program has not listed in-scope assets yet. Ask before testing." />
-      <ScopeTable caption="Out of scope" rows={outOfScope} empty="Nothing is listed as out of scope." />
-    </Stack>
+    <>
+      <ScopeList title="You may test" rows={inScope} empty="The program has not listed in-scope assets yet. Ask before testing." />
+      <ScopeList title="Leave these alone" rows={outOfScope} empty="Nothing is listed as out of scope." no />
+    </>
   );
 }

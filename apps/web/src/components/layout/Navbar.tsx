@@ -3,33 +3,21 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Avatar,
-  Box,
-  Container,
-  Drawer,
-  Group,
-  Stack,
-  Text,
-} from "@mantine/core";
+import { Drawer } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { project } from "@/lib/project";
-import {
-  clearCachedAuthUser,
-  getCachedAuthUser,
-  setCachedAuthUser,
-} from "@/lib/auth-session-cache";
+import { BRAND } from "@/lib/brand";
+import { clearCachedAuthUser, getCachedAuthUser, setCachedAuthUser } from "@/lib/auth-session-cache";
+import { Icon, Mark } from "@/components/ui/Icon";
 import { ThemeToggle } from "./ThemeToggle";
+import styles from "@/components/site/site.module.css";
 
-const useIsomorphicLayoutEffect =
-  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 const NAV_LINKS = [
-  { label: "Platform", href: "/#platform" },
-  { label: "Workflow", href: "/#workflow" },
-  { label: "For researchers", href: "/#researchers" },
+  { label: "Learn", href: "/learn" },
   { label: "Programs", href: "/programs" },
-  { label: "CVSS 3.1", href: "/cvss" },
+  { label: "Security", href: "/#security" },
+  { label: "Severity calculator", href: "/cvss" },
 ];
 
 interface NavbarUser {
@@ -38,17 +26,25 @@ interface NavbarUser {
   fullName: string | null;
 }
 
-export function Navbar() {
-  const [opened, { toggle, close }] = useDisclosure(false);
+/** On the landing page the header starts open and folds into the capsule once the page moves; elsewhere it is always the capsule. */
+export function Navbar({ open = false }: { open?: boolean }) {
+  const [menuOpened, { toggle, close }] = useDisclosure(false);
   const [authUser, setAuthUser] = useState<NavbarUser | null>(null);
+  const [moved, setMoved] = useState(false);
   const pathname = usePathname();
 
   useIsomorphicLayoutEffect(() => {
     const cached = getCachedAuthUser();
-    if (cached) {
-      setAuthUser(cached);
-    }
+    if (cached) setAuthUser(cached);
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onScroll = () => setMoved(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [open]);
 
   useEffect(() => {
     let active = true;
@@ -74,622 +70,66 @@ export function Navbar() {
     clearCachedAuthUser();
     try {
       await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
-    } catch {}
+    } catch {
+      // The session may already be gone; the redirect below shows the signed-out page either way.
+    }
     setAuthUser(null);
     close();
     window.location.href = "/";
   };
 
-  const userInitial = (authUser?.fullName?.[0] || authUser?.email?.[0] || "U").toUpperCase();
+  const links = NAV_LINKS.map((link) => (
+    <Link key={link.href} href={link.href} onClick={close} aria-current={pathname === link.href ? "page" : undefined}>
+      {link.label}
+    </Link>
+  ));
 
   return (
-    <Box
-      component="header"
-      style={{
-        width: "100%",
-        padding: "16px 20px 0 20px",
-        position: "sticky",
-        top: 0,
-        zIndex: 1000,
-      }}
-    >
-      <Container
-        size="1600px"
-        px={0}
-        style={{
-          maxWidth: "1600px",
-          width: "100%",
-        }}
-      >
-        {/* Dark Floating Capsule Header */}
-        <Box
-          style={{
-            backgroundColor: "var(--header-dark-bg, #1A2225)",
-            borderRadius: "14px",
-            padding: "10px 22px",
-            boxShadow: "0 6px 24px -4px rgba(18, 24, 27, 0.18), 0 2px 6px -1px rgba(18, 24, 27, 0.1)",
-            border: "1px solid rgba(255, 255, 255, 0.08)",
-            transition: "all 200ms ease",
-          }}
-        >
-          <Group justify="space-between" align="center" wrap="nowrap" h={44}>
-            {/* 1. Left: Simple Avatar Placeholder + Brand Title */}
-            <Link
-              href="/"
-              className="touch-link"
-              style={{
-                textDecoration: "none",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "12px",
-              }}
-            >
-              {/* Avatar Placeholder */}
-              <Avatar
-                aria-hidden="true"
-                radius="xl"
-                size={34}
-                color="gray"
-                variant="filled"
-                style={{
-                  backgroundColor: "#FFFFFF",
-                  color: "#1A2225",
-                  fontWeight: 700,
-                  fontSize: "1rem",
-                  fontFamily: "var(--font-display)",
-                  border: "2px solid rgba(255, 255, 255, 0.9)",
-                  boxShadow: "0 2px 6px rgba(0, 0, 0, 0.2)",
-                  userSelect: "none",
-                }}
-              >
-                C
-              </Avatar>
+    <header className={styles.header}>
+      <div className="u-wrap">
+        <div className={styles.bar} data-solid={!open || moved ? "" : undefined}>
+          <Link href="/" className={styles.brand}>
+            <Mark />
+            {BRAND}
+          </Link>
+          <nav className={styles.nav} aria-label="Main">{links}</nav>
+          <div className={styles.side}>
+            <ThemeToggle />
+            {authUser ? (
+              <>
+                <button type="button" className={styles.wideOnly} onClick={handleLogout}>Sign out</button>
+                <Link href="/workspace" className={`${styles.cta} ${styles.wideOnly}`}>Open workspace</Link>
+              </>
+            ) : (
+              <>
+                <Link href="/auth/login" className={styles.wideOnly}>Sign in</Link>
+                <Link href="/workspace/new" className={`${styles.cta} ${styles.wideOnly}`}>Start a program</Link>
+              </>
+            )}
+            <button type="button" className={styles.menuButton} aria-label="Open navigation menu" aria-expanded={menuOpened} onClick={toggle}>
+              <Icon name="menu" />
+            </button>
+          </div>
+        </div>
+      </div>
 
-              {/* Brand Wordmark */}
-              <Text
-                component="span"
-                style={{
-                  fontFamily: "var(--font-display)",
-                  fontSize: "1.25rem",
-                  fontWeight: 700,
-                  letterSpacing: "-0.025em",
-                  color: "#FFFFFF",
-                  lineHeight: 1,
-                  userSelect: "none",
-                }}
-              >
-                caulvyn
-              </Text>
-            </Link>
-
-            {/* 2. Center: Desktop Navigation Links (Visible on md and up) */}
-            <Group gap="lg" visibleFrom="md">
-              {NAV_LINKS.map((link) => {
-                const isActive = pathname === link.href;
-                return (
-                  <Link
-                    key={link.label}
-                    href={link.href}
-                    className="touch-link"
-                    style={{
-                      fontFamily: "var(--font-sans)",
-                      fontSize: "1rem",
-                      fontWeight: 500,
-                      color: isActive ? "#FFFFFF" : "rgba(255, 255, 255, 0.82)",
-                      textDecoration: "none",
-                      padding: "6px 10px",
-                      borderRadius: "6px",
-                      transition: "color 150ms ease, background-color 150ms ease",
-                      whiteSpace: "nowrap",
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.color = "#FFFFFF";
-                      e.currentTarget.style.backgroundColor = "rgba(255, 255, 255, 0.08)";
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.color = isActive ? "#FFFFFF" : "rgba(255, 255, 255, 0.8)";
-                      e.currentTarget.style.backgroundColor = "transparent";
-                    }}
-                  >
-                    {link.label}
-                  </Link>
-                );
-              })}
-            </Group>
-
-            {/* 3. Right: Action Buttons (Visible on md and up) */}
-            <Group gap="sm" visibleFrom="md" align="center">
-              {/* Theme Toggle Button with Ripple Effect */}
-              <ThemeToggle size={36} surface="dark" />
-
-              {authUser ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    style={{
-                      fontFamily: "var(--font-sans)",
-                      fontSize: "0.9rem",
-                      fontWeight: 500,
-                      color: "rgba(255, 255, 255, 0.85)",
-                      backgroundColor: "transparent",
-                      border: "none",
-                      padding: "8px 12px",
-                      borderRadius: "8px",
-                      cursor: "pointer",
-                      transition: "color 150ms ease, background-color 150ms ease",
-                    }}
-                  >
-                    Sign out
-                  </button>
-                  <Link
-                    href="/workspace"
-                    style={{
-                      fontFamily: "var(--font-sans)",
-                      fontSize: "0.9rem",
-                      fontWeight: 600,
-                      backgroundColor: "#FFFFFF",
-                      color: "#162124",
-                      textDecoration: "none",
-                      padding: "7px 14px",
-                      borderRadius: "8px",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "8px",
-                      boxShadow: "0 2px 8px rgba(0, 0, 0, 0.12)",
-                    }}
-                  >
-                    <span
-                      style={{
-                        width: 22,
-                        height: 22,
-                        borderRadius: "50%",
-                        backgroundColor: "#0B2E22",
-                        color: "#FFFFFF",
-                        fontSize: "0.75rem",
-                        fontWeight: 700,
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      {userInitial}
-                    </span>
-                    Open Workspace
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <Link
-                    href="/auth/login"
-                    className="touch-link"
-                    style={{
-                      fontFamily: "var(--font-sans)",
-                      fontSize: "0.98rem",
-                      fontWeight: 500,
-                      color: "rgba(255, 255, 255, 0.88)",
-                      textDecoration: "none",
-                      padding: "8px 14px",
-                      borderRadius: "8px",
-                      transition: "color 150ms ease, background-color 150ms ease",
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.color = "#FFFFFF";
-                      e.currentTarget.style.backgroundColor = "rgba(255, 255, 255, 0.08)";
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.color = "rgba(255, 255, 255, 0.88)";
-                      e.currentTarget.style.backgroundColor = "transparent";
-                    }}
-                  >
-                    Log in
-                  </Link>
-
-                  <Link
-                    href="/workspace/new"
-                    className="touch-link"
-                    style={{
-                      fontFamily: "var(--font-sans)",
-                      fontSize: "0.95rem",
-                      fontWeight: 600,
-                      backgroundColor: "#FFFFFF",
-                      color: "#162124",
-                      textDecoration: "none",
-                      padding: "9px 18px",
-                      borderRadius: "8px",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      transition: "all 180ms cubic-bezier(0.16, 1, 0.3, 1)",
-                      boxShadow: "0 2px 8px rgba(0, 0, 0, 0.12)",
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor = "#F3F7F5";
-                      e.currentTarget.style.boxShadow = "0 4px 14px rgba(0, 0, 0, 0.18)";
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.backgroundColor = "#FFFFFF";
-                      e.currentTarget.style.boxShadow = "0 2px 8px rgba(0, 0, 0, 0.12)";
-                    }}
-                  >
-                    Create workspace
-                  </Link>
-                </>
-              )}
-            </Group>
-
-            {/* 4. Mobile & Tablet Controls (Theme Toggle + Clean Ghost Menu Trigger) */}
-            <Group gap="xs" hiddenFrom="md" align="center">
-              <ThemeToggle size={38} surface="dark" />
-
-              <button
-                type="button"
-                onClick={toggle}
-                aria-label={opened ? "Close navigation menu" : "Open navigation menu"}
-                style={{
-                  width: "var(--target-min-height)",
-                  height: "var(--target-min-height)",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  background: "transparent",
-                  border: "none",
-                  borderRadius: "8px",
-                  cursor: "pointer",
-                  color: "#FFFFFF",
-                  padding: 0,
-                  transition: "background-color 150ms ease, transform 120ms ease",
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = "rgba(255, 255, 255, 0.1)";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = "transparent";
-                }}
-                onMouseDown={(e) => {
-                  e.currentTarget.style.transform = "scale(0.95)";
-                }}
-                onMouseUp={(e) => {
-                  e.currentTarget.style.transform = "scale(1)";
-                }}
-              >
-                <svg
-                  width="22"
-                  height="22"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <line x1="4" y1="6" x2="20" y2="6" />
-                  <line x1="4" y1="12" x2="20" y2="12" />
-                  <line x1="4" y1="18" x2="20" y2="18" />
-                </svg>
-              </button>
-            </Group>
-          </Group>
-        </Box>
-      </Container>
-
-      {/* 5. Beautified Dark Mobile Drawer (High Z-Index so it NEVER hides behind navbar) */}
-      <Drawer
-        opened={opened}
-        onClose={close}
-        position="right"
-        size="340px"
-        padding="xl"
-        hiddenFrom="md"
-        withCloseButton={false}
-        zIndex={3000}
-        overlayProps={{
-          backgroundOpacity: 0.65,
-          blur: 8,
-          zIndex: 2999,
-        }}
-        styles={{
-          root: {
-            zIndex: 3000,
-          },
-          inner: {
-            zIndex: 3001,
-          },
-          content: {
-            backgroundColor: "#161D20",
-            borderLeft: "1px solid rgba(255, 255, 255, 0.08)",
-            boxShadow: "-8px 0 32px rgba(0, 0, 0, 0.4)",
-            color: "#FFFFFF",
-            zIndex: 3002,
-          },
-          body: {
-            height: "100%",
-            padding: 0,
-          },
-        }}
-      >
-        <Box
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-            height: "100%",
-            padding: "24px 20px",
-          }}
-        >
-          {/* Drawer Top Header: Avatar + Title + Clean Close Button */}
-          <Box>
-            <Group justify="space-between" align="center" pb="lg" style={{ borderBottom: "1px solid rgba(255, 255, 255, 0.08)" }}>
-              <Link
-                href="/"
-                onClick={close}
-                className="touch-link"
-                style={{
-                  textDecoration: "none",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "10px",
-                }}
-              >
-                <Avatar
-                  aria-hidden="true"
-                  radius="xl"
-                  size={32}
-                  variant="filled"
-                  style={{
-                    backgroundColor: "#FFFFFF",
-                    color: "#161D20",
-                    fontWeight: 700,
-                    fontFamily: "var(--font-display)",
-                  }}
-                >
-                  {project.displayName.charAt(0)}
-                </Avatar>
-                <Text
-                  fw={700}
-                  style={{
-                    fontFamily: "var(--font-display)",
-                    fontSize: "1.15rem",
-                    color: "#FFFFFF",
-                    letterSpacing: "-0.025em",
-                  }}
-                >
-                  caulvyn
-                </Text>
-              </Link>
-
-              {/* Drawer Controls: Theme Toggle + Close Button */}
-              <Group gap="xs" align="center">
-                <ThemeToggle size={34} surface="dark" />
-
-                <button
-                  type="button"
-                  onClick={close}
-                  aria-label="Close navigation menu"
-                  style={{
-                    width: 36,
-                    height: 36,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    background: "transparent",
-                    border: "none",
-                    borderRadius: "8px",
-                    cursor: "pointer",
-                    color: "rgba(255, 255, 255, 0.75)",
-                    padding: 0,
-                    transition: "background-color 150ms ease, color 150ms ease",
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = "rgba(255, 255, 255, 0.1)";
-                    e.currentTarget.style.color = "#FFFFFF";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = "transparent";
-                    e.currentTarget.style.color = "rgba(255, 255, 255, 0.75)";
-                  }}
-                >
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                  </svg>
-                </button>
-              </Group>
-            </Group>
-
-            {/* Navigation Links in Drawer */}
-            <Stack gap="xs" mt="xl">
-              <Text
-                size="xs"
-                fw={700}
-                tt="uppercase"
-                style={{
-                  letterSpacing: "0.1em",
-                  color: "rgba(255, 255, 255, 0.72)",
-                  paddingLeft: "8px",
-                  fontSize: "0.72rem",
-                  marginBottom: "4px",
-                }}
-              >
-                Navigation
-              </Text>
-
-              {NAV_LINKS.map((link) => {
-                const isActive = pathname === link.href;
-                return (
-                  <Link
-                    key={link.label}
-                    href={link.href}
-                    className="touch-link"
-                    onClick={close}
-                    style={{
-                      fontFamily: "var(--font-sans)",
-                      fontSize: "1rem",
-                      fontWeight: 500,
-                      color: isActive ? "#FFFFFF" : "rgba(255, 255, 255, 0.8)",
-                      textDecoration: "none",
-                      padding: "11px 14px",
-                      borderRadius: "8px",
-                      backgroundColor: isActive ? "rgba(255, 255, 255, 0.1)" : "transparent",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      transition: "all 150ms ease",
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor = "rgba(255, 255, 255, 0.08)";
-                      e.currentTarget.style.color = "#FFFFFF";
-                      e.currentTarget.style.transform = "translateX(3px)";
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.backgroundColor = isActive ? "rgba(255, 255, 255, 0.1)" : "transparent";
-                      e.currentTarget.style.color = isActive ? "#FFFFFF" : "rgba(255, 255, 255, 0.8)";
-                      e.currentTarget.style.transform = "translateX(0)";
-                    }}
-                  >
-                    <span>{link.label}</span>
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="rgba(255, 255, 255, 0.3)"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <polyline points="9 18 15 12 9 6" />
-                    </svg>
-                  </Link>
-                );
-              })}
-            </Stack>
-          </Box>
-
-          {/* Drawer Bottom Actions: Login & Create Workspace (Not Complete Rounded) */}
-          <Box style={{ borderTop: "1px solid rgba(255, 255, 255, 0.08)", paddingTop: "1.25rem" }}>
-            <Stack gap="sm">
-              {authUser ? (
-                <>
-                  <Link
-                    href="/workspace"
-                    onClick={close}
-                    style={{
-                      width: "100%",
-                      height: "44px",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontFamily: "var(--font-sans)",
-                      fontSize: "0.92rem",
-                      fontWeight: 600,
-                      backgroundColor: "#FFFFFF",
-                      color: "#162124",
-                      borderRadius: "8px",
-                      textDecoration: "none",
-                      boxShadow: "0 2px 8px rgba(0, 0, 0, 0.15)",
-                    }}
-                  >
-                    Open Workspace ({authUser.fullName || authUser.email})
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    style={{
-                      width: "100%",
-                      height: "44px",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontFamily: "var(--font-sans)",
-                      fontSize: "0.92rem",
-                      fontWeight: 500,
-                      color: "#FFFFFF",
-                      backgroundColor: "rgba(255, 255, 255, 0.05)",
-                      border: "1px solid rgba(255, 255, 255, 0.16)",
-                      borderRadius: "8px",
-                      cursor: "pointer",
-                    }}
-                  >
-                    Sign out
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link
-                    href="/auth/login"
-                    onClick={close}
-                    style={{
-                      width: "100%",
-                      height: "44px",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontFamily: "var(--font-sans)",
-                      fontSize: "0.92rem",
-                      fontWeight: 500,
-                      color: "#FFFFFF",
-                      backgroundColor: "rgba(255, 255, 255, 0.05)",
-                      border: "1px solid rgba(255, 255, 255, 0.16)",
-                      borderRadius: "8px",
-                      textDecoration: "none",
-                    }}
-                  >
-                    Log in
-                  </Link>
-
-                  <Link
-                    href="/workspace/new"
-                    onClick={close}
-                    style={{
-                      width: "100%",
-                      height: "44px",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontFamily: "var(--font-sans)",
-                      fontSize: "0.92rem",
-                      fontWeight: 600,
-                      backgroundColor: "#FFFFFF",
-                      color: "#162124",
-                      borderRadius: "8px",
-                      textDecoration: "none",
-                      boxShadow: "0 2px 8px rgba(0, 0, 0, 0.15)",
-                    }}
-                  >
-                    Create workspace
-                  </Link>
-                </>
-              )}
-
-              {/* Status pill footnote */}
-              <Group gap="xs" justify="center" mt="xs">
-                <span
-                  style={{
-                    width: 6,
-                    height: 6,
-                    borderRadius: "50%",
-                    backgroundColor: "#22C55E",
-                    display: "inline-block",
-                  }}
-                />
-                <Text size="xs" style={{ color: "rgba(255, 255, 255, 0.72)", fontSize: "0.75rem" }}>
-                  Zero-Knowledge Isolation Active
-                </Text>
-              </Group>
-            </Stack>
-          </Box>
-        </Box>
+      <Drawer opened={menuOpened} onClose={close} position="right" size="min(420px, 100%)" title={BRAND} closeButtonProps={{ "aria-label": "Close navigation menu" }}>
+        <nav className={styles.menu} aria-label="Menu">
+          {links}
+          {authUser ? (
+            <>
+              <button type="button" onClick={handleLogout}>Sign out</button>
+              <Link href="/workspace" className={styles.menuCta} onClick={close}>Open workspace</Link>
+            </>
+          ) : (
+            <>
+              <Link href="/report/restore" onClick={close}>Get back to a report</Link>
+              <Link href="/auth/login" onClick={close}>Sign in</Link>
+              <Link href="/workspace/new" className={styles.menuCta} onClick={close}>Start a program</Link>
+            </>
+          )}
+        </nav>
       </Drawer>
-    </Box>
+    </header>
   );
 }

@@ -1,0 +1,70 @@
+import { orgRequest } from "@/lib/api-client";
+
+/** One row of the tenant audit ledger, as GET /api/v1/audit/events returns it (no salts, no content). */
+export interface AuditEvent {
+  id: string;
+  reportId: string | null;
+  tenantSeqNo: string;
+  actorType: string;
+  action: string;
+  eventDigest: string;
+  timestamp: string;
+}
+export interface ChainCheck { valid: boolean; eventsChecked: number; errors: string[] }
+
+const ACTIONS: Record<string, string> = {
+  REPORT_SUBMITTED: "Report arrived",
+  REPORT_STATE_CHANGED: "Report moved to its next step",
+  CANCEL_PROPOSED_FIX: "Fix cancelled",
+  GUEST_COMMENT_POSTED: "The researcher wrote a message",
+  CVSS_ASSESSED: "Severity scored",
+  ATTACHMENT_COMMITTED: "Sealed file added",
+  DISCUSSION_MESSAGE_POSTED: "Sealed message sent",
+  REMEDIATION_PROPOSED: "Fix linked",
+  REMEDIATION_UPDATED: "Fix evidence updated",
+  REMEDIATION_DEPLOYED: "Fix went live",
+  RETEST_FAILED: "Retest failed",
+  VERIFIED_INTERNAL: "Fix verified by the team",
+  VERIFIED_RESEARCHER: "Fix verified by the researcher",
+  GUEST_TOKEN_ROTATED: "The researcher replaced their private link",
+  ROTATE_GUEST_TOKEN: "The researcher replaced their private link",
+  CLOSED_UNVERIFIED_TIMEOUT: "Closed without a retest",
+  CLOSED_INCOMPLETE: "Closed without an answer",
+  MARKED_DUPLICATE: "Marked as a duplicate",
+  REJECTED_INVALID: "Closed as not a problem",
+  REPORT_WITHDRAWN: "Withdrawn by the researcher",
+  RISK_ACCEPTED: "Risk accepted",
+  REOPEN_REGRESSION: "Reopened, the problem came back",
+  REOPEN_SPAM_RECOVERY: "Restored from spam",
+  REPORT_KEY_REWRAPPED: "Re-sealed for the current team",
+  DEFENDER_OFFBOARDED: "Someone was removed from a program",
+  PROGRAM_INVITATION_DISPATCHED: "Someone was invited to a program",
+  RECOVERY_KEY_ROTATED: "Recovery key replaced",
+  USER_KEY_REVOKED: "A personal key was revoked",
+  SECURITY_TXT_PUBLISHED: "security.txt published",
+  EMERGENCY_RESERVE_GRANTED: "Emergency storage added",
+  WORKSPACE_PROVISIONED: "Workspace created",
+};
+
+export function actionLabel(action: string): string {
+  if (ACTIONS[action]) return ACTIONS[action];
+  const words = action.toLowerCase().replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+function isAuditEvent(value: unknown): value is AuditEvent {
+  const v = value as AuditEvent;
+  return !!v && typeof v.id === "string" && typeof v.action === "string" && typeof v.timestamp === "string";
+}
+
+export async function fetchAuditEvents(orgId: string, reportUuid?: string): Promise<AuditEvent[]> {
+  const body = await orgRequest<unknown>(orgId, `/api/v1/audit/events?${reportUuid ? `reportId=${encodeURIComponent(reportUuid)}&` : ""}limit=100`, {}, "The history could not be loaded");
+  if (!Array.isArray(body)) throw new Error("The history could not be loaded.");
+  return body.filter(isAuditEvent);
+}
+
+export async function checkChain(orgId: string): Promise<ChainCheck> {
+  const body = await orgRequest<Partial<ChainCheck>>(orgId, "/api/v1/audit/verify", {}, "The history could not be checked");
+  // Anything but an explicit "valid" is a failure, never a pass.
+  return { valid: body.valid === true, eventsChecked: Number(body.eventsChecked) || 0, errors: Array.isArray(body.errors) ? body.errors.map(String) : [] };
+}
