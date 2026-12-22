@@ -432,7 +432,7 @@ describe('AppService (complete line coverage)', () => {
       // No invented payout, environment or version: those come only from real remediation records.
       expect(list.every((r) => r.bounty === undefined && r.environment === null && r.version === null)).toBe(true);
       expect(list[1].reporter).toBe('Hunter One');
-      expect(list[2].reporter).toBe('h2@x.com');
+      expect(list[2].reporter).toBe('Researcher');
       expect(list[3].reporter).toBe('Anonymous Researcher');
       // Nobody is made up: a report without an assignee says so (G-19).
       expect(list[2].assignedDefender).toBe('Unassigned');

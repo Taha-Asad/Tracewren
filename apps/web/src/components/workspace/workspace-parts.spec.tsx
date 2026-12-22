@@ -5,7 +5,7 @@ import { readRoute, routeHref } from "@/app/workspace/workspace-helpers";
 import * as openpgp from "@/lib/openpgp-v6";
 import { checkChain } from "./audit-api";
 import { CommitList } from "./github/CommitList";
-import { KeySessionProvider, useKeySession, useSealed } from "./key-session";
+import { IDLE_LOCK_MS, KeySessionProvider, useKeySession, useSealed } from "./key-session";
 import { nextStep, queueHeadline, splitQueue } from "./queue";
 import { sealConfiguration } from "./report/FixDrawer";
 import { sendReportMessage } from "./report/report-actions";
@@ -101,6 +101,34 @@ describe("key session (FR-3.6)", () => {
     fireEvent.click(screen.getByText("lock"));
     await act(async () => { finish("the finding"); await Promise.resolve(); });
     expect(shown()).toBe("locked:");
+  });
+
+  it("locks itself after 15 minutes without use, and use puts that off (DEC-041)", async () => {
+    vi.spyOn(openpgp, "unlockPrivateKeyArmored").mockResolvedValue({ fingerprint: "f".repeat(64), unlockedArmored: "OPEN" });
+    vi.spyOn(openpgp, "decryptArmoredOpenPgpText").mockResolvedValue("the finding");
+    vi.useFakeTimers();
+    try {
+      renderWithMantine(<KeySessionProvider><Probe /></KeySessionProvider>);
+      const open = async () => { fireEvent.click(screen.getByText("open")); await act(async () => { await vi.advanceTimersByTimeAsync(0); }); };
+      const wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+      expect(IDLE_LOCK_MS).toBe(15 * 60_000);
+      await open();
+      await wait(IDLE_LOCK_MS - 60_000);
+      fireEvent.keyDown(window, { key: "a" });
+      await wait(IDLE_LOCK_MS - 60_000);
+      expect(shown()).toBe("plain:the finding");
+      await wait(70_000);
+      expect(shown()).toBe("locked:");
+
+      // A laptop that slept: no timer ran, and the first movement must lock instead of counting as use.
+      await open();
+      expect(shown()).toBe("plain:the finding");
+      vi.setSystemTime(Date.now() + IDLE_LOCK_MS);
+      fireEvent.pointerMove(window);
+      expect(shown()).toBe("locked:");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("stays locked with a wrong passphrase, and says when a text is not sealed to this key", async () => {

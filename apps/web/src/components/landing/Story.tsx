@@ -83,10 +83,9 @@ export function WhoseMove() {
     <section className={styles.product}>
       <div className={styles.productWords}>
         <h2 style={{ fontSize: "var(--type-h1)" }}>It tells you whose move it is.</h2>
-        <div>
-          <p className="u-lead u-soft">Reports are grouped by who has to act, and the next deadline is in the first sentence.</p>
-          <div className="u-row"><ButtonLink href="/learn/teams" size="lg">See how teams work</ButtonLink><span className="u-sm u-soft">The reports below are sample data.</span></div>
-        </div>
+        <p className="u-lead u-soft">Reports are grouped by who has to act, and the next deadline is in the first sentence.</p>
+        <ButtonLink href="/learn/teams" size="lg">See how teams work</ButtonLink>
+        <p className="u-sm u-soft">These reports are sample data.</p>
       </div>
       <div className={styles.window} aria-hidden="true">
         <h3>Three reports need you today.</h3>

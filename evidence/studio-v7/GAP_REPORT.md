@@ -64,7 +64,7 @@ Running the product in a real browser also showed faults that the component test
 
 ## Why these should not come back
 
-1. `npm run test:browser` in `apps/web` runs 33 steps through the whole product with four kinds of people. It builds everything, starts from an empty database and cleans up.
+1. `npm run test:browser` in `apps/web` runs 35 steps through the whole product with four kinds of people. It builds everything, starts from an empty database and cleans up.
 2. `src/lib/api-contract.spec.ts` fails when a page calls an address or method that the API does not have.
 3. `test/live-pg/run-live-pg.sh` in `apps/api` includes the two gap suites.
 
@@ -74,9 +74,9 @@ The browser check is not part of CI yet.
 
 | Check | Result |
 | :-- | :-- |
-| Browser check | 33 of 33 |
-| Web tests | 270 of 270 |
-| API tests | 511 of 511 |
+| Browser check | 35 of 35 |
+| Web tests | 271 of 271 |
+| API tests | 513 of 513 |
 | Live PostgreSQL suites | 11 of 12 suites (61 tests) pass; domain verification fails, see below |
 | TypeScript, ESLint, oxlint | 0 errors |
 | Layout at 320, 390, 1440 and 2560 px, light and dark | 36 pages on real data: no sideways scrolling and no undersized controls, except two links inside a sentence |
@@ -90,12 +90,12 @@ The browser check is not part of CI yet.
 3. **Two database migrations** to apply when you deploy: `20261222000000_studio_v7_gap_closure` and `20261222010000_stable_report_numbers`. No data is deleted. The second one gives existing reports new stored numbers and makes them unique per workspace, so a number that somebody wrote down earlier may change.
 4. **Settings** for deployment: `APP_URL`, `SECURITY_CONTACT_EMAIL`, and `LEGAL_DIR` if the legal text lives elsewhere.
 
-## Decisions still open
+## Decisions made on 2026-12-22
 
-1. **Inbox purge:** built with 24 hours.
-2. **Commits per page:** built with 30.
-3. **Auto-lock:** not built, because the SRS sets no time. An unlocked key stays open until the tab closes or the person locks it. I suggest 15 minutes.
-4. **Researcher without a name:** the team sees their email address. Say if it should be "Researcher" instead.
+1. **Inbox purge:** 24 hours.
+2. **Commits per page:** 30.
+3. **Auto-lock:** 15 minutes without use. Built, with a unit test and a browser step.
+4. **Researcher without a name:** shown as "Researcher". Built, with a unit test and a browser step.
 
 ## Not tested
 

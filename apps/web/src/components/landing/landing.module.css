@@ -52,21 +52,22 @@
 }
 
 /* product window */
-.product { padding: var(--section-y) max(var(--gutter), 2.5vw) 0; overflow: hidden; background: var(--c-tint2); }
-.productWords { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: end; gap: 24px clamp(32px, 6vw, 96px); margin-bottom: clamp(32px, 4vw, 56px); }
-.productWords > div { display: grid; gap: 20px; }
-.window { min-width: 1080px; padding: clamp(24px, 2.4vw, 44px) clamp(24px, 2.4vw, 44px) 48px; border-radius: 22px 22px 0 0; background: var(--c-canvas); box-shadow: var(--shadow-float); }
+/* The words start where every other section starts. The window has no maximum: it runs off the right edge of the screen. */
+.product { display: grid; grid-template-columns: clamp(340px, 30vw, 460px) minmax(0, 1fr); align-items: start; gap: clamp(32px, 4vw, 72px); padding: var(--section-y) 0 0 max(var(--gutter), calc((100% - var(--measure)) / 2)); overflow: hidden; background: var(--c-tint2); }
+.productWords { display: grid; justify-items: start; gap: 24px; padding-bottom: 48px; }
+.window { width: max(1140px, 100% + 32px); padding: clamp(24px, 2.4vw, 44px) clamp(24px, 2.4vw, 44px) 48px; border-radius: 22px 22px 0 0; background: var(--c-canvas); box-shadow: var(--shadow-float); }
 .window h3 { font-size: 2.25rem; margin-bottom: 24px; }
 .window h4 { margin: 24px 0 10px; } .window h4 span { margin-left: 8px; font-size: var(--type-small); font-weight: 400; letter-spacing: 0; color: var(--c-inkSoft); }
 .queueRow { display: grid; grid-template-columns: 60px minmax(0, 1fr) minmax(150px, 0.4fr) minmax(130px, 0.4fr) minmax(180px, 0.4fr) minmax(180px, 0.36fr); align-items: center; gap: 16px; padding: 12px 20px; background: var(--c-white); border-bottom: 1px solid var(--c-line); font-size: var(--type-small); }
 .queueRow b { display: block; font-size: var(--type-ui); font-weight: 600; } .queueRow small { font-size: var(--type-caption); color: var(--c-inkSoft); }
 .late { color: var(--c-ember); font-weight: 500; }
 .fake { justify-self: start; padding: 10px 14px; border: 1px solid var(--c-lineStrong); border-radius: 10px; font-weight: 500; }
-@media (max-width: 1080px) {
-  .window { min-width: 0; } .window h3 { font-size: var(--type-h3); } .window h4 span { display: block; margin: 4px 0 0; }
+@media (max-width: 1180px) {
+  .product { grid-template-columns: minmax(0, 1fr); gap: 0; padding-inline: var(--gutter); }
+  .window { width: 100%; } .window h3 { font-size: var(--type-h3); } .window h4 span { display: block; margin: 4px 0 0; }
   .queueRow { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; padding: 16px; } .queueRow > :nth-child(1) { display: none; } .queueRow > :nth-child(2) { grid-column: 1 / -1; } .queueRow > :nth-child(4), .queueRow > :nth-child(6) { justify-self: end; }
 }
-@media (max-width: 860px) { .productWords { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .queueRow { grid-template-columns: minmax(0, 1fr); } .queueRow > :nth-child(4), .queueRow > :nth-child(6) { justify-self: start; } }
 
 /* what we can read */
 .hold { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(40px, 6vw, 104px); align-items: start; }

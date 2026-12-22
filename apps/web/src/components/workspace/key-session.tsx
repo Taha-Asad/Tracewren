@@ -21,6 +21,11 @@ interface KeySession {
   stopAsking: () => void;
 }
 
+/** An opened key locks itself after this long without a sign of the person (decided 2026-12-22, DEC-041). */
+export const IDLE_LOCK_MS = 15 * 60_000;
+const IDLE_CHECK_MS = 10_000;
+const SIGNS_OF_LIFE = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"] as const;
+
 const Context = createContext<KeySession | null>(null);
 
 /** FR-3.6 key hygiene: the opened key and everything read with it live in this tab's memory and go when it is locked. */
@@ -37,6 +42,27 @@ export function KeySessionProvider({ children }: { children: ReactNode }) {
     setFingerprint(null);
     setOpened(new Map());
   }, []);
+
+  const open = fingerprint !== null;
+  useEffect(() => {
+    if (!open) return;
+    let last = Date.now();
+    // The clock is compared, not counted: timers stop while a laptop sleeps, and the first touch after that must lock, not extend.
+    const check = () => {
+      if (Date.now() - last < IDLE_LOCK_MS) return false;
+      lock();
+      return true;
+    };
+    const seen = () => { if (!check()) last = Date.now(); };
+    const timer = setInterval(check, IDLE_CHECK_MS);
+    for (const sign of SIGNS_OF_LIFE) window.addEventListener(sign, seen, { capture: true, passive: true });
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      clearInterval(timer);
+      for (const sign of SIGNS_OF_LIFE) window.removeEventListener(sign, seen, { capture: true });
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [open, lock]);
 
   const unlock = useCallback(async (privateKeyArmored: string, passphrase: string) => {
     const result = await unlockPrivateKeyArmored({ privateKeyArmored, passphrase });

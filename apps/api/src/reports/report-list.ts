@@ -25,7 +25,7 @@ const SEVERITY = { CRITICAL: 'Critical', HIGH: 'High', MEDIUM: 'Medium', LOW: 'L
 const LIST_INCLUDE = {
   program: { select: { id: true, name: true, slug: true } },
   assignedDefender: { select: { id: true, fullName: true, email: true } },
-  hunter: { select: { id: true, fullName: true, email: true } },
+  hunter: { select: { id: true, fullName: true } },
   acknowledgment: { select: { displayName: true, status: true } },
   _count: { select: { cvssHistory: true } },
   remediations: {
@@ -117,7 +117,7 @@ function toListItem(r: Row, id: string): Record<string, unknown> {
     operationalLabel: r.operationalLabel,
     programSlug: r.program?.slug || 'security',
     programName: r.program?.name ?? null,
-    reporter: r.reporterLabel || (r.hunter ? r.hunter.fullName || r.hunter.email : 'Anonymous Researcher'),
+    reporter: r.reporterLabel || (r.hunter ? r.hunter.fullName || 'Researcher' : 'Anonymous Researcher'),
     acknowledgment: r.acknowledgment ?? null,
     createdAt: r.createdAt.toISOString(),
     updatedAt: (r.updatedAt ?? r.createdAt).toISOString(),

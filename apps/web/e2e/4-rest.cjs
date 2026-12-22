@@ -11,6 +11,10 @@ const { KEY, PASS } = state;
     await o.go('/workspace?view=programs'); await o.page.getByRole('button', { name: /^(Re-)?[Ss]ign$/ }).last().click(); await box(o).getByRole('button').filter({ hasText: /draft|preview|prepare|build/i }).first().click(); await box(o).locator('input[type=file]').setInputFiles(D + '/dl/owner.asc'); await o.fill('Key passphrase', KEY); await o.fill('Authenticator code', code('owner')); await o.shot('sign'); await o.click('Sign in browser and publish'); await box(o).waitFor({ state: 'detached', timeout: 25000 });
     const t = await (await o.page.request.get(BASE + '/api/v1/programs/northstar/security.txt')).text(); eq(t.includes('BEGIN PGP SIGNED MESSAGE'), true);
   });
+  await check('names', 'a researcher who gave no name is "Researcher" to the team, never an address', async () => {
+    await o.go('/workspace?report=' + state.privDisplay); await o.see('From Researcher'); await o.page.getByRole('tab', { name: 'Conversation' }).click(); await o.page.locator('article').first().waitFor();
+    eq((await o.page.locator('body').innerText()).includes('alex'), false);
+  });
   await check('remove', 'removing a teammate asks for re-sealing and ends their access', async () => {
     await o.go('/workspace?view=people'); await o.page.getByRole('button', { name: /Remove Dana/ }).click(); await box(o).getByLabel('Authenticator code').fill(code('owner')); await o.shot('remove'); await box(o).getByRole('button', { name: 'Remove member' }).click(); await o.see(/Dana Defender was removed/, { timeout: 15000 });
     await o.page.getByRole('link', { name: 'Re-seal reports' }).waitFor();
@@ -38,6 +42,16 @@ const { KEY, PASS } = state;
   });
   await check('G-04 phone', 'the owner moves the authenticator to a new phone with a recovery code', async () => {
     await o.go('/settings#sign-in'); await o.click('Move to a new phone'); const secret = (await o.page.locator('code').first().innerText()).replace(/\s/g, ''); await o.page.getByLabel('Password').first().fill(PASS); await o.page.getByRole('textbox', { name: 'Recovery code' }).fill(state.codes[1]); await o.fill('Six-digit code from the new app', totp(secret)); await o.shot('new-phone'); await o.click('Use the new app'); await o.see('The new app is in use.', { timeout: 15000 }); save({ owner: { ...state.owner, secret } });
+  });
+  // Last on purpose: a moved clock stays moved for every later page of this person.
+  await check('auto-lock', 'an unlocked key locks itself after 15 minutes without use, and a half-written message stays', async () => {
+    const page = await o.ctx.newPage(); await page.clock.install();
+    await page.goto(BASE + '/workspace?report=' + state.privDisplay); await page.getByRole('button', { name: /Unlock them/ }).click();
+    await page.getByRole('dialog').getByLabel('Key passphrase').fill(KEY); await page.getByRole('dialog').getByRole('button', { name: 'Unlock' }).click(); await page.getByText('SSRF in importer').first().waitFor({ timeout: 20000 });
+    await page.getByRole('tab', { name: 'Conversation' }).click(); await page.getByLabel('Write to the researcher').fill('half a thought');
+    await page.clock.fastForward('14:00'); eq(await page.getByText('SSRF in importer').count() > 0, true);
+    await page.clock.fastForward('02:00'); await page.getByRole('button', { name: /Unlock them/ }).waitFor(); await page.getByText('SSRF in importer').first().waitFor({ state: 'detached' });
+    eq(await page.getByLabel('Write to the researcher').inputValue(), 'half a thought'); await page.close();
   });
   await done();
 })();

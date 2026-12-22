@@ -83,7 +83,7 @@ export function UnlockForm({ userId }: { userId: string }) {
         <PasswordInput label="Key passphrase" value={passphrase} onChange={(e) => setPassphrase(e.currentTarget.value)} autoComplete="off" data-autofocus />
         {error && <Note kind="bad" title="Not unlocked">{error}</Note>}
         <Button type="submit" size="lg" icon="unlock" disabled={busy || !key || !passphrase}>{busy ? "Unlocking" : "Unlock"}</Button>
-        <p className="u-sm u-soft">Your key and passphrase stay on this device. Closing the tab locks everything again.</p>
+        <p className="u-sm u-soft">Your key and passphrase stay on this device. It locks again after 15 minutes without use, or when you close the tab.</p>
       </Stack>
     </form>
   );
