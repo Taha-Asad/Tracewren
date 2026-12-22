@@ -4,12 +4,19 @@ import { flushLiveSignals } from '../live/live-events.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/**
+ * Interactive transaction budget tuned for managed remote PostgreSQL (e.g. Neon cold-wake / WAN RTT),
+ * preventing Prisma's 5 s default from expiring mid-request on multi-query RLS transactions.
+ */
+export const INTERACTIVE_TX_OPTIONS = { maxWait: 10_000, timeout: 15_000 } as const;
+
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(PrismaService.name);
 
   constructor() {
     super({
+      transactionOptions: { ...INTERACTIVE_TX_OPTIONS },
       log:
         process.env.NODE_ENV === 'development'
           ? [
@@ -41,7 +48,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
       const value = await fn(tx);
       committed = tx;
       return value;
-    });
+    }, INTERACTIVE_TX_OPTIONS);
     // Browsers are told to refresh only after the change is really there.
     if (committed) flushLiveSignals(committed);
     return result;
@@ -60,7 +67,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     return this.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_catalog.set_config('app.current_user_id', ${cleanUserId}, true)`;
       return fn(tx);
-    });
+    }, INTERACTIVE_TX_OPTIONS);
   }
 
   async onModuleInit() {

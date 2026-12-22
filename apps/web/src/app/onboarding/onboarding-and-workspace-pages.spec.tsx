@@ -43,11 +43,59 @@ describe("OnboardingPage full 7-step DOM & error coverage", () => {
     await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
     unauth.unmount();
 
-    // 2. Network error -> redirects to /auth/login (line 281)
+    // 2. Network error -> stays on /onboarding with retry screen instead of signing the user out
     fetchSpy.mockRejectedValueOnce(new Error("Network down"));
+    fetchSpy.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          user: { id: "u1", email: "owner@acme.com", fullName: "Alice Owner", mfaEnabled: true },
+          memberships: [
+            {
+              organizationId: "org-retry",
+              organizationName: "Retry Org",
+              organizationSlug: "retry-org",
+              role: "ORG_OWNER",
+              domain: "retry.example",
+              domainVerified: false,
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
     const errView = renderWithMantine(<OnboardingPage />);
-    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Setup could not load")).toBeTruthy();
+    expect(screen.getByText(/Could not reach the server/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Prove the domain is yours.")).toBeTruthy();
     errView.unmount();
+
+    // 2b. Transient 500 -> shows retry screen and recovers on "Try again"
+    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ message: "Database waking" }), { status: 503 }));
+    fetchSpy.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          user: { id: "u1", email: "owner@acme.com", fullName: "Alice Owner", mfaEnabled: true },
+          memberships: [
+            {
+              organizationId: "org-503",
+              organizationName: "Recovered Org",
+              organizationSlug: "recovered-org",
+              role: "ORG_OWNER",
+              domain: "recovered.example",
+              domainVerified: false,
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+    const serverErrView = renderWithMantine(<OnboardingPage />);
+    expect(await screen.findByText("Setup could not load")).toBeTruthy();
+    expect(screen.getByText(/Could not load your workspace setup/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Prove the domain is yours.")).toBeTruthy();
+    serverErrView.unmount();
 
     // 3. Authenticated with no ?slug= and no domain on org -> covers lines 229, 241-242, 271 & mfaEnabled=true skip branch (lines 367-371)
     fetchSpy.mockImplementation(async (input) => {

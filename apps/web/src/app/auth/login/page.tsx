@@ -89,9 +89,35 @@ export default function LoginPage() {
         setCachedAuthUser(loginData.user);
       }
 
-      const destination =
-        next ? next : Array.isArray(loginData.memberships) && loginData.memberships.length === 0 ? "/hunter/reports" : "/workspace";
-      setSuccessMessage(next ? "Signed in. Taking you back" : destination === "/workspace" ? "Signed in. Opening your workspace" : "Signed in. Opening your reports");
+      const memberships = Array.isArray(loginData.memberships)
+        ? (loginData.memberships as Array<{ role?: string; organizationSlug?: string; onboardingCompletedAt?: string | null }>)
+        : [];
+      const hasCompletedOrg = memberships.some((m) => Boolean(m.onboardingCompletedAt));
+      const pendingOwnerOrg = !hasCompletedOrg
+        ? memberships.find(
+            (m) =>
+              m.role === "ORG_OWNER" &&
+              m.onboardingCompletedAt === null &&
+              typeof m.organizationSlug === "string" &&
+              m.organizationSlug.length > 0,
+          )
+        : undefined;
+      const destination = next
+        ? next
+        : memberships.length === 0
+          ? "/hunter/reports"
+          : pendingOwnerOrg
+            ? `/onboarding?slug=${encodeURIComponent(pendingOwnerOrg.organizationSlug!)}`
+            : "/workspace";
+      setSuccessMessage(
+        next
+          ? "Signed in. Taking you back"
+          : destination.startsWith("/onboarding")
+            ? "Signed in. Continuing workspace setup"
+            : destination === "/workspace"
+              ? "Signed in. Opening your workspace"
+              : "Signed in. Opening your reports",
+      );
       setTimeout(() => {
         window.location.href = destination;
       }, 800);
