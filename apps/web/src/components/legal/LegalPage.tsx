@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { EmptyDrawer } from "@/components/art/EmptyDrawer";
-import { Unplugged } from "@/components/art/Unplugged";
+import { Figure } from "@/components/figures/Figure";
 import { SafeMarkdown } from "@/components/SafeMarkdown";
 import { SitePage } from "@/components/site/SitePage";
 import { StatePanel } from "@/components/ui/Bits";
@@ -28,8 +27,8 @@ export function LegalPage({ doc, title }: { doc: "terms" | "privacy"; title: str
   return (
     <SitePage>
       {state.status === "loading" && <p role="status" className="u-panel">Opening the {title}</p>}
-      {state.status === "missing" && <StatePanel as="h1" art={<EmptyDrawer width={340} />} title={`The ${title} has not been published yet.`} actions={<ButtonLink href="/">Go to the start page</ButtonLink>}>Nobody is asked to accept it until it is here to read.</StatePanel>}
-      {state.status === "failed" && <StatePanel as="h1" art={<Unplugged width={360} />} title="This page did not load." actions={<ButtonLink href="/">Go to the start page</ButtonLink>}>Check your connection and open it again.</StatePanel>}
+      {state.status === "missing" && <StatePanel as="h1" art={<Figure name="empty" width={260} />} title={`The ${title} has not been published yet.`} actions={<ButtonLink href="/">Go to the start page</ButtonLink>}>Nobody is asked to accept it until it is here to read.</StatePanel>}
+      {state.status === "failed" && <StatePanel as="h1" art={<Figure name="offline" width={260} />} title="This page did not load." actions={<ButtonLink href="/">Go to the start page</ButtonLink>}>Check your connection and open it again.</StatePanel>}
       {state.status === "ready" && (
         <article className="u-panel u-stack">
           <header><h1>{title}</h1><p className="u-soft">Version {state.version}</p></header>

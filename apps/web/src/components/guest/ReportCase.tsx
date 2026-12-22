@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Textarea, TextInput } from "@mantine/core";
-import { VerifiedFix } from "@/components/art/VerifiedFix";
+import { Figure } from "@/components/figures/Figure";
 import { SealedFiles } from "@/components/files/SealedFiles";
 import { SafeMarkdown } from "@/components/SafeMarkdown";
 import { Note, Pairs, Severity, severityOf, StatePanel } from "@/components/ui/Bits";
@@ -188,7 +188,7 @@ export function ReportCase({ c, unlock, access }: ReportCaseProps) {
         <div>
           {!key.unlocked && <div id="unlock">{unlock}</div>}
           {verified && (
-            <StatePanel art={<VerifiedFix width={320} />} title={report.state === "VERIFIED_RESEARCHER" ? "Fixed, and you proved it." : "Fixed, checked by the team."}>
+            <StatePanel art={<Figure name="verified" width={260} />} title={report.state === "VERIFIED_RESEARCHER" ? "Fixed, and you proved it." : "Fixed, checked by the team."}>
               {report.state === "VERIFIED_RESEARCHER" ? "Your result is part of the record." : "The team tested the live version themselves. If it still happens for you, tell them below."}
             </StatePanel>
           )}

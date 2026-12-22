@@ -4,11 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FileInput, PasswordInput, Stack, Textarea } from "@mantine/core";
-import { RecoveryKey } from "@/components/art/RecoveryKey";
-import { RecoveryKeyWrong } from "@/components/art/RecoveryKeyWrong";
-import { SealDone } from "@/components/art/SealDone";
+import { Figure } from "@/components/figures/Figure";
 import { AuthFrame } from "@/components/auth/AuthFrame";
 import { Note, Pairs } from "@/components/ui/Bits";
+import { BRAND } from "@/lib/brand";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import {
@@ -50,7 +49,7 @@ export default function GuestReportRestorePage() {
         parsed.format !== "openpgp-symenc-seipdv2" ||
         !parsed.encrypted_recovery_bundle
       ) {
-        throw new Error("This is not a recovery file from BugBountyTracker.");
+        throw new Error(`This is not a recovery file from ${BRAND}.`);
       }
       const inner = await decryptGuestRecoveryPackage(parsed, passphrase);
 
@@ -87,7 +86,7 @@ export default function GuestReportRestorePage() {
 
   if (restored) {
     return (
-      <AuthFrame title="You are back in." subtitle="Your key is saved in this browser, still locked by your passphrase." art={<SealDone width={430} />} caption="The private link lives only in this visit. Next time, use the file again.">
+      <AuthFrame title="You are back in." subtitle="Your key is saved in this browser, still locked by your passphrase." art={<Figure name="sent" width={400} />} caption="The private link lives only in this visit. Next time, use the file again.">
         <div data-testid="restored-session-card" style={{ display: "grid", gap: 22 }}>
           <Pairs rows={[["Report", <span key="r" className="u-mono">{restored.report_id}</span>]]} />
           <Button size="lg" trail="arrow" onClick={() => router.push(`/report/track/${encodeURIComponent(restored.report_id)}#token=${encodeURIComponent(restored.access_token)}`)}>Open my report</Button>
@@ -100,7 +99,7 @@ export default function GuestReportRestorePage() {
     <AuthFrame
       title="Get back to your report."
       subtitle="Use the recovery file you saved when you sent it. It is opened in this browser and not uploaded."
-      art={error ? <RecoveryKeyWrong width={430} /> : <RecoveryKey width={430} />}
+      art={error ? <Figure name="recoveryWrong" width={400} /> : <Figure name="recovery" width={400} />}
       caption="No account needed. The file and its passphrase are enough."
       footer={<span>Lost the file? We cannot recreate it. You can still <Link href="/programs">send a new report</Link> and mention the old number.</span>}
     >

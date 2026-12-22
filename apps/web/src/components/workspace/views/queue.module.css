@@ -1,0 +1,47 @@
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-4); }
+.toolbar > :global(.mantine-Select-root) { width: 136px; }
+.find { flex: 1 1 180px; max-width: 320px; }
+
+.frame { border: 1px solid var(--c-line); border-radius: var(--radius-lg); background: var(--c-white); overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font-size: var(--type-small); }
+.table th, .table td { padding: 12px 10px; text-align: left; vertical-align: top; }
+.table tr > :first-child { padding-left: 20px; } .table tr > :last-child { padding-right: 20px; }
+.table thead th { padding-block: 0; height: 44px; vertical-align: middle; font-size: var(--type-caption); font-weight: 500; color: var(--c-inkSoft); white-space: nowrap; }
+.table thead button { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.table thead button:hover, .table thead [aria-sort] { color: var(--c-ink); }
+.group th { padding-block: 8px; border-block: 1px solid var(--c-line); background: var(--c-tint2); font-size: var(--type-small); font-weight: 600; }
+.group span { margin-left: 4px; font-weight: 400; color: var(--c-inkSoft); font-variant-numeric: tabular-nums; }
+
+/* The link covers its row, so the whole row can be clicked while there is one link to read out. */
+.row { position: relative; border-top: 1px solid var(--c-line); transition: background-color var(--t-state); }
+.group + .row { border-top: 0; }
+.row:hover { background: var(--c-tint); }
+.row small { display: block; margin-top: 2px; font-size: var(--type-caption); color: var(--c-inkSoft); }
+.row a { color: var(--c-ink); text-decoration: none; } .row a::after { content: ""; position: absolute; inset: 0; } .row a:focus-visible { outline: none; } .row a:focus-visible::after { outline: 2px solid var(--c-info); outline-offset: -2px; } .row:hover a { text-decoration: underline; text-underline-offset: 3px; }
+.row b { font-size: var(--type-ui); font-weight: 600; overflow-wrap: anywhere; }
+.id { white-space: nowrap; color: var(--c-inkSoft); line-height: 1.7; }
+.report { width: 22%; min-width: 180px; } .asset { min-width: 150px; max-width: 180px; } .state { min-width: 116px; } .table td:last-child { min-width: 136px; }
+.sev :global(.u-sev small) { display: block; margin: 0; }
+.state > span { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+.due { display: inline-flex; align-items: flex-start; gap: 6px; } .due > :global(.u-icon) { margin-top: 2px; } .due[data-late] { color: var(--c-bad); font-weight: 500; } .due[data-soon] { color: var(--c-wait); font-weight: 500; }
+
+.pager { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-4); } .pager > span { margin-right: auto; }
+.more { margin-top: var(--space-4); }
+
+@media (min-width: 1420px) { .state { min-width: 184px; } }
+@media (max-width: 1419px) { .state > span > svg { display: none; } .table :is(th, td) { padding-inline: 7px; } .report { min-width: 160px; } .state { min-width: 100px; } .asset { min-width: 140px; } .table td:last-child { min-width: 124px; } }
+/* Narrow: each row is a block. ID and severity on top, then the title and state, then the rest as label and value. */
+@media (max-width: 1240px) {
+  .frame { overflow: visible; }
+  .table, .table tbody { display: block; } .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .group, .group th { display: block; } .group th { padding-inline: 16px !important; }
+  .row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 20px; padding: 14px 16px; }
+  .table .row td { padding: 0; width: auto; max-width: none; min-width: 0; }
+  .row .id { order: 1; grid-column: span 3; } .row .sev { order: 2; } .row .report { order: 3; grid-column: span 3; } .row .state { order: 4; } .state > span > svg { display: block; }
+  .row td[data-label] { order: 5; } .row td[data-label]::before { content: attr(data-label); display: block; font-size: var(--type-caption); color: var(--c-inkSoft); }
+}
+@media (max-width: 760px) {
+  .row { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; } .row .id { grid-column: 1; } .row .report, .row .state { grid-column: 1 / -1; }
+  .row td[data-label] { grid-column: 1 / -1; display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 12px; } .row td[data-label]::before { font-size: inherit; }
+}
+@media (max-width: 640px) { .find { flex-basis: 100%; max-width: none; } .toolbar > :global(.u-seg) { width: 100%; } .toolbar > :global(.u-seg) > * { flex: 1; } .toolbar > :global(.mantine-Select-root) { flex: 1 1 136px; width: auto; } .pager { flex-wrap: wrap; } }

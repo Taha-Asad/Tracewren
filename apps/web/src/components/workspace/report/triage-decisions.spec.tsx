@@ -117,6 +117,19 @@ describe("ReportTriagePanel", () => {
     });
   });
 
+  it("stops saying what was recorded once the report has moved on", async () => {
+    const at = (state: string) => <ReportTriagePanel report={{ ...report(), state } as ReturnType<typeof report>} reports={[]} organizationId="org-1" isOwner={false} onTransitioned={vi.fn()} />;
+    const { rerender } = renderWithMantine(at("NEW"));
+    fireEvent.click(screen.getByRole("button", { name: /Start triage|Start reading/ }));
+    const confirm = screen.queryByRole("button", { name: /^Confirm/ });
+    if (confirm) fireEvent.click(confirm);
+    expect(await screen.findByText("Recorded: Being read.")).toBeTruthy();
+    rerender(at("TRIAGING"));
+    expect(screen.getByText("Recorded: Being read.")).toBeTruthy();
+    rerender(at("ACCEPTED"));
+    expect(screen.queryByText(/^Recorded:/)).toBeNull();
+  });
+
   it("accepts risk only with an internal rationale, a future review date and a step-up code", async () => {
     renderWithMantine(<ReportTriagePanel report={report()} reports={[report()]} organizationId="org-1" isOwner onTransitioned={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Accept the risk" }));

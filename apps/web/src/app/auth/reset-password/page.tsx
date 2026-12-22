@@ -4,9 +4,7 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { PasswordInput, Stack, TextInput } from "@mantine/core";
-import { Email } from "@/components/art/Email";
-import { Expired } from "@/components/art/Expired";
-import { RecoveryKey } from "@/components/art/RecoveryKey";
+import { Figure } from "@/components/figures/Figure";
 import { AuthFrame } from "@/components/auth/AuthFrame";
 import { Note } from "@/components/ui/Bits";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -119,7 +117,7 @@ function ResetPasswordContent() {
   return (
     <AuthFrame
       title={validToken ? "Choose a new password." : "Reset your password."}
-      art={token && !validToken ? <Expired width={420} /> : validToken ? <RecoveryKey width={430} /> : <Email width={430} />}
+      art={token && !validToken ? <Figure name="expired" width={400} /> : validToken ? <Figure name="recovery" width={400} /> : <Figure name="mail" width={400} />}
       caption="A new password does not replace your encryption key. Keep your key backup."
       subtitle={
         validToken

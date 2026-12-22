@@ -1,10 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Expired } from "@/components/art/Expired";
-import { KeyHolders } from "@/components/art/KeyHolders";
-import { Barrier } from "@/components/art/Barrier";
-import { Unplugged } from "@/components/art/Unplugged";
+import { Figure } from "@/components/figures/Figure";
 import { SitePage } from "@/components/site/SitePage";
 import { Note, Pairs, StatePanel } from "@/components/ui/Bits";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -54,14 +51,14 @@ export function InvitePage() {
   }, [load]);
 
   if (state.status === "loading") return <p role="status" className="u-panel">Opening your invitation</p>;
-  if (state.status === "invalid") return <StatePanel as="h1" art={<Barrier width={360} />} title="This invitation link does not work." actions={<ButtonLink href="/">Go to the start page</ButtonLink>}>Part of it may be missing. Open it again from the email, or ask for a new one.</StatePanel>;
-  if (state.status === "failed") return <StatePanel as="h1" art={<Unplugged width={360} />} title="Your invitation could not be opened." actions={<Button onClick={() => void load()}>Try again</Button>}>{state.message}</StatePanel>;
+  if (state.status === "invalid") return <StatePanel as="h1" art={<Figure name="access" width={260} />} title="This invitation link does not work." actions={<ButtonLink href="/">Go to the start page</ButtonLink>}>Part of it may be missing. Open it again from the email, or ask for a new one.</StatePanel>;
+  if (state.status === "failed") return <StatePanel as="h1" art={<Figure name="offline" width={260} />} title="Your invitation could not be opened." actions={<Button onClick={() => void load()}>Try again</Button>}>{state.message}</StatePanel>;
 
   const { invitation: inv, signedInAs } = state;
   const joinsTeam = inv.kind === "DEFENDER";
   const target = joinsTeam ? "/workspace" : `/programs/${encodeURIComponent(inv.programSlug)}`;
-  if (inv.status === "EXPIRED") return <StatePanel as="h1" art={<Expired width={360} />} title="This invitation has expired.">It was open until {shortDate(inv.expiresAt)}. Ask {inv.organizationName} for a new one.</StatePanel>;
-  if (inv.status === "ACCEPTED") return <StatePanel as="h1" art={<KeyHolders width={360} />} title="This invitation was already used." actions={<ButtonLink href={target}>{joinsTeam ? "Open the workspace" : "Open the program"}</ButtonLink>}>If you accepted it yourself, you are in.</StatePanel>;
+  if (inv.status === "EXPIRED") return <StatePanel as="h1" art={<Figure name="expired" width={260} />} title="This invitation has expired.">It was open until {shortDate(inv.expiresAt)}. Ask {inv.organizationName} for a new one.</StatePanel>;
+  if (inv.status === "ACCEPTED") return <StatePanel as="h1" art={<Figure name="keys" width={260} />} title="This invitation was already used." actions={<ButtonLink href={target}>{joinsTeam ? "Open the workspace" : "Open the program"}</ButtonLink>}>If you accepted it yourself, you are in.</StatePanel>;
 
   const back = `${window.location.pathname}?token=${token}`;
   const mine = signedInAs?.toLowerCase() === inv.email.toLowerCase();
@@ -87,7 +84,7 @@ export function InvitePage() {
   return (
     <StatePanel
       as="h1"
-      art={<KeyHolders width={400} />}
+      art={<Figure name="keys" width={400} />}
       title={joinsTeam ? `Join ${inv.organizationName}.` : `${inv.programName} invited you.`}
       actions={mine
         ? <Button size="lg" disabled={busy} onClick={() => void accept()}>{busy ? "Joining" : "Accept the invitation"}</Button>

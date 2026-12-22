@@ -4,9 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import { WorkspaceGate } from "@/components/workspace/WorkspaceGate";
 import { ReportView } from "@/components/workspace/report/ReportView";
 import { HistoryView } from "@/components/workspace/views/HistoryView";
+import { OverviewView } from "@/components/workspace/views/OverviewView";
 import { PeopleView } from "@/components/workspace/views/PeopleView";
 import { ProgramsView } from "@/components/workspace/views/ProgramsView";
 import { QueueView } from "@/components/workspace/views/QueueView";
+import { SeverityView } from "@/components/workspace/views/SeverityView";
 import { readRoute, routeHref, type WorkspaceRoute } from "./workspace-helpers";
 
 const START: WorkspaceRoute = { view: "reports", report: null, tab: null };
@@ -34,15 +36,17 @@ export default function WorkspacePage() {
   const open = (id: string) => go(routeHref({ report: id }));
 
   return (
-    <WorkspaceGate here={route.view} onGo={go}>
+    <WorkspaceGate here={route.view} report={route.report} onGo={go}>
       {({ org, user, data }) => (
-        <div key={`${org.organizationId} ${route.view} ${route.report ?? ""}`} className="u-enter">
+        <div key={`${org.organizationId} ${route.view} ${route.report ?? ""} ${route.focus ?? ""}`} className="u-enter">
           {route.report ? (
             <ReportView reportId={route.report} tab={route.tab} org={org} user={user} data={data} onTab={(tab) => go(routeHref({ report: route.report, tab }), true)} onBack={() => go(routeHref({}))} />
           ) : route.view === "programs" ? <ProgramsView org={org} data={data} />
             : route.view === "people" ? <PeopleView org={org} data={data} />
             : route.view === "history" ? <HistoryView orgId={org.organizationId} reports={data.reports} onOpen={open} />
-            : <QueueView data={data} onOpen={open} />}
+            : route.view === "overview" ? <OverviewView orgId={org.organizationId} data={data} onOpen={open} onGo={go} />
+            : route.view === "cvss" ? <SeverityView />
+            : <QueueView data={data} focus={route.focus} onOpen={open} />}
         </div>
       )}
     </WorkspaceGate>

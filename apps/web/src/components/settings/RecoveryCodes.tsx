@@ -1,5 +1,6 @@
 "use client";
 
+import { BRAND } from "@/lib/brand";
 import { Note } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
 import { downloadTextFile } from "@/lib/settings-api";
@@ -12,7 +13,7 @@ export function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () =
       <Note kind="wait" title="Save these now. They are not shown again.">Each one signs you in once if you lose your phone. Any older codes stopped working.</Note>
       <ul className={styles.codes}>{codes.map((c) => <li key={c} className="u-mono">{c}</li>)}</ul>
       <div className="u-row">
-        <Button icon="download" onClick={() => downloadTextFile("bugbountytracker-recovery-codes.txt", `BugBountyTracker recovery codes. Each works once.\n\n${codes.join("\n")}\n`)}>Download</Button>
+        <Button icon="download" onClick={() => downloadTextFile(`${BRAND.toLowerCase()}-recovery-codes.txt`, `${BRAND} recovery codes. Each works once.\n\n${codes.join("\n")}\n`)}>Download</Button>
         <Button kind="quiet" onClick={onDone}>I have saved them</Button>
       </div>
     </div>

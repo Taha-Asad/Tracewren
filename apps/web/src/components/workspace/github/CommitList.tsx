@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { PasswordInput, TextInput } from "@mantine/core";
-import { CommitMissing } from "@/components/art/CommitMissing";
+import { Figure } from "@/components/figures/Figure";
 import { Note, StatePanel } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
 import { orgRequest } from "@/lib/api-client";
@@ -98,7 +98,7 @@ export function CommitList({ organizationId, report, connected, repo, onRepo, br
       ) : <Note kind="info" title="No repository is connected yet.">An owner can connect one in <a href="/settings#github">Settings</a>, and recent commits are listed here. Until then, name the repository and paste the commit.</Note>}
       {loading && <p role="status">Loading recent commits</p>}
       {!loading && state.error && <Note kind="wait" title="The commits could not be listed">{state.error} You can still paste the commit below.</Note>}
-      {ready && !loading && !state.error && commits.length === 0 && <StatePanel art={<CommitMissing width={200} />} title="No commits on this branch." />}
+      {ready && !loading && !state.error && commits.length === 0 && <StatePanel art={<Figure name="commitMissing" width={200} />} title="No commits on this branch." />}
       {days.map(({ day, items }) => (
         <fieldset key={day} style={{ margin: 0, padding: 0, border: 0 }}>
           <legend className="u-sr">{day}</legend>

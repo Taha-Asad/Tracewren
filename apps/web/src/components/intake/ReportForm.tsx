@@ -2,30 +2,26 @@
 
 import { Autocomplete, PasswordInput, Select, Textarea, TextInput } from "@mantine/core";
 import Link from "next/link";
-import { EmptyDrawer } from "@/components/art/EmptyDrawer";
-import { RecoveryKey } from "@/components/art/RecoveryKey";
-import { SealClosing } from "@/components/art/SealClosing";
-import { SealDone } from "@/components/art/SealDone";
-import { SealOpen } from "@/components/art/SealOpen";
-import { TrayEmpty } from "@/components/art/TrayEmpty";
+import { Figure } from "@/components/figures/Figure";
 import { Note, Pairs, StatePanel } from "@/components/ui/Bits";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { withNext } from "@/lib/next-path";
 import { PROBLEM_KINDS } from "@/lib/report-words";
 import { TurnstileWidget } from "./TurnstileWidget";
+import { BRAND } from "@/lib/brand";
 import { downloadJson, SEVERITY_DEFAULT_VECTORS, useSubmission, type SeverityChoice } from "./use-submission";
 import styles from "./intake.module.css";
 
 const STAGES = {
-  keys: { title: "Finding the right locks.", text: "We fetch the public keys of the people who may open this.", part: 0.3, Art: SealOpen },
-  sealing: { title: "Almost sealed.", text: "Your title and report are encrypted here, in your browser.", part: 0.65, Art: SealClosing },
-  sending: { title: "Sealed. Sending now.", text: "Only ciphertext leaves this device, plus the facts listed as readable.", part: 0.92, Art: SealDone },
-};
+  keys: { title: "Finding the right locks.", text: "We fetch the public keys of the people who may open this.", part: 0.3, art: "unseal" },
+  sealing: { title: "Almost sealed.", text: "Your title and report are encrypted here, in your browser.", part: 0.65, art: "seal" },
+  sending: { title: "Sealed. Sending now.", text: "Only ciphertext leaves this device, plus the facts listed as readable.", part: 0.92, art: "sent" },
+} as const;
 
 export function ProgramMissing() {
   return (
-    <StatePanel as="h1" art={<EmptyDrawer width={360} />} title="Program not found." actions={<><ButtonLink href="/programs">Search programs</ButtonLink><ButtonLink kind="quiet" href="/auth/login">Sign in</ButtonLink></>}>
+    <StatePanel as="h1" art={<Figure name="empty" width={260} />} title="Program not found." actions={<><ButtonLink href="/programs">Search programs</ButtonLink><ButtonLink kind="quiet" href="/auth/login">Sign in</ButtonLink></>}>
       It is private, or the address is wrong. If a private program invited you, sign in with that account.
     </StatePanel>
   );
@@ -42,17 +38,17 @@ export function ReportForm({ slug }: { slug: string }) {
 
   if (program.submissionsPaused && !s.submittedId) {
     return (
-      <StatePanel as="h1" art={<TrayEmpty width={340} />} title={`${team} is not taking new reports right now.`} actions={<><ButtonLink href={`/programs/${encodeURIComponent(program.slug)}`}>Rules and scope</ButtonLink><ButtonLink kind="quiet" href="/programs">Search programs</ButtonLink></>}>
+      <StatePanel as="h1" art={<Figure name="queue" width={260} />} title={`${team} is not taking new reports right now.`} actions={<><ButtonLink href={`/programs/${encodeURIComponent(program.slug)}`}>Rules and scope</ButtonLink><ButtonLink kind="quiet" href="/programs">Search programs</ButtonLink></>}>
         They paused it. Reports already sent are still being handled.{program.contactEmail ? ` If it cannot wait, write to ${program.contactEmail}, without details of the problem.` : ""}
       </StatePanel>
     );
   }
 
   if (s.submitting) {
-    const { title, text, part, Art } = STAGES[s.stage];
+    const { title, text, part, art } = STAGES[s.stage];
     return (
       <div className={styles.sealing} role="status">
-        <Art width={560} />
+        <Figure name={art} width={400} />
         <div><h1>{title}</h1><p className="u-lead u-soft">{text}</p><div className={styles.bar}><i style={{ transform: `scaleX(${part})` }} /></div></div>
       </div>
     );
@@ -63,7 +59,7 @@ export function ReportForm({ slug }: { slug: string }) {
     return (
       <>
         <section className={`${styles.sent} u-enter`} aria-live="polite">
-          {guest ? <RecoveryKey width={460} /> : <SealDone width={460} />}
+          {guest ? <Figure name="recovery" width={400} /> : <Figure name="sent" width={400} />}
           <div>
             <h1 style={{ fontSize: "var(--type-h1)" }}>{guest ? "Your report is sent. Keep your way back." : "Your report is sent."}</h1>
             <p className="u-body u-soft">{guest ? "We downloaded a recovery file. With your passphrase it is the only thing that opens this report again. We do not have a copy and cannot make another." : "It is sealed to your own key, so you can open it from your account."}</p>
@@ -130,7 +126,7 @@ export function ReportForm({ slug }: { slug: string }) {
             <li><Icon name="archive" />Their offline recovery key</li>
             <li><Icon name="user" />{signedIn ? "You, with your key" : "You, with your recovery file"}</li>
           </ul>
-          <p>BugBountyTracker is not on this list. We store it and cannot read it.</p>
+          <p>{BRAND} is not on this list. We store it and cannot read it.</p>
         </section>
         <section className={styles.see}><h2 style={{ fontSize: "var(--type-ui)" }}>What we can see</h2><p className="u-sm u-soft">The program, the affected system, the kind of problem, your suggested severity, and dates.</p></section>
         {!signedIn && <section className={styles.see}><h2 style={{ fontSize: "var(--type-ui)" }}>Reporting often?</h2><p className="u-sm u-soft">An account keeps your reports in one list. <Link href={withNext("/auth/login", here)}>Sign in</Link> or <Link href={withNext("/auth/register", here)}>create one</Link> before you start.</p></section>}

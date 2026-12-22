@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { TextInput } from "@mantine/core";
-import { StorageFull } from "@/components/art/StorageFull";
-import { StorageOk } from "@/components/art/StorageOk";
+import { Figure } from "@/components/figures/Figure";
 import { Note } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
 import styles from "@/components/settings/settings.module.css";
@@ -107,7 +106,7 @@ export function StorageQuotaPanel({ orgId, role }: { orgId: string; role: string
   return (
     <div className="u-stack" data-testid="storage-quota-panel">
       <div className={styles.storage}>
-        {usage.warnings.length ? <StorageFull width={200} /> : <StorageOk width={200} />}
+        {usage.warnings.length ? <Figure name="storageFull" width={200} /> : <Figure name="storageOk" width={200} />}
         <div className="u-stack">
           <UsageRow label="Reports and replies" used={usage.intake.usedBytes} quota={usage.intake.quotaBytes} percent={usage.intake.percent} />
           <UsageRow label="Security records" used={usage.reserve.usedBytes} quota={usage.reserve.quotaBytes} percent={usage.reserve.percent} />

@@ -12,8 +12,8 @@ import styles from "./shell.module.css";
 interface Hit { group: string; icon: IconName; label: string; note: string; href: string; words: string }
 
 const PAGES: Hit[] = [
-  ["Reports", "/workspace"], ["Programs", "/workspace?view=programs"], ["People", "/workspace?view=people"], ["History", "/workspace?view=history"],
-  ["Your keys", "/settings#keys"], ["Recovery key", "/settings#recovery"], ["GitHub", "/settings#github"], ["Storage", "/settings#storage"], ["Severity calculator", "/cvss"],
+  ["Overview", "/workspace?view=overview"], ["Reports", "/workspace"], ["Programs", "/workspace?view=programs"], ["Team", "/workspace?view=people"], ["Audit history", "/workspace?view=history"],
+  ["Your keys", "/settings#keys"], ["Recovery key", "/settings#recovery"], ["GitHub", "/settings#github"], ["Storage", "/settings#storage"], ["CVSS calculator", "/workspace?view=cvss"],
 ].map(([label, href]) => ({ group: "Pages", icon: "arrow", label, note: "", href, words: label.toLowerCase() }));
 
 function Results({ data, onGo }: { data: WorkspaceData; onGo: (href: string) => void }) {
@@ -65,5 +65,5 @@ function Results({ data, onGo }: { data: WorkspaceData; onGo: (href: string) => 
 }
 
 export function SearchPalette({ opened, onClose, data, onGo }: { opened: boolean; onClose: () => void; data: WorkspaceData; onGo: (href: string) => void }) {
-  return <Modal opened={opened} onClose={onClose} withCloseButton={false} size="lg" yOffset="10vh" aria-label="Search">{opened && <Results data={data} onGo={(href) => { onClose(); onGo(href); }} />}</Modal>;
+  return <Modal opened={opened} onClose={onClose} withCloseButton={false} size="lg" yOffset="10vh" attributes={{ content: { "aria-label": "Search" } }}>{opened && <Results data={data} onGo={(href) => { onClose(); onGo(href); }} />}</Modal>;
 }

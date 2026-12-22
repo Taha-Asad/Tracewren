@@ -34,6 +34,16 @@ const PATHS = {
   archive: "M3 4H17 V7.5H3 Z M4.5 7.5 V16H15.5 V7.5 M8 11H12",
   sun: "M10 6.5 C5.3 6.5 5.3 13.5 10 13.5 C14.7 13.5 14.7 6.5 10 6.5 Z M10 2 V3.5 M10 16.5 V18 M2 10H3.5 M16.5 10H18 M4.3 4.3 L5.4 5.4 M14.6 14.6 L15.7 15.7 M4.3 15.7 L5.4 14.6 M14.6 5.4 L15.7 4.3",
   moon: "M16.5 11.8 C11 14 6.5 9 8.8 3.5 C1.5 5.5 2.5 16.5 10 16.5 C13 16.5 15.5 14.6 16.5 11.8 Z",
+  overview: "M3.5 3.5H9 V9H3.5 Z M11 3.5H16.5 V7H11 Z M11 9H16.5 V16.5H11 Z M3.5 11H9 V16.5H3.5 Z",
+  reports: "M7 5H17 M7 10H17 M7 15H17 M3.3 5H3.5 M3.3 10H3.5 M3.3 15H3.5",
+  scope: "M10 3.5 C1.4 3.5 1.4 16.5 10 16.5 C18.6 16.5 18.6 3.5 10 3.5 Z M10 1.8 V5.5 M10 14.5 V18.2 M1.8 10H5.5 M14.5 10H18.2",
+  people: "M7.5 4 C4.2 4 4.2 9.5 7.5 9.5 C10.8 9.5 10.8 4 7.5 4 Z M2 16.5 C2.4 11 12.6 11 13 16.5 M12.6 4.3 C15.8 4.3 15.8 9.3 12.8 9.3 M14.6 12 C16.8 12.5 17.8 14.2 18 16.5",
+  history: "M6 4 C3.4 4 3.4 8 6 8 C8.6 8 8.6 4 6 4 Z M6 12 C3.4 12 3.4 16 6 16 C8.6 16 8.6 12 6 12 Z M6 8 V12 M11 6H17 M11 14H17",
+  gauge: "M3 14.5 C1 6 7 3.5 10 3.5 C13 3.5 19 6 17 14.5 M10 13 L13 8 M9.9 13H10.1",
+  settings: "M3 6H10 M14 6H17 M12 4 V8 M3 14H6 M10 14H17 M8 12 V16",
+  up: "M10 15.5 V5 M5.5 9.5 L10 5 L14.5 9.5",
+  downArrow: "M10 4.5 V15 M5.5 10.5 L10 15 L14.5 10.5",
+  sort: "M6.5 8 L10 4.5 L13.5 8 M6.5 12 L10 15.5 L13.5 12",
 } as const;
 
 export type IconName = keyof typeof PATHS;
@@ -54,12 +64,11 @@ export function Icon({ name, size = 20, weight = 1.7, className = "" }: IconProp
   );
 }
 
-/** The product mark: a track that turns back on itself, with the current station in it. */
-export function Mark({ size = 26 }: { size?: number }) {
+/** The product mark: a wren whose wing is a trace ending in an open ring. `size` is its width. */
+export function Mark({ size = 30 }: { size?: number }) {
   return (
-    <svg className="u-icon" width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
-      <path d="M4.5 2.5V16.5Q4.5 20.5 8.5 20.5H15.5Q19.5 20.5 19.5 16.5V12Q19.5 8 15.5 8H12.5" stroke="currentColor" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" />
-      <rect x="8.6" y="5.1" width="5.8" height="5.8" rx="1.4" fill="var(--c-accent)" />
+    <svg className="u-icon" width={size} height={Math.round(size * 0.86)} viewBox="146 118 540 464" fill="currentColor" fillRule="evenodd" aria-hidden="true" focusable="false">
+      <path d="M186 135C162 136 149 188 170 219L240 319C240 335 242 350 247 364C262 352 286 324 308 306L206 151C200 141 195 135 186 135ZM676 233C668 227 640 227 610 230C592 212 565 197 531 197C465 197 440 245 402 272C360 290 320 306 288 343C262 371 240 390 207 398C216 405 240 408 270 408C330 408 420 386 465 342A22 22 0 1 1 478 349C430 398 350 419 269 422C289 450 315 473 352 486L397 549C380 552 361 557 361 569H463C462 553 440 553 428 547C416 535 398 515 393 496H410C430 520 462 547 483 567H560C553 549 520 551 498 545C480 533 459 512 447 494C495 485 527 463 552 436C586 398 588 350 603 303C612 275 640 245 676 233ZM563.5 232A18 18 0 1 0 563.6 232Z" />
     </svg>
   );
 }

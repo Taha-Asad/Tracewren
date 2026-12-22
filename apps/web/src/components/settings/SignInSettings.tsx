@@ -6,6 +6,7 @@ import QRCode from "qrcode";
 import frame from "@/components/auth/AuthFrame.module.css";
 import { AuthenticatorPairing } from "@/components/auth/AuthenticatorPairing";
 import { Note } from "@/components/ui/Bits";
+import { BRAND } from "@/lib/brand";
 import { Button } from "@/components/ui/Button";
 import { StepUpCodeInput } from "@/components/workspace/StepUpCodeInput";
 import { createRecoveryCodes, enrollAuthenticator, recoveryCodeStatus, replaceAuthenticator, type RecoveryCodeStatus } from "@/lib/security-api";
@@ -45,7 +46,7 @@ export function SignInSettings({ email, mfaEnabled, onEnrolled }: { email: strin
     setPair(null);
     if (what !== "enrol" && what !== "replace") return;
     const secret = generateTotpSecret();
-    const qr = await QRCode.toDataURL(`otpauth://totp/BugBountyTracker:${encodeURIComponent(email)}?secret=${secret}&issuer=BugBountyTracker`, { width: 170, margin: 1, color: { dark: "#0E3B39", light: "#FFFFFF" } }).catch(() => "");
+    const qr = await QRCode.toDataURL(`otpauth://totp/${BRAND}:${encodeURIComponent(email)}?secret=${secret}&issuer=${BRAND}`, { width: 170, margin: 1 }).catch(() => "");
     setPair({ secret, qr });
   };
 

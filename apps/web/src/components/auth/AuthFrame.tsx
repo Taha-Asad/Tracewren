@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { SealOpen } from "@/components/art/SealOpen";
+import { Figure } from "@/components/figures/Figure";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import styles from "./AuthFrame.module.css";
@@ -17,7 +17,7 @@ interface AuthFrameProps {
 }
 
 /** Sign-in, registration and recovery: the form on the left, one scene with one plain sentence on the right. */
-export function AuthFrame({ title, subtitle, children, footer, wide, art = <SealOpen width={430} />, caption = "Signing in opens your workspace. Your key opens the reports." }: AuthFrameProps) {
+export function AuthFrame({ title, subtitle, children, footer, wide, art = <Figure name="unseal" width={400} />, caption = "Signing in opens your workspace. Your key opens the reports." }: AuthFrameProps) {
   return (
     <div className={styles.page}>
       <div className={styles.formSide}>
@@ -32,7 +32,7 @@ export function AuthFrame({ title, subtitle, children, footer, wide, art = <Seal
             {footer && <div className={styles.footer}>{footer}</div>}
           </section>
         </main>
-        <p className={styles.promise}>Private by design. We cannot read reports.</p>
+        <footer className={styles.promise}>Private by design. We cannot read reports.</footer>
       </div>
       <aside className={styles.picture}>{art}<p>{caption}</p></aside>
     </div>

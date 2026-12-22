@@ -8,13 +8,13 @@ export function SitePage({ children, footer = true }: { children: ReactNode; foo
   return (
     <div className={styles.page} id="top">
       <Navbar />
-      <main className={`u-wrap ${styles.content}`}>{children}</main>
+      <main id="content" className={`u-wrap ${styles.content}`}>{children}</main>
       {footer && <Footer />}
     </div>
   );
 }
 
-/** Full-page message: big words on the left, the scene on the right. */
+/** Full-page message: the words on the left, a diagram on the right. */
 export function PlainPage({ title, children, actions, art }: { title: string; children: ReactNode; actions: ReactNode; art: ReactNode }) {
   return (
     <SitePage>

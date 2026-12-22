@@ -53,7 +53,7 @@ export function DeviceSettings() {
           {devices.map((d) => (
             <li key={d.id}>
               <span><strong>{deviceName(d.userAgent)}</strong><small>Signed in {shortTime(d.createdAt)}{d.ipAddress ? ` from ${d.ipAddress}` : ""}. Lasts until {shortDate(d.expiresAt)}.</small></span>
-              {d.current ? <span className="u-chip">This device</span> : <span />}
+              {d.current ? <span className="u-status">This device</span> : <span />}
               {d.current ? <span /> : <Button kind="plain" disabled={busy} onClick={() => void run(async () => { await endDevice(d.id); return `${deviceName(d.userAgent)} was signed out.`; })}>Sign out</Button>}
             </li>
           ))}

@@ -1,5 +1,3 @@
-import { Icon } from "./Icon";
-
 export type TrackEnd = "verified" | "timeout" | "stopped" | null;
 
 export interface TrackState {
@@ -39,7 +37,7 @@ export function Track({ notes, ...state }: TrackState & { notes?: Array<string |
         const s = stationState(i, state);
         return (
           <li key={name} data-state={s} data-past={i < last ? "" : undefined} aria-current={s === "now" ? "step" : undefined}>
-            <span className="u-station">{s === "done" && <Icon name="check" size={16} weight={2.4} />}</span>
+            <span className="u-station" />
             <span className="u-track-name">{i === 4 ? endName(state.end) : name}</span>
             {notes?.[i] && <span className="u-track-note">{notes[i]}</span>}
           </li>
@@ -56,26 +54,20 @@ export function Track({ notes, ...state }: TrackState & { notes?: Array<string |
   );
 }
 
-/** Table-row version of the same path. */
+/** Table-row version of the same path: five nodes, small enough to sit beside the words. */
 export function MiniTrack(state: TrackState) {
   const { at, loops = 0, end } = state;
   const last = end === "verified" || end === "timeout" ? 4 : at;
-  const x = (i: number) => 6 + i * 26.5;
-  const y = loops ? 9 : 13;
+  const x = (i: number) => 5 + i * 13;
   return (
-    <svg className="u-mini" viewBox="0 0 118 26" role="img" aria-label={describe(state)}>
-      <path d={`M${x(0)} ${y}H${x(last)}`} stroke="var(--c-action)" strokeWidth="2" />
-      {last < 4 && end !== "stopped" && <path d={`M${x(last)} ${y}H${x(4)}`} stroke="var(--c-lineStrong)" strokeWidth="1.5" strokeDasharray="2 4" />}
-      {loops > 0 && <path d={`M${x(3)} ${y + 7}V20Q${x(3)} 23 ${x(3) - 3} 23H${x(2) + 3}Q${x(2)} 23 ${x(2)} 20V${y + 8}`} fill="none" stroke="var(--c-emberFill)" strokeWidth="1.75" />}
+    <svg className="u-mini" viewBox="0 0 62 14" role="img" aria-label={describe(state)}>
+      <path d={`M${x(0)} 7H${x(last)}`} stroke="var(--c-brand)" strokeWidth="1.5" />
+      {last < 4 && end !== "stopped" && <path d={`M${x(last)} 7H${x(4)}`} stroke="var(--c-faint)" strokeWidth="1.5" strokeDasharray="1.5 2.5" />}
+      {loops > 0 && <path d={`M${x(3)} 11v1.5H${x(2)}V11`} fill="none" stroke="var(--c-badFill)" strokeWidth="1.5" />}
       {NAMES.map((n, i) => {
         const s = stationState(i, state);
-        const size = s === "ahead" ? 9 : 11;
-        return (
-          <g key={n}>
-            <rect x={x(i) - size / 2} y={y - size / 2} width={size} height={size} rx="3" fill={s === "done" ? "var(--c-action)" : "var(--c-white)"} stroke={s === "ahead" ? "var(--c-lineStrong)" : "var(--c-action)"} strokeWidth={s === "ahead" ? 1.4 : 2} />
-            {s === "now" && <rect x={x(i) - 2} y={y - 2} width="4" height="4" rx="1" fill="var(--c-accent)" />}
-          </g>
-        );
+        if (s === "done") return <circle key={n} cx={x(i)} cy="7" r="3" fill="var(--c-brand)" />;
+        return <circle key={n} cx={x(i)} cy="7" r={s === "ahead" ? 2.25 : 4} fill="var(--c-white)" stroke={s === "ahead" ? "var(--c-faint)" : "var(--c-brand)"} strokeWidth={s === "ahead" ? 1.25 : 2} />;
       })}
     </svg>
   );

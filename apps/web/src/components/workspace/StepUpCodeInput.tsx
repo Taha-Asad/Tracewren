@@ -25,7 +25,7 @@ export function StepUpCodeInput({ value, onChange, description, disabled }: Step
       maxLength={6}
       value={value}
       onChange={(e) => onChange(e.currentTarget.value.replace(/\D/g, "").slice(0, 6))}
-      styles={{ input: { minHeight: "var(--target-min-height)", letterSpacing: "var(--tracking-code)", fontVariantNumeric: "tabular-nums" } }}
+      styles={{ input: { letterSpacing: "0.2em", fontVariantNumeric: "tabular-nums" } }}
     />
   );
 }

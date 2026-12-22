@@ -17,7 +17,7 @@ const NAV_LINKS = [
   { label: "Learn", href: "/learn" },
   { label: "Programs", href: "/programs" },
   { label: "Security", href: "/#security" },
-  { label: "Severity calculator", href: "/cvss" },
+  { label: "CVSS calculator", href: "/cvss" },
 ];
 
 interface NavbarUser {
@@ -26,26 +26,17 @@ interface NavbarUser {
   fullName: string | null;
 }
 
-/** On the landing page the header starts open and folds into the capsule once the page moves; elsewhere it is always the capsule. */
-export function Navbar({ open = false }: { open?: boolean }) {
+/** The header of every public page. */
+export function Navbar() {
   const [menuOpened, { toggle, close }] = useDisclosure(false);
   const [authUser, setAuthUser] = useState<NavbarUser | null>(null);
   const [inTeam, setInTeam] = useState(true);
-  const [moved, setMoved] = useState(false);
   const pathname = usePathname();
 
   useIsomorphicLayoutEffect(() => {
     const cached = getCachedAuthUser();
     if (cached) setAuthUser(cached);
   }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    const onScroll = () => setMoved(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [open]);
 
   useEffect(() => {
     let active = true;
@@ -90,8 +81,9 @@ export function Navbar({ open = false }: { open?: boolean }) {
 
   return (
     <header className={styles.header}>
+      <a href="#content" className="u-skip">Skip to content</a>
       <div className="u-wrap">
-        <div className={styles.bar} data-solid={!open || moved ? "" : undefined}>
+        <div className={styles.bar}>
           <Link href="/" className={styles.brand}>
             <Mark />
             {BRAND}

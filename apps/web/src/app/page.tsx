@@ -1,29 +1,24 @@
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import { Hero } from "@/components/landing/Hero";
-import { LearnStairs } from "@/components/landing/LearnStairs";
 import { OpenPrograms } from "@/components/landing/OpenPrograms";
-import { CheckIt, Invite, Questions, Quote, ShippedProven } from "@/components/landing/Proof";
-import { ResponseClock } from "@/components/landing/ResponseClock";
-import { BothChairs, LoopBand, WhatWeHold, WhoseMove } from "@/components/landing/Story";
+import { CheckIt, Invite, Questions } from "@/components/landing/Proof";
+import { ResponseTargets } from "@/components/landing/ResponseTargets";
+import { Handovers, LoopBand, WhatWeHold } from "@/components/landing/Story";
 
 export default function HomePage() {
   return (
     <div id="top">
-      <Navbar open />
-      <main>
+      <Navbar />
+      <main id="content">
         <Hero />
         <LoopBand />
-        <BothChairs />
-        <WhoseMove />
+        <Handovers />
         <WhatWeHold />
-        <LearnStairs />
-        <OpenPrograms />
-        <ResponseClock />
+        <ResponseTargets />
         <CheckIt />
+        <OpenPrograms />
         <Questions />
-        <Quote />
-        <ShippedProven />
         <Invite />
       </main>
       <Footer />

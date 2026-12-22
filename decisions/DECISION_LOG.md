@@ -152,6 +152,10 @@
   - Confirmed by Taha. Pointer, keyboard, wheel and touch count as use; background refreshes do not. The time is compared with the clock, so waking a laptop after 15 minutes locks at once. Opened text is dropped. A message that is still being written stays.
 - **DEC-042 [CONFIRMED-PENDING-AUDIT] Researchers without a name are shown as "Researcher" (2026-12-22)**
   - Confirmed by Taha. The team no longer sees their email address, or the part before the @, in the queue, the report or the conversation. The address is no longer loaded for the report list.
+- **DEC-043 [CONFIRMED-PENDING-AUDIT] The web app is named Tracewren and uses the navy design in `apps/web/DESIGN.md` (2026-12-22)**
+  - From Taha's design brief. It replaces the visible name BugBountyTracker (2026-12-20) and the frost teal palette. The amber proposal of 2026-12-22 is dropped.
+  - Light is the default theme. Colours exist only as tokens. Conversation with the researcher and team notes never share a view.
+  - Unchanged: API, database, sign-in and encryption, plus technical names that contain the old name (cookies, storage keys, key-file names, OpenPGP user IDs, GitHub User-Agent). Emails sent by the API still carry the old name.
 
 ---
 

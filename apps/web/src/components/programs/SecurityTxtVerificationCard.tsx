@@ -20,12 +20,12 @@ interface PublicSecurityTxtRecord {
   crossCheckUrl: string | null;
 }
 
-const SERVER_STATUS: Record<PublicSecurityTxtRecord["status"], { kind?: "ember" | "honey"; label: string }> = {
+const SERVER_STATUS: Record<PublicSecurityTxtRecord["status"], { kind?: "bad" | "wait"; label: string }> = {
   VALID: { label: "Signature valid" },
-  EXPIRING_SOON: { kind: "honey", label: "Valid, expiring soon" },
-  EXPIRED: { kind: "ember", label: "Expired" },
-  KEY_REVOKED: { kind: "ember", label: "Signing key revoked" },
-  SIGNATURE_INVALID: { kind: "ember", label: "Signature invalid" },
+  EXPIRING_SOON: { kind: "wait", label: "Valid, expiring soon" },
+  EXPIRED: { kind: "bad", label: "Expired" },
+  KEY_REVOKED: { kind: "bad", label: "Signing key revoked" },
+  SIGNATURE_INVALID: { kind: "bad", label: "Signature invalid" },
 };
 
 function CheckRow({ ok, label }: { ok: boolean; label: string }) {
@@ -91,7 +91,7 @@ export function SecurityTxtVerificationCard({ slug }: { slug: string }) {
     <section className="u-panel u-stack" data-testid="security-txt-verification">
       <div className="u-row" style={{ justifyContent: "space-between" }}>
         <h2 style={{ fontSize: "var(--type-h3)" }}>Check their key</h2>
-        {record && <span className="u-chip" data-kind={SERVER_STATUS[record.status].kind}>{SERVER_STATUS[record.status].label}</span>}
+        {record && <span className="u-status" data-kind={SERVER_STATUS[record.status].kind}>{SERVER_STATUS[record.status].label}</span>}
       </div>
       {state === "loading" && <p className="u-soft">Loading signature details.</p>}
       {state === "missing" && <p className="u-soft">This program has not published a signed security.txt yet, so its contact details cannot be verified by signature.</p>}

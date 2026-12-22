@@ -1,0 +1,6 @@
+.glyph { flex: none; color: var(--c-slate); }
+.rows { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--c-lineStrong); }
+.rows a { display: grid; grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1.2fr) 190px 20px; align-items: center; gap: 24px; min-height: 76px; padding: 12px 8px; border-bottom: 1px solid var(--c-line); text-decoration: none; transition: background-color var(--t-state); }
+.rows a:hover { background: var(--c-tint2); } .rows a:hover h3 { text-decoration: underline; text-underline-offset: 4px; }
+.rows h3 { font-size: var(--type-ui-lg); overflow-wrap: anywhere; } .rows small { font-size: var(--type-small); color: var(--c-inkSoft); } .rows a > span { font-size: var(--type-small); }
+@media (max-width: 860px) { .rows a { grid-template-columns: 32px minmax(0, 1fr) 20px; gap: 4px 16px; padding-block: 16px; } .rows a > span { grid-column: 2; } .rows a > svg:last-child { grid-column: 3; grid-row: 1; } }

@@ -2,9 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Barrier } from "@/components/art/Barrier";
-import { EmptyDrawer } from "@/components/art/EmptyDrawer";
-import { Unplugged } from "@/components/art/Unplugged";
+import { Figure } from "@/components/figures/Figure";
 import { StatePanel } from "@/components/ui/Bits";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { KeySessionProvider } from "@/components/workspace/key-session";
@@ -34,9 +32,9 @@ function Hunter({ id }: { id: string }) {
     );
   }
   if (!h.failure) return <p role="status" className="u-panel">Opening your report</p>;
-  if (h.failure.status === 401) return <StatePanel as="h1" art={<Barrier width={360} />} title="Sign in to open this report." actions={<ButtonLink href={`/auth/login?next=${encodeURIComponent(`/hunter/reports/${id}`)}`}>Sign in</ButtonLink>} />;
-  if (h.failure.status === 404 || h.failure.status === 400) return <StatePanel as="h1" art={<EmptyDrawer width={340} />} title="This report is not in your account." actions={<><ButtonLink href="/hunter/reports">Your reports</ButtonLink><ButtonLink kind="quiet" href="/report/restore">I reported without an account</ButtonLink></>}>You may have sent it from another account, or without one.</StatePanel>;
-  return <StatePanel as="h1" art={<Unplugged width={360} />} title="Your report could not be opened." actions={<Button onClick={() => void h.refresh()}>Try again</Button>}>{h.failure.message}</StatePanel>;
+  if (h.failure.status === 401) return <StatePanel as="h1" art={<Figure name="access" width={260} />} title="Sign in to open this report." actions={<ButtonLink href={`/auth/login?next=${encodeURIComponent(`/hunter/reports/${id}`)}`}>Sign in</ButtonLink>} />;
+  if (h.failure.status === 404 || h.failure.status === 400) return <StatePanel as="h1" art={<Figure name="empty" width={260} />} title="This report is not in your account." actions={<><ButtonLink href="/hunter/reports">Your reports</ButtonLink><ButtonLink kind="quiet" href="/report/restore">I reported without an account</ButtonLink></>}>You may have sent it from another account, or without one.</StatePanel>;
+  return <StatePanel as="h1" art={<Figure name="offline" width={260} />} title="Your report could not be opened." actions={<Button onClick={() => void h.refresh()}>Try again</Button>}>{h.failure.message}</StatePanel>;
 }
 
 export function HunterReport() {

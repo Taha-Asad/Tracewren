@@ -78,7 +78,7 @@ export function ReportCvssRescore({ report, organizationId, onRescored }: Report
         <Textarea label="Explanation for the researcher" description="Required. Sealed for the researcher and your team." autosize minRows={3} maxLength={8000} value={explanation} onChange={(e) => setExplanation(e.currentTarget.value)} required />
         {error && <Note kind="bad" title="The score was not saved">{error}</Note>}
         {saved && <Note kind="ok" title={saved} />}
-        <div><Button type="submit" size="lg" disabled={busy}>{busy ? "Saving" : "Save score"}</Button></div>
+        <div><Button type="submit" size="lg" busy={busy} disabled={busy}>{busy ? "Saving" : "Save score"}</Button></div>
       </Stack>
     </form>
   );

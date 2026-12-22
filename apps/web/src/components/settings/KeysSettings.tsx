@@ -109,7 +109,7 @@ export function KeysSettings({ userName, userEmail, mfaEnabled, onRewrapNeeded }
           {keys.map((k) => (
             <li key={k.id}>
               <span><span className="u-mono u-break">{formatFingerprint(k.fingerprint)}</span><small>Added {shortDate(k.createdAt)}</small></span>
-              <span className="u-chip" data-kind={k.isActive ? undefined : "ember"}>{k.isActive ? "Active" : "Revoked"}</span>
+              <span className="u-status" data-kind={k.isActive ? undefined : "bad"}>{k.isActive ? "Active" : "Revoked"}</span>
               {k.isActive ? <Button kind="plain" onClick={() => { setRevoking(k); setTotp(""); }}>Revoke</Button> : <span />}
             </li>
           ))}

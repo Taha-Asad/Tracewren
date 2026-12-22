@@ -16,7 +16,7 @@ export function Severity({ level, score, suggested }: { level: SeverityName; sco
       <span className="u-sev-bars" aria-hidden="true">
         {[0, 1, 2, 3].map((i) => <i key={i} data-on={i < LEVEL[level] ? "" : undefined} />)}
       </span>
-      <span>{level !== "Unscored" && score ? `${score.toFixed(1)}  ` : ""}{level}{suggested && <small>Suggested</small>}</span>
+      <span>{level !== "Unscored" && score ? <><b>{score.toFixed(1)}</b> </> : null}{level}{suggested && <small>Suggested</small>}</span>
     </span>
   );
 }
@@ -42,7 +42,19 @@ export function Pairs({ rows }: { rows: Array<[ReactNode, ReactNode]> }) {
   );
 }
 
-/** Empty, error and end states: a picture, the plain facts, and always a way forward. */
+export type StatusKind = "good" | "wait" | "bad";
+
+/** A state in words, with a small mark in front of it. */
+export function Status({ kind, children }: { kind?: StatusKind; children: ReactNode }) {
+  return <span className="u-status" data-kind={kind}>{children}</span>;
+}
+
+/** Quiet bars while something loads, with the reason for a screen reader. */
+export function Loading({ children }: { children: ReactNode }) {
+  return <div className="u-panel" role="status"><span className="u-sr">{children}</span><div className="u-skeleton" aria-hidden="true"><i /><i /><i /><i /></div></div>;
+}
+
+/** Empty, error and end states: a small diagram, the plain facts, and always a way forward. */
 export function StatePanel({ art, title, children, more, actions, as: Heading = "h2" }: { art: ReactNode; title: ReactNode; children?: ReactNode; /** Anything longer than a sentence, below it. */ more?: ReactNode; actions?: ReactNode; as?: "h1" | "h2" }) {
   return (
     <section className="u-state u-enter">

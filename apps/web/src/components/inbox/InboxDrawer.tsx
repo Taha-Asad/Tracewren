@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Drawer } from "@mantine/core";
-import { TrayEmpty } from "@/components/art/TrayEmpty";
+import { Figure } from "@/components/figures/Figure";
 import { Note, StatePanel } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -78,7 +78,7 @@ export function InboxDrawer({ opened, onClose, inbox, deadlines = [], onOpenRepo
       </div>
       {inbox.error && <div className={styles.problem}><Note kind="bad" title={inbox.error} action={<Button kind="quiet" onClick={() => void inbox.retry()}>Reload</Button>} /></div>}
       {!inbox.loaded && !inbox.error && <p role="status" className={styles.problem}>Opening your notifications</p>}
-      {inbox.loaded && items.length === 0 && <div className={styles.problem}><StatePanel art={<TrayEmpty width={220} />} title={box === "archive" ? "Nothing archived." : "You are up to date."} /></div>}
+      {inbox.loaded && items.length === 0 && <div className={styles.problem}><StatePanel art={<Figure name="queue" width={220} />} title={box === "archive" ? "Nothing archived." : "You are up to date."} /></div>}
       {items.length > 0 && (
         <ul className={styles.notices}>
           {items.map((n) => <InboxRow key={n.id} item={n} onAct={(a) => void inbox.act(n.id, a)} onOpen={() => { if (!n.readAt) void inbox.act(n.id, "read"); if (n.reportId) go(n.reportId); }} />)}

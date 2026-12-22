@@ -1,0 +1,63 @@
+# Tracewren interface design
+
+Source of truth for how the web app looks and behaves. Colours, type, spacing and radii live in
+`src/styles/tokens.css`; shared pieces in `src/styles/ui.css` and `src/components/ui`. Components never
+hold a colour of their own.
+
+## Direction
+
+A case file, not a dashboard. Tracewren handles evidence, so the interface reads like a well-kept record:
+navy structure, white working surfaces, thin rules instead of floating cards, and one recurring device, the
+**trace**: a line that ends in an open ring, taken from the wing of the wren in the logo. It marks how far a
+report has come, links audit entries, and joins the parts of every diagram. A filled node has happened, a ring
+is where things are now, a hollow node has not happened.
+
+## Colour
+
+| Role | Light | Used for |
+|---|---|---|
+| `--c-action`, `--c-deep` | `#17263D` | Navigation, main actions, selected states |
+| `--c-actionHover` | `#101D30` | Hover on the above |
+| `--c-inkSoft` | `#596779` | Secondary text |
+| `--c-slate` | `#53657B` | Icons, diagram strokes |
+| `--c-lineStrong` | `#78869A` | Edges of inputs and controls (3.7:1 on white) |
+| `--c-faint` | `#8490A0` | Decoration only. 3.2:1 on white, so never for text that must be read |
+| `--c-canvas` / `--c-white` / `--c-tint2` | `#F5F7FA` / `#FFFFFF` / `#EDF1F5` | Page, surface, secondary surface |
+| `--c-line` | `#DFE5EC` | Rules |
+| `--c-ink` | `#172333` | Text |
+| `--c-good`, `--c-waitFill`, `--c-bad`, `--c-info` | `#237A57`, `#A96B18`, `#B33A3A`, `#315F8C` | Meaning only, always next to words |
+
+`--c-wait` (`#8A5611`) is the warning colour for small text: `#A96B18` reaches only 4.4:1 on white.
+Light is the default. The dark theme uses the same roles and stays behind the theme switch.
+
+## Type
+
+Geist, already self-hosted. Weights 400, 500, 600. Display 32 to 40, page heading 26 to 32, section 20 to 24,
+component 16 to 18, body 15, supporting 14, labels 13. Geist Mono only for things a person compares or copies:
+report numbers, commits, fingerprints, vectors.
+
+## Space, shape and depth
+
+4 px steps: 4, 8, 12, 16, 24, 32, 48, 64. Controls 8 px radius, surfaces 12 px. Surfaces have a 1 px rule and no
+shadow; only things that float (menus, dialogs, drawers) cast one.
+
+## Layout
+
+- **Workspace**: 248 px navy sidebar (workspace, sections, person) and a sticky bar that says where you are, with
+  search, key state and notifications. Below 1024 px the sidebar becomes a drawer.
+- **Reports queue**: one table, grouped by who has to act. Below 1240 px each row becomes a stacked entry.
+- **Report**: header band with identity and lifecycle, tabs, then a wide reading column and a 340 px rail with the
+  next step and the facts. In one column the next step comes first, then the report, then the facts.
+- **CVSS**: two groups of metrics on the left, a result panel with the calculation on the right.
+- **Public pages**: about 60% words, 40% diagrams that explain a process.
+
+## Rules that do not bend
+
+1. What the researcher can read and what only the team can read never share a surface. Internal notes have their own
+   ground colour, their own label and their own composer.
+2. Status is words with a small mark, never a coloured pill. Severity is words with four bars.
+3. No navigation entry for something that does not exist, and no number that did not come from the server.
+4. A consequence is stated before a security-critical action, not after it.
+5. Touch targets are 44 by 44 px. Focus is always visible. Motion is 120 to 240 ms and stops with
+   `prefers-reduced-motion`.
+6. Diagrams use a 1.5 px stroke, the navy and slate roles, and flat shapes. No picture without a job.

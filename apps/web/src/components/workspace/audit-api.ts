@@ -1,4 +1,5 @@
 import { orgRequest } from "@/lib/api-client";
+import { BRAND } from "@/lib/brand";
 
 /** One row of the tenant audit ledger, as GET /api/v1/audit/events returns it (no salts, no content). */
 export interface AuditEvent {
@@ -12,6 +13,9 @@ export interface AuditEvent {
   eventDigest: string;
   timestamp: string;
 }
+const WHO: Record<string, string> = { USER: "A team member", DEFENDER: "A defender", GUEST: "The researcher", HUNTER: "The researcher", SYSTEM: BRAND, TIMEOUT: "A deadline" };
+export const actorWords = (e: AuditEvent) => e.actorName || WHO[e.actorType] || "Someone";
+
 export interface ChainCheck { valid: boolean; eventsChecked: number; errors: string[] }
 
 const ACTIONS: Record<string, string> = {

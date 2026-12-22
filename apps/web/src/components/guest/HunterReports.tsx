@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Barrier } from "@/components/art/Barrier";
-import { EmptyDrawer } from "@/components/art/EmptyDrawer";
+import { Figure } from "@/components/figures/Figure";
 import { InboxDrawer } from "@/components/inbox/InboxDrawer";
 import { SitePage } from "@/components/site/SitePage";
 import { Note, Severity, severityOf, StatePanel } from "@/components/ui/Bits";
@@ -89,13 +88,13 @@ function List() {
 
       {state.status === "loading" && <p role="status" className="u-panel">Opening your reports</p>}
       {state.status === "signed-out" && (
-        <StatePanel art={<Barrier width={360} />} title="Sign in with your researcher account." actions={<><ButtonLink href="/auth/login?next=/hunter/reports">Sign in</ButtonLink><ButtonLink kind="quiet" href="/report/restore">I reported without an account</ButtonLink></>}>
+        <StatePanel art={<Figure name="access" width={260} />} title="Sign in with your researcher account." actions={<><ButtonLink href="/auth/login?next=/hunter/reports">Sign in</ButtonLink><ButtonLink kind="quiet" href="/report/restore">I reported without an account</ButtonLink></>}>
           Your reports are listed here once you are signed in.
         </StatePanel>
       )}
       {state.status === "error" && <Note kind="bad" title="Your reports could not be loaded" action={<Button kind="quiet" onClick={() => void refresh()}>Try again</Button>}>{state.message}</Note>}
       {ready && reports.length === 0 && (
-        <StatePanel art={<EmptyDrawer width={360} />} title="Nothing sent yet." actions={<><ButtonLink href="/programs">Find a program</ButtonLink><ButtonLink kind="quiet" href="/learn/write-a-report">How to write a good report</ButtonLink></>}>
+        <StatePanel art={<Figure name="empty" width={260} />} title="Nothing sent yet." actions={<><ButtonLink href="/programs">Find a program</ButtonLink><ButtonLink kind="quiet" href="/learn/write-a-report">How to write a good report</ButtonLink></>}>
           Reports you send while signed in appear here, with whose move it is.
         </StatePanel>
       )}

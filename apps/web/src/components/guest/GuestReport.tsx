@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { PasswordInput, Textarea, TextInput } from "@mantine/core";
-import { Barrier } from "@/components/art/Barrier";
+import { Figure } from "@/components/figures/Figure";
 import { Note, StatePanel } from "@/components/ui/Bits";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { KeySessionProvider, useKeySession } from "@/components/workspace/key-session";
@@ -94,7 +94,7 @@ function Guest() {
   if (!report) {
     return (
       <>
-        <StatePanel as="h1" art={<Barrier width={400} />} title={g.error ? "This private link does not open anything." : "This page needs your private link."} actions={<ButtonLink href="/report/restore">Use recovery file</ButtonLink>}>
+        <StatePanel as="h1" art={<Figure name="access" width={400} />} title={g.error ? "This private link does not open anything." : "This page needs your private link."} actions={<ButtonLink href="/report/restore">Use recovery file</ButtonLink>}>
           {g.error ? "It may have been replaced when you restored access, or part of it was cut off. Your recovery file still works." : "Open your recovery file and we bring you straight back here."}
         </StatePanel>
         <div style={{ marginTop: 20, maxWidth: 640 }}>

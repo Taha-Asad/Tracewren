@@ -81,9 +81,9 @@ export function GithubSettings({ organizationId, isOwner }: { organizationId: st
         {stored === undefined ? (
           <p className="u-soft">Loading.</p>
         ) : stored?.hasToken ? (
-          <span className="u-chip">Connected to {stored.selectedRepo || "a repository"}</span>
+          <span className="u-status">Connected to {stored.selectedRepo || "a repository"}</span>
         ) : (
-          <span className="u-chip">Not connected</span>
+          <span className="u-status">Not connected</span>
         )}
       </div>
       {error && <Note kind="bad" title="Nothing was changed">{error}</Note>}

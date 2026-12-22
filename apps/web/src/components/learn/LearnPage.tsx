@@ -27,7 +27,7 @@ export function LearnPage({ side, title, steps, ready }: { side: "researcher" | 
               <p className="u-lead u-soft">{step.text}</p>
               {step.link && <ButtonLink href={step.link.href} kind="plain" trail="arrow">{step.link.label}</ButtonLink>}
             </div>
-            <div className={styles.picture}>{step.art(centre ? 460 : 390)}</div>
+            <div className={styles.picture}>{step.art(300)}</div>
           </li>
         ))}
       </ol>
