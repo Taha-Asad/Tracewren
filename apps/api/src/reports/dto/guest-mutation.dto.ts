@@ -5,13 +5,14 @@ export const GUEST_MUTATION_ACTIONS = [
   'WITHDRAW_REPORT',
   'VERIFIED_RESEARCHER',
   'RETEST_FAILED',
+  'REQUEST_CREDIT',
 ] as const;
 
 export type GuestBodyAction = (typeof GUEST_MUTATION_ACTIONS)[number];
 
 export class GuestMutateReportDto {
   @IsIn(GUEST_MUTATION_ACTIONS, {
-    message: 'action must be one of POST_COMMENT, WITHDRAW_REPORT, VERIFIED_RESEARCHER, RETEST_FAILED',
+    message: 'action must be one of POST_COMMENT, WITHDRAW_REPORT, VERIFIED_RESEARCHER, RETEST_FAILED, REQUEST_CREDIT',
   })
   action!: GuestBodyAction;
 
@@ -27,6 +28,12 @@ export class GuestMutateReportDto {
   @IsString()
   @MaxLength(200000)
   encryptedBody?: string;
+
+  /** REQUEST_CREDIT only: the public name to thank. payloadSha256 is the SHA-256 of this text. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  creditName?: string;
 
   @IsString()
   @IsNotEmpty()
@@ -65,4 +72,28 @@ export class GuestRotateTokenDto {
 
   @IsISO8601()
   expiresAt!: string;
+}
+
+/** The same actions for a signed-in researcher: the session proves who they are, so there is no signature or nonce. */
+export class HunterReportActionDto {
+  @IsIn(GUEST_MUTATION_ACTIONS)
+  action!: GuestBodyAction;
+
+  @IsInt()
+  @Min(1)
+  stateVersion!: number;
+
+  @IsOptional()
+  @IsUUID('4')
+  remediationRecordId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200000)
+  encryptedBody?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  creditName?: string;
 }

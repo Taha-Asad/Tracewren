@@ -184,6 +184,9 @@ describe('TenantScopeGuard (full branch & P0 security coverage)', () => {
         findUnique: vi
           .fn()
           .mockResolvedValueOnce({ id: orgAUuid, slug: 'acme' }) // req.organization
+          .mockResolvedValueOnce({ id: orgAUuid }) // defender reads the connection
+          .mockResolvedValueOnce({ id: orgAUuid }) // defender lists commits
+          .mockResolvedValueOnce({ id: orgAUuid }) // defender checks a commit
           .mockResolvedValueOnce({ id: orgAUuid }) // github POST allowed
           .mockResolvedValueOnce(null), // missing org record check
       },
@@ -215,18 +218,26 @@ describe('TenantScopeGuard (full branch & P0 security coverage)', () => {
       ),
     ).rejects.toThrow('Read-only organization members cannot perform write operations.');
 
-    // ORG_READONLY & ORG_DEFENDER blocked on GET github config
-    await expect(
+    // G-08: defenders read the connection, list commits and check one; read-only members see none of it,
+    // and only owners and admins change it (FR-6.4).
+    const github = (role: string, method: string, path = '/v1/organizations/:id/github') =>
       guard.canActivate(
         makeContext({
-          user: { id: 'u-1', memberships: [{ organizationId: orgAUuid, status: 'ACTIVE', role: 'ORG_DEFENDER' }] },
-          route: { path: '/v1/organizations/:id/github' },
-          method: 'GET',
+          user: { id: 'u-1', memberships: [{ organizationId: orgAUuid, status: 'ACTIVE', role, organization: { slug: 'acme' } }] },
+          route: { path },
+          method,
           params: { id: orgAUuid },
           headers: {},
         }),
-      ),
-    ).rejects.toThrow('Organization owner or administrator role is required.');
+      );
+    const denied = 'Organization owner or administrator role is required.';
+    expect(await github('ORG_DEFENDER', 'GET')).toBe(true);
+    expect(await github('ORG_DEFENDER', 'GET', '/v1/organizations/:id/github/commits')).toBe(true);
+    expect(await github('ORG_DEFENDER', 'POST', '/v1/organizations/:id/github/verify-commit')).toBe(true);
+    await expect(github('ORG_DEFENDER', 'POST')).rejects.toThrow(denied);
+    await expect(github('ORG_DEFENDER', 'DELETE')).rejects.toThrow(denied);
+    await expect(github('ORG_READONLY', 'GET')).rejects.toThrow(denied);
+    await expect(github('ORG_READONLY', 'GET', '/v1/organizations/:id/github/commits')).rejects.toThrow(denied);
 
     // Unknown orgSlug rejected
     await expect(

@@ -16,13 +16,7 @@ import {
   VerifyOrgGithubCommitDto,
 } from './app-mutations.dto.js';
 
-const SAFE_EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
-
-function sanitizeSecurityContact(contact?: string): string {
-  const trimmed = typeof contact === 'string' ? contact.trim() : '';
-  return SAFE_EMAIL_REGEX.test(trimmed) ? trimmed : 'security@caulvyn.com';
-}
-
+import { buildServiceSecurityTxt } from './security-txt/service-security-txt.js';
 
 @Controller()
 @UseGuards(SessionAuthGuard, TenantScopeGuard)
@@ -71,8 +65,8 @@ export class AppController {
   }
 
   @Get('v1/reports')
-  async getReports(@CurrentOrganization('id') orgId: string) {
-    return this.appService.getReports(orgId);
+  async getReports(@CurrentOrganization('id') orgId: string, @Query('limit') limit?: string, @Query('cursor') cursor?: string, @Query('q') q?: string) {
+    return this.appService.getReports(orgId, { limit: Number.parseInt(limit ?? '', 10) || undefined, cursor, q: q?.slice(0, 200) });
   }
 
   @Post('v1/reports')
@@ -81,8 +75,13 @@ export class AppController {
   }
 
   @Patch('v1/reports/:id/assign')
-  async assignDefender(@Param('id') id: string, @CurrentOrganization('id') orgId: string, @Body() body: AssignDefenderDto) {
-    return this.appService.assignDefender(id, body, orgId);
+  async assignDefender(
+    @Param('id') id: string,
+    @CurrentOrganization('id') orgId: string,
+    @Body() body: AssignDefenderDto,
+    @CurrentUser('id') userId?: string,
+  ) {
+    return this.appService.assignDefender(id, body, orgId, userId ?? null);
   }
 
   @Get('v1/reports/:id/discussions')
@@ -136,21 +135,11 @@ export class AppController {
     return this.appService.verifyOrgGithubCommit(orgId, userId, body);
   }
 
+  /** RFC 9116 file of the service itself, built from its own settings (G-17). 404 until a contact is configured. */
   @Get('.well-known/security.txt')
   @Public()
   @Header('Content-Type', 'text/plain; charset=utf-8')
-  getWellKnownSecurityTxt(@Query('contact') contact?: string): string {
-    const contactEmail = sanitizeSecurityContact(contact);
-    return `# RFC 9116 Security Policy for BugBountyTrack
-Contact: mailto:${contactEmail}
-Contact: https://caulvyn.com/workspace
-Expires: 2027-12-31T23:59:59.000Z
-Encryption: https://caulvyn.com/pgp-key.asc
-Acknowledgments: https://caulvyn.com/hall-of-fame
-Policy: https://caulvyn.com/disclosure-policy
-Preferred-Languages: en
-Canonical: https://caulvyn.com/.well-known/security.txt
-Hiring: https://caulvyn.com/careers
-`;
+  getWellKnownSecurityTxt(): string {
+    return buildServiceSecurityTxt();
   }
 }

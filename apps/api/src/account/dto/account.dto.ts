@@ -38,4 +38,15 @@ export class RegisterResearcherDto {
 
   @Matches(/^[0-9a-fA-F]{64}$/, { message: 'fingerprint must be the 64-character v6 key fingerprint.' })
   fingerprint!: string;
+
+  /** Versions the person ticked. Required only once the matching document is published. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  acceptedTermsVersion?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  acceptedPrivacyVersion?: string;
 }

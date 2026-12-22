@@ -5,6 +5,7 @@ import { PrismaService } from '../database/prisma.service.js';
 import { EmailService } from '../email/email.service.js';
 import { computeOpenPgpV6FingerprintFromArmor } from '../keys/keys.service.js';
 import type { ConfirmPasswordResetDto, RegisterResearcherDto } from './dto/account.dto.js';
+import { recordConsent, requireConsent } from './legal.js';
 import { consumeAuthBucket } from './rate-buckets.js';
 
 const RESET_TTL_MS = 30 * 60 * 1000;
@@ -94,6 +95,7 @@ export class AccountService {
     }
     if (computed !== fingerprint) throw new BadRequestException('The fingerprint does not match the public key.');
 
+    const consents = requireConsent(dto);
     const passwordHash = await argon2.hash(dto.password, ARGON2_OPTIONS);
     const rawToken = randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
@@ -108,6 +110,7 @@ export class AccountService {
         data: { email, passwordHash, fullName: dto.fullName?.trim() || null },
         select: { id: true, email: true, fullName: true, mfaEnabled: true, avatarUrl: true, createdAt: true },
       });
+      await recordConsent(tx, created.id, consents);
       await tx.userKey.create({ data: { userId: created.id, publicKeyArmor: dto.publicKeyArmor.trim(), fingerprint, isActive: true } });
       await tx.session.create({
         data: { userId: created.id, tokenHash: sha256(rawToken), expiresAt, userAgent: userAgent || null, ipAddress: ipAddress || null },

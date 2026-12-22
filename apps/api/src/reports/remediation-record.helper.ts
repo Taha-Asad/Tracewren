@@ -3,6 +3,7 @@ import { ActorType, Prisma, RemediationStatus, ReportState } from '@prisma/clien
 import { createHash } from 'node:crypto';
 import type { AuditService } from '../audit/audit.service.js';
 import { validateRemediationEvidence } from '../remediation.helper.js';
+import { remediationEvidence } from './researcher-actions.js';
 
 /** FR-6.1b deployment environments. */
 export const DEPLOYMENT_ENVIRONMENTS = ['Staging', 'Pre-Production', 'Production'] as const;
@@ -152,6 +153,7 @@ export async function saveRemediationRecord(
       remediationAttemptNo: record.attemptNo,
       deploymentEnv: record.deploymentEnv,
       deployedVersion: record.deployedVersion,
+      evidence: remediationEvidence(record),
       evidencePayloadSha256: createHash('sha256')
         .update(JSON.stringify({ evidenceType: record.evidenceType, commitSha: record.commitSha, configHash: record.configHash }))
         .digest('hex'),

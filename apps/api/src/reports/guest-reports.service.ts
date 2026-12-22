@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ConflictException,
   Injectable,
   InternalServerErrorException,
@@ -8,17 +7,14 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { ActorType, Prisma, ReportState } from '@prisma/client';
+import { ActorType, Prisma } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service.js';
 import { markQuotaPriority0 } from '../database/quota-errors.js';
-import { CapacityDeadlinePausedException, runResearcherResponseOrPause, type ResearcherResponseOutcome } from '../database/capacity-pause.js';
+import { CapacityDeadlinePausedException, type ResearcherResponseOutcome } from '../database/capacity-pause.js';
 import { AuditService } from '../audit/audit.service.js';
-import {
-  encryptGuestCredentialsToPublicKey,
-  parseOpenPgpV6EncryptedMessage,
-} from '../crypto/openpgp-envelope.helper.js';
-import { verifyGuestDetachedSignature } from '../crypto/guest-signature.helper.js';
-import { validateReportTransition } from './report-fsm.js';
+import { encryptGuestCredentialsToPublicKey } from '../crypto/openpgp-envelope.helper.js';
+import { verifyGuestDetachedSignature, type GuestMutationAction } from '../crypto/guest-signature.helper.js';
+import { RESEARCHER_REPORT_SELECT, assertResearcherPayload, runResearcherAction } from './researcher-actions.js';
 import { GuestMutateReportDto, GuestRotateTokenDto } from './dto/guest-mutation.dto.js';
 
 interface GuestReportLookupRow {
@@ -112,66 +108,7 @@ export class GuestReportsService {
     return this.runWithTenant(ctx.organization_id, async (tx) => {
       const report = await tx.report.findFirst({
         where: { id: reportId, organizationId: ctx.organization_id, guestActorId: ctx.guest_actor_id },
-        select: {
-          id: true,
-          organizationId: true,
-          programId: true,
-          program: { select: { slug: true } },
-          displayId: true,
-          guestActorId: true,
-          guestPublicKey: true,
-          state: true,
-          stateVersion: true,
-          reportRecipientVersion: true,
-          operationalLabel: true,
-          assetScope: true,
-          cvssVector: true,
-          cvssScore: true,
-          cvssSuggested: true,
-          titleCiphertext: true,
-          encryptedPayload: true,
-          payloadBodySha256: true,
-          rejectionReasonCiphertext: true,
-          remediationAttemptNo: true,
-          createdAt: true,
-          updatedAt: true,
-          messages: {
-            where: { lane: 'RESEARCHER_ORG' },
-            orderBy: { createdAt: 'asc' },
-            select: {
-              id: true,
-              lane: true,
-              senderActorType: true,
-              encryptedBody: true,
-              createdAt: true,
-            } satisfies Prisma.DiscussionMessageSelect,
-          },
-          cvssHistory: {
-            orderBy: { createdAt: 'asc' },
-            select: {
-              id: true,
-              newVector: true,
-              newScore: true,
-              explanationCiphertext: true,
-              createdAt: true,
-            } satisfies Prisma.CvssAssessmentHistorySelect,
-          },
-          remediations: {
-            orderBy: { attemptNo: 'desc' },
-            select: {
-              id: true,
-              attemptNo: true,
-              status: true,
-              evidenceType: true,
-              commitSha: true,
-              targetBranch: true,
-              deploymentEnv: true,
-              deployedVersion: true,
-              deployedAt: true,
-              createdAt: true,
-            } satisfies Prisma.RemediationRecordSelect,
-          },
-        } satisfies Prisma.ReportSelect,
+        select: RESEARCHER_REPORT_SELECT,
       });
       if (!report) {
         throw new NotFoundException(`Guest report '${reportId}' not found.`);
@@ -200,19 +137,8 @@ export class GuestReportsService {
       throw new UnauthorizedException('Report has no registered guest public key.');
     }
 
-    // 1. Validate action-specific encrypted payload before verifying signature
-    if (dto.action === 'POST_COMMENT' || dto.action === 'VERIFIED_RESEARCHER' || dto.action === 'RETEST_FAILED') {
-      if (!dto.encryptedBody?.trim()) {
-        throw new BadRequestException(`Action ${dto.action} requires an OpenPGP v6 encryptedBody.`);
-      }
-      const env = parseOpenPgpV6EncryptedMessage(dto.encryptedBody);
-      if (env.seipdv2BodySha256 !== dto.payloadSha256.toLowerCase()) {
-        throw new BadRequestException('payloadSha256 does not match the OpenPGP v6 SEIPDv2 ciphertext body.');
-      }
-    }
-    if ((dto.action === 'VERIFIED_RESEARCHER' || dto.action === 'RETEST_FAILED') && !dto.remediationRecordId) {
-      throw new BadRequestException(`Action ${dto.action} requires remediationRecordId (FR-1.6f).`);
-    }
+    // 1. Validate the action's own payload before verifying the signature over its hash
+    assertResearcherPayload(dto);
 
     // 2. Verify RFC 8785 JCS detached OpenPGP v6 signature outside DB tx (pure CPU)
     const verified = await verifyGuestDetachedSignature({
@@ -264,137 +190,68 @@ export class GuestReportsService {
         throw new ConflictException(`Stale stateVersion: expected ${report.stateVersion}, got ${dto.stateVersion}.`);
       }
 
-      // SRS Section 2.6 Priority-0 allowlist: clarification replies, withdrawals and retest attestations.
-      if (dto.action !== 'POST_COMMENT' || report.state === ReportState.NEED_MORE_INFO) {
-        await markQuotaPriority0(tx);
-      }
-
-      // FR-8.4: a quota rejection while the report waits on the researcher pauses its deadline instead.
-      return runResearcherResponseOrPause(tx, { organizationId: ctx.organization_id, reportId, reportState: report.state }, async () => {
-      let responsePayload: Record<string, unknown>;
-      let auditAction: string;
-      let fromState: string | null = report.state;
-      let toState: string | null = report.state;
-
-      if (dto.action === 'POST_COMMENT') {
-        const msg = await tx.discussionMessage.create({
-          data: {
-            reportId,
-            lane: 'RESEARCHER_ORG',
-            senderActorType: ActorType.GUEST,
-            encryptedBody: dto.encryptedBody!,
-            bodySha256: dto.payloadSha256.toLowerCase(),
-          },
-          select: { id: true, lane: true, senderActorType: true, createdAt: true } satisfies Prisma.DiscussionMessageSelect,
-        });
-        auditAction = 'GUEST_COMMENT_POSTED';
-        responsePayload = { success: true, action: dto.action, message: msg, stateVersion: report.stateVersion };
-      } else if (dto.action === 'WITHDRAW_REPORT') {
-        validateReportTransition({
-          reportId,
-          fromState: report.state,
-          toState: ReportState.WITHDRAWN,
-          actorUserId: ctx.guest_actor_id,
-          reportHunterId: ctx.guest_actor_id,
-        });
-        const updated = await tx.report.updateMany({
-          where: { id: reportId, organizationId: ctx.organization_id, stateVersion: dto.stateVersion },
-          data: { state: ReportState.WITHDRAWN, stateVersion: { increment: 1 } },
-        });
-        if (updated.count !== 1) throw new ConflictException('Concurrent state update detected.');
-        auditAction = 'REPORT_WITHDRAWN';
-        toState = ReportState.WITHDRAWN;
-        responsePayload = { success: true, action: dto.action, state: ReportState.WITHDRAWN, stateVersion: dto.stateVersion + 1 };
-      } else {
-        // VERIFIED_RESEARCHER or RETEST_FAILED bound to active remediation_record_id
-        // FR-1.6f.2: must be the report's ACTIVE remediation record (current attempt), not any earlier attempt.
-        const activeRem = await tx.remediationRecord.findFirst({
-          where: { id: dto.remediationRecordId!, reportId },
-        });
-        if (!activeRem) {
-          throw new BadRequestException(`Remediation record '${dto.remediationRecordId}' not found on report '${reportId}'.`);
-        }
-        if (activeRem.attemptNo !== report.remediationAttemptNo) {
-          throw new ConflictException(
-            `Remediation record '${dto.remediationRecordId}' is attempt ${activeRem.attemptNo}; the active attempt is ${report.remediationAttemptNo}.`,
-          );
-        }
-        const targetState =
-          dto.action === 'VERIFIED_RESEARCHER' ? ReportState.VERIFIED_RESEARCHER : ReportState.ACCEPTED;
-        validateReportTransition({
-          reportId,
-          fromState: report.state,
-          toState: targetState,
-          actorUserId: ctx.guest_actor_id,
-          reportHunterId: ctx.guest_actor_id,
-          verificationNotesCiphertext: dto.encryptedBody,
-        });
-
-        const evidence = await tx.retestEvidence.create({
-          data: {
-            reportId,
-            remediationRecordId: activeRem.id,
-            attemptNo: activeRem.attemptNo,
-            verifierActorType: ActorType.GUEST,
-            verifierGuestActorId: ctx.guest_actor_id,
-            fixConfirmed: dto.action === 'VERIFIED_RESEARCHER',
-            verificationNotesCiphertext: dto.encryptedBody!,
-          },
-          select: { id: true, attemptNo: true, fixConfirmed: true, retestDate: true } satisfies Prisma.RetestEvidenceSelect,
-        });
-
-        const updated = await tx.report.updateMany({
-          where: { id: reportId, organizationId: ctx.organization_id, stateVersion: dto.stateVersion },
-          data: { state: targetState, stateVersion: { increment: 1 } },
-        });
-        if (updated.count !== 1) throw new ConflictException('Concurrent state update detected.');
-        auditAction = dto.action === 'VERIFIED_RESEARCHER' ? 'RETEST_VERIFIED_RESEARCHER' : 'RETEST_FAILED';
-        toState = targetState;
-        responsePayload = {
-          success: true,
-          action: dto.action,
-          state: targetState,
-          stateVersion: dto.stateVersion + 1,
-          retestEvidence: evidence,
-        };
-      }
-
-      {
-        await this.requireAudit().appendEvent(
-          {
-            organizationId: ctx.organization_id,
-            organizationSlug: ctx.organization_slug,
-            reportId,
-            actorType: ActorType.GUEST,
-            actorGuestActorId: ctx.guest_actor_id,
-            action: auditAction,
-            targetEntityType: 'REPORT',
-            targetEntityId: reportId,
-            fromState,
-            toState,
-            remediationRecordId: dto.remediationRecordId ?? null,
-            evidencePayloadSha256: dto.payloadSha256.toLowerCase(),
-          },
-          tx,
-        );
-      }
-
-      await tx.guestMutationNonce.create({
-        data: {
-          reportId,
-          nonce: normalizedNonce,
-          actionType: dto.action,
-          requestDigestSha256: verified.requestSha256,
-          responseBodyJson: JSON.stringify(responsePayload),
-          expiresAt: verified.expiresAtDate,
+      return runResearcherAction(tx, this.requireAudit(), {
+        organizationId: ctx.organization_id,
+        organizationSlug: ctx.organization_slug,
+        report,
+        actor: { type: ActorType.GUEST, guestActorId: ctx.guest_actor_id },
+        input: dto,
+        // The nonce commits, or rolls back, together with the action it protects.
+        afterApply: async (response) => {
+          await tx.guestMutationNonce.create({
+            data: {
+              reportId,
+              nonce: normalizedNonce,
+              actionType: dto.action,
+              requestDigestSha256: verified.requestSha256,
+              responseBodyJson: JSON.stringify(response),
+              expiresAt: verified.expiresAtDate,
+            },
+          });
         },
-      });
-
-      return responsePayload;
       });
     });
     if (outcome.paused) throw new CapacityDeadlinePausedException(outcome.code);
     return outcome.value;
+  }
+
+  /**
+   * Proves a guest request that is carried out elsewhere (attachment uploads, FR-3.5b): bearer token plus a fresh
+   * signature over the payload hash. The nonce is used up here, so the same signed request cannot run twice.
+   */
+  async consumeGuestProof(
+    reportId: string,
+    guestToken: string | undefined,
+    detachedSignature: string | undefined,
+    proof: { action: GuestMutationAction; stateVersion: number; payloadSha256: string; nonce: string; issuedAt: string; expiresAt: string },
+  ): Promise<{ organizationId: string; guestActorId: string }> {
+    const ctx = await this.lookupGuestReportContext(reportId);
+    this.assertValidGuestToken(guestToken, ctx.guest_token_hash);
+    if (!ctx.guest_public_key) throw new UnauthorizedException('Report has no registered guest public key.');
+    const verified = await verifyGuestDetachedSignature({
+      guestPublicKeyArmor: ctx.guest_public_key,
+      detachedSignatureArmor: detachedSignature,
+      payload: { reportId, remediationRecordId: null, ...proof },
+    });
+    await this.runWithTenant(ctx.organization_id, async (tx) => {
+      const locked = await this.acquireCanonicalReportLocks(tx, ctx.organization_id, reportId);
+      this.assertValidGuestToken(guestToken, locked.guestTokenHash);
+      const nonce = proof.nonce.toLowerCase();
+      if (await tx.guestMutationNonce.findUnique({ where: { reportId_nonce: { reportId, nonce } } })) {
+        throw new ConflictException('GUEST_NONCE_REPLAY_MISMATCH: Nonce has already been consumed.');
+      }
+      await tx.guestMutationNonce.create({
+        data: { reportId, nonce, actionType: proof.action, requestDigestSha256: verified.requestSha256, responseBodyJson: '{}', expiresAt: verified.expiresAtDate },
+      });
+    });
+    return { organizationId: ctx.organization_id, guestActorId: ctx.guest_actor_id };
+  }
+
+  /** The tenant and actor behind a valid tracking link, for reads that need no signature. */
+  async resolveGuest(reportId: string, guestToken: string | undefined): Promise<{ organizationId: string; guestActorId: string }> {
+    const ctx = await this.lookupGuestReportContext(reportId);
+    this.assertValidGuestToken(guestToken, ctx.guest_token_hash);
+    return { organizationId: ctx.organization_id, guestActorId: ctx.guest_actor_id };
   }
 
   /**

@@ -29,7 +29,10 @@ import {
   verifyCloudflareTurnstile,
 } from '../crypto/openpgp-envelope.helper.js';
 import { ActorType, MembershipRole, Prisma, ReportState, SubmissionSessionStatus } from '@prisma/client';
+import { notifyUsers } from '../notifications/inbox.js';
 import { enqueueTeamSlack } from '../notifications/team-slack.js';
+import { assertProgramAccepts, programWhereFor } from './program-access.js';
+import { remediationEvidence, type RemediationEvidence } from './researcher-actions.js';
 
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
 
@@ -65,20 +68,22 @@ export class ReportsService {
    * Validates Cloudflare Turnstile once outside any DB transaction and mints a 30-minute
    * single-use SubmissionSession row inside RLS tenant context (FR-3.5a / BYP-003).
    */
-  async createSubmissionSession(dto: CreateSubmissionSessionDto, remoteIp?: string) {
+  async createSubmissionSession(dto: CreateSubmissionSessionDto, remoteIp?: string, loginToken?: string) {
     await verifyCloudflareTurnstile(dto.turnstileToken, remoteIp);
+    const hunterId = await this.resolveHunterId(loginToken);
 
     const sessionToken = randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + SUBMISSION_SESSION_TTL_MS);
 
     const created = await this.runWithTenant(dto.organizationId, async (tx) => {
       const program = await tx.program.findFirst({
-        where: { id: dto.programId, organizationId: dto.organizationId, visibility: 'PUBLIC' },
+        where: programWhereFor(dto.programId, dto.organizationId, hunterId),
         include: { organization: { select: { id: true, slug: true, onboardingCompletedAt: true } } },
       });
-      if (!program || program.visibility !== 'PUBLIC' || !program.organization?.onboardingCompletedAt) {
+      if (!program || !program.organization?.onboardingCompletedAt) {
         throw new NotFoundException(`Public bounty program '${dto.programId}' is unavailable.`);
       }
+      assertProgramAccepts(program);
       const session = await tx.submissionSession.create({
         data: {
           organizationId: dto.organizationId,
@@ -102,6 +107,14 @@ export class ReportsService {
     };
   }
 
+  /** The signed-in person behind an optional session cookie, or null for a guest. */
+  private async resolveHunterId(sessionToken?: string): Promise<string | null> {
+    if (!sessionToken?.trim() || typeof this.prisma.session?.findUnique !== 'function') return null;
+    const tokenHash = createHash('sha256').update(sessionToken.trim()).digest('hex');
+    const session = await this.prisma.session.findUnique({ where: { tokenHash }, select: { userId: true, expiresAt: true } });
+    return session && session.expiresAt > new Date() ? session.userId : null;
+  }
+
   /**
    * Submits an encrypted vulnerability report enforcing UC-01 / FR-1.5a / FR-1.6 / FR-3.3a / BYP-003:
    * Turnstile-backed SubmissionSession consumption, CoI block, OpenPGP v6 PKESK+SEIPDv2 recipient
@@ -110,17 +123,7 @@ export class ReportsService {
   async submitReport(dto: SubmitReportDto, sessionToken?: string) {
     this.requireAudit();
     // 1. Resolve optional authenticated hunter session (never trust spoofed body hunterId)
-    let resolvedHunterId: string | null = null;
-    if (sessionToken?.trim() && typeof this.prisma.session?.findUnique === 'function') {
-      const tokenHash = createHash('sha256').update(sessionToken.trim()).digest('hex');
-      const authSession = await this.prisma.session.findUnique({
-        where: { tokenHash },
-        select: { userId: true, expiresAt: true },
-      });
-      if (authSession && authSession.expiresAt > new Date()) {
-        resolvedHunterId = authSession.userId;
-      }
-    }
+    const resolvedHunterId = await this.resolveHunterId(sessionToken);
     if (dto.hunterId && dto.hunterId !== resolvedHunterId) {
       throw new ForbiddenException('Authenticated hunter session is required and must match hunterId.');
     }
@@ -260,14 +263,15 @@ export class ReportsService {
       }
 
       const foundProgram = await tx.program.findFirst({
-        where: { id: dto.programId, organizationId: dto.organizationId, visibility: 'PUBLIC' },
+        where: programWhereFor(dto.programId, dto.organizationId, resolvedHunterId),
         include: {
           organization: { select: { id: true, name: true, slug: true, onboardingCompletedAt: true } },
         },
       });
-      if (!foundProgram || foundProgram.visibility !== 'PUBLIC' || !foundProgram.organization?.onboardingCompletedAt) {
+      if (!foundProgram || !foundProgram.organization?.onboardingCompletedAt) {
         throw new NotFoundException(`Public bounty program '${dto.programId}' is unavailable.`);
       }
+      assertProgramAccepts(foundProgram);
       if (foundProgram.recipientSetVersion !== dto.recipientSetVersion) {
         throw new ConflictException(
           `STALE_RECIPIENT_SET_VERSION: Expected recipient_set_version=${foundProgram.recipientSetVersion}, got ${dto.recipientSetVersion}.`,
@@ -412,6 +416,8 @@ export class ReportsService {
             targetEntityType: 'REPORT',
             targetEntityId: persisted.id,
             operationalLabel: dto.operationalLabel,
+            fromState: null,
+            toState: ReportState.NEW,
           },
           tx,
         );
@@ -426,6 +432,18 @@ export class ReportsService {
           operationalLabel: dto.operationalLabel,
           toState: 'NEW',
         });
+        await notifyUsers(
+          tx,
+          {
+            organizationId: dto.organizationId,
+            reportId: persisted.id,
+            eventType: 'REPORT_SUBMITTED',
+            displayId: persisted.displayId,
+            operationalLabel: dto.operationalLabel,
+            toState: 'NEW',
+          },
+          activeDefenders.map((d) => d.userId),
+        );
       }
 
       return { cached: false as const, program: foundProgram, createdReport: persisted, response: responsePayload };
@@ -655,7 +673,7 @@ export class ReportsService {
       // FR-7.2 / FR-7.4: remediation closures bind to the active, deployed remediation attempt and
       // record retest evidence in this same audited transaction (replaces the legacy /retest path).
       const closure = REMEDIATION_CLOSURES[`${report.state}->${dto.targetState}`];
-      let boundRemediation: { id: string; attemptNo: number } | null = null;
+      let boundRemediation: { id: string; attemptNo: number; deploymentEnv: string | null; deployedVersion: string | null; evidence: RemediationEvidence } | null = null;
       if (closure) {
         if (!dto.remediationRecordId) {
           throw new BadRequestException(`${action} requires the remediationRecordId being verified.`);
@@ -668,12 +686,12 @@ export class ReportsService {
         }
         const rem = await tx.remediationRecord.findFirst({
           where: { id: dto.remediationRecordId, reportId: report.id },
-          select: { id: true, attemptNo: true, status: true },
+          select: { id: true, attemptNo: true, status: true, deploymentEnv: true, deployedVersion: true, evidenceType: true, commitSha: true, targetBranch: true, configHash: true },
         });
         if (!rem || rem.status !== 'DEPLOYED' || rem.attemptNo !== report.remediationAttemptNo) {
           throw new ConflictException('remediationRecordId is not the active deployed remediation attempt.');
         }
-        boundRemediation = { id: rem.id, attemptNo: rem.attemptNo };
+        boundRemediation = { id: rem.id, attemptNo: rem.attemptNo, deploymentEnv: rem.deploymentEnv, deployedVersion: rem.deployedVersion, evidence: remediationEvidence(rem) };
       }
 
       const updated = await tx.report.updateMany({
@@ -734,6 +752,12 @@ export class ReportsService {
             assetScope: report.assetScope,
             remediationRecordId: boundRemediation?.id ?? null,
             remediationAttemptNo: boundRemediation?.attemptNo ?? null,
+            deploymentEnv: boundRemediation?.deploymentEnv ?? null,
+            deployedVersion: boundRemediation?.deployedVersion ?? null,
+            evidence: boundRemediation?.evidence ?? null,
+            justificationSeipdv2Sha256: dto.auditJustificationCiphertext
+              ? parseOpenPgpV6EncryptedMessage(dto.auditJustificationCiphertext).seipdv2BodySha256
+              : null,
             timestamp: now,
           },
           tx,
@@ -746,6 +770,8 @@ export class ReportsService {
         displayId: report.displayId,
         operationalLabel: report.operationalLabel,
         hunterId: report.hunterId,
+        programId: report.programId,
+        assignedDefenderId: report.assignedDefenderId,
         actorUserId: actor.userId,
         action,
         fromState: report.state,
@@ -845,6 +871,13 @@ export class ReportsService {
           tx,
         );
       }
+
+      await notifyUsers(
+        tx,
+        { organizationId, reportId: report.id, eventType: 'SCORE_CHANGED', displayId: report.displayId, operationalLabel: report.operationalLabel },
+        [report.hunterId, report.assignedDefenderId],
+        actorUserId,
+      );
 
       return {
         success: true,

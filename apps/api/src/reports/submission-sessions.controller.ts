@@ -1,6 +1,7 @@
 import { Body, Controller, HttpCode, HttpStatus, Post, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { Throttle } from '@nestjs/throttler';
+import { extractSessionToken } from '../auth/guards/session-auth.guard.js';
 import { Public } from '../auth/decorators/public.decorator.js';
 import { CreateSubmissionSessionDto } from './dto/create-submission-session.dto.js';
 import { ReportsService } from './reports.service.js';
@@ -19,6 +20,6 @@ export class SubmissionSessionsController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   async create(@Req() req: Request, @Body() dto: CreateSubmissionSessionDto) {
-    return this.reportsService.createSubmissionSession(dto, req.ip);
+    return this.reportsService.createSubmissionSession(dto, req.ip, extractSessionToken(req) ?? undefined);
   }
 }

@@ -210,6 +210,9 @@ model Organization {
   auditEvents        AuditEvent[]
   notifications      NotificationOutbox[]
   githubConfig       OrganizationGithubConfig?
+  programResearchers ProgramResearcher[]
+  acknowledgments    ProgramAcknowledgment[]
+  userNotifications  UserNotification[]
 
   @@map("organizations")
   @@schema("bbt_core")
@@ -248,6 +251,10 @@ model User {
   memberships              UserMembership[]
   sessions                 Session[]
   passwordResetTokens      PasswordResetToken[]
+  recoveryCodes            UserRecoveryCode[]
+  consents                 UserConsent[]
+  joinedPrograms           ProgramResearcher[]
+  notifications            UserNotification[]
   keys                     UserKey[]
   assignedPrograms         ProgramDefender[]
   assignedReports          Report[]                        @relation("AssignedReports")
@@ -346,6 +353,8 @@ model Program {
   policyMarkdown      String            @map("policy_markdown") // Hosted Safe Harbor policy (FR-2.4)
   inScopeAssets       String[]          @default([]) @map("in_scope_assets") // FR-2.4 IN_SCOPE asset table
   outOfScopeAssets    String[]          @default([]) @map("out_of_scope_assets") // FR-2.4 OUT_OF_SCOPE asset table
+  contactEmail        String?           @map("contact_email") // Public contact address (FR-1.4)
+  submissionsPausedAt DateTime?         @map("submissions_paused_at") @db.Timestamptz(3) // New reports are refused while set
 
   // Signed RFC 9116 security.txt manifest (FR-2.1/2.2/2.3): cleartext-signed in the owner's browser
   securityTxtCleartext         String?   @map("security_txt_cleartext")
@@ -359,11 +368,13 @@ model Program {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization       Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   defenders          ProgramDefender[]
   invitations        ProgramInvitation[]
   submissionSessions SubmissionSession[]
   reports            Report[]
+  researchers        ProgramResearcher[]
+  acknowledgments    ProgramAcknowledgment[]
 
   @@index([organizationId])
   @@map("programs")
@@ -371,14 +382,17 @@ model Program {
 }
 
 model ProgramInvitation {
-  id             String    @id @default(uuid()) @db.Uuid
-  organizationId String    @map("organization_id") @db.Uuid
-  programId      String    @map("program_id") @db.Uuid
-  tokenHash      String    @unique @map("token_hash") // SHA-256 of private invite token (FR-1.5b)
-  inviteeEmail   String    @map("invitee_email")
-  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
-  acceptedAt     DateTime? @map("accepted_at") @db.Timestamptz(3)
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  id               String              @id @default(uuid()) @db.Uuid
+  organizationId   String              @map("organization_id") @db.Uuid
+  programId        String              @map("program_id") @db.Uuid
+  tokenHash        String              @unique @map("token_hash") // SHA-256 of private invite token (FR-1.5b)
+  inviteeEmail     String              @map("invitee_email")
+  expiresAt        DateTime            @map("expires_at") @db.Timestamptz(3)
+  acceptedAt       DateTime?           @map("accepted_at") @db.Timestamptz(3)
+  kind             String              @default("DEFENDER") // DEFENDER | RESEARCHER (FR-1.5b)
+  defenderRole     ProgramDefenderRole @default(TRIAGER) @map("defender_role")
+  acceptedByUserId String?             @map("accepted_by_user_id") @db.Uuid
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   program      Program      @relation(fields: [programId], references: [id], onDelete: Cascade)
@@ -556,6 +570,8 @@ model Report {
   retests                  RetestEvidence[]
   auditEvents              AuditEvent[]
   notifications            NotificationOutbox[]
+  userNotifications        UserNotification[]
+  acknowledgment           ProgramAcknowledgment?
 
   @@index([organizationId, state])
   @@index([programId])
@@ -717,23 +733,24 @@ model RetestEvidence {
 // ==========================================
 
 model AuditEvent {
-  id                  String    @id @default(uuid()) @db.Uuid
-  organizationId      String    @map("organization_id") @db.Uuid
-  reportId            String?   @map("report_id") @db.Uuid
-  tenantSeqNo         BigInt    @map("tenant_seq_no")
-  reportSeqNo         BigInt?   @map("report_seq_no")
-  actorType           ActorType @map("actor_type")
-  actorUserId         String?   @map("actor_user_id") @db.Uuid
-  actorGuestActorId   String?   @map("actor_guest_actor_id") @db.Uuid
-  action              String
-  eventDigest         String    @map("event_digest") // 64-char SHA-256 hex
-  orgCommitment       String    @map("org_commitment") // 64-char SHA-256 hex
-  tenantRowHash       String    @map("tenant_row_hash") // 64-char SHA-256 hex
-  reportChainHash     String?   @map("report_chain_hash") // 64-char SHA-256 hex
-  checkpointKeyId     String?   @map("checkpoint_key_id")
-  checkpointSignature String?   @map("checkpoint_signature")
-  commitmentSaltsJson Json?     @map("commitment_salts_json") // Internal 128-bit salts (FR-8.5c; never exposed to researchers)
-  timestamp           DateTime  @default(now()) @db.Timestamptz(3)
+  id                    String    @id @default(uuid()) @db.Uuid
+  organizationId        String    @map("organization_id") @db.Uuid
+  reportId              String?   @map("report_id") @db.Uuid
+  tenantSeqNo           BigInt    @map("tenant_seq_no")
+  reportSeqNo           BigInt?   @map("report_seq_no")
+  actorType             ActorType @map("actor_type")
+  actorUserId           String?   @map("actor_user_id") @db.Uuid
+  actorGuestActorId     String?   @map("actor_guest_actor_id") @db.Uuid
+  action                String
+  eventDigest           String    @map("event_digest") // 64-char SHA-256 hex
+  orgCommitment         String    @map("org_commitment") // 64-char SHA-256 hex
+  tenantRowHash         String    @map("tenant_row_hash") // 64-char SHA-256 hex
+  reportChainHash       String?   @map("report_chain_hash") // 64-char SHA-256 hex
+  checkpointKeyId       String?   @map("checkpoint_key_id")
+  checkpointSignature   String?   @map("checkpoint_signature")
+  commitmentSaltsJson   Json?     @map("commitment_salts_json") // Internal 128-bit salts (FR-8.5c; never exposed to researchers)
+  reportChainInputsJson Json?     @map("report_chain_inputs_json") // Exact report_chain_hash inputs (FR-7.7a.2)
+  timestamp             DateTime  @default(now()) @db.Timestamptz(3)
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   report       Report?      @relation(fields: [reportId], references: [id], onDelete: SetNull)
@@ -807,5 +824,102 @@ model RateLimitBucket {
 
   @@index([expiresAt], map: "rate_limit_buckets_expires_at_idx")
   @@map("rate_limit_buckets")
+  @@schema("bbt_core")
+}
+
+/// One-time codes for a lost authenticator. Only the SHA-256 of each code is stored.
+model UserRecoveryCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  String    @map("code_hash") @db.Char(64)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, codeHash])
+  @@map("user_recovery_codes")
+  @@schema("bbt_core")
+}
+
+/// Which version of a legal document a person accepted, and when. Append-only for the runtime role.
+model UserConsent {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  document   String // TERMS | PRIVACY
+  version    String
+  textSha256 String   @map("text_sha256") @db.Char(64)
+  acceptedAt DateTime @default(now()) @map("accepted_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, document, version])
+  @@map("user_consents")
+  @@schema("bbt_core")
+}
+
+/// A researcher admitted to an invitation-only program (FR-1.5b).
+model ProgramResearcher {
+  programId      String   @map("program_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  joinedAt       DateTime @default(now()) @map("joined_at") @db.Timestamptz(3)
+
+  program      Program      @relation(fields: [programId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([programId, userId])
+  @@index([userId])
+  @@index([organizationId])
+  @@map("program_researchers")
+  @@schema("bbt_core")
+}
+
+/// Public thanks: the researcher asks for it with the name to show, the team publishes it.
+model ProgramAcknowledgment {
+  id              String    @id @default(uuid()) @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  programId       String    @map("program_id") @db.Uuid
+  reportId        String    @unique @map("report_id") @db.Uuid
+  displayName     String    @map("display_name")
+  status          String    @default("REQUESTED") // REQUESTED | PUBLISHED | DECLINED
+  requestedAt     DateTime  @default(now()) @map("requested_at") @db.Timestamptz(3)
+  decidedAt       DateTime? @map("decided_at") @db.Timestamptz(3)
+  decidedByUserId String?   @map("decided_by_user_id") @db.Uuid
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  program      Program      @relation(fields: [programId], references: [id], onDelete: Cascade)
+  report       Report       @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([programId, status])
+  @@index([organizationId])
+  @@map("program_acknowledgments")
+  @@schema("bbt_core")
+}
+
+/// FR-5.6 in-app inbox. Class A fields only; rows belong to one user.
+model UserNotification {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  organizationId   String    @map("organization_id") @db.Uuid
+  reportId         String?   @map("report_id") @db.Uuid
+  eventType        String    @map("event_type")
+  displayId        String?   @map("display_id")
+  operationalLabel String?   @map("operational_label")
+  fromState        String?   @map("from_state")
+  toState          String?   @map("to_state")
+  readAt           DateTime? @map("read_at") @db.Timestamptz(3)
+  archivedAt       DateTime? @map("archived_at") @db.Timestamptz(3)
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  report       Report?      @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([deletedAt])
+  @@map("user_notifications")
   @@schema("bbt_core")
 }

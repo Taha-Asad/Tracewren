@@ -86,8 +86,9 @@ export class AuthController {
   async enrollTotp(
     @CurrentUser() user: any,
     @Body() dto: EnrollTotpDto,
+    @Req() req?: Request,
   ) {
-    return this.authService.enrollTotp(user.id, dto);
+    return this.authService.enrollTotp(user.id, dto, (req as any)?.session?.id);
   }
 
   /**

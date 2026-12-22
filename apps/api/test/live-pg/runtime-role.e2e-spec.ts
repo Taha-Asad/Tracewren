@@ -1,3 +1,4 @@
+import { keyPacketFor } from '../setup/key-packet.js';
 /**
  * Runtime-role integration suite (run by test/live-pg/run-live-pg.sh, never on its own).
  * The Nest auth stack connects as `bbt_live_app`, a LOGIN member of bbt_app_runtime
@@ -214,7 +215,7 @@ describe('Live runtime role (bbt_app_runtime, FORCE RLS): login, session guard a
       .set('Authorization', `Bearer ${token}`)
       .set('x-organization-id', ORG_A);
     expect(reports.status).toBe(200);
-    expect(reports.body.some((r: any) => r.uuid === reportUuid)).toBe(true);
+    expect(reports.body.items.some((r: any) => r.uuid === reportUuid)).toBe(true);
 
     // Discussion post & read under RLS. Messages must be OpenPGP v6 encrypted in the browser to exactly the
     // current recipient set and carry its recipientSetVersion, so give the program a real recovery key first.
@@ -332,7 +333,7 @@ describe('Live runtime role (bbt_app_runtime, FORCE RLS): login, session guard a
         .send({
           reservationId: reserve.body.reservationId,
           originalFilenameCiphertext: '-----BEGIN PGP MESSAGE-----\nPOC_PNG\n-----END PGP MESSAGE-----',
-          encryptedFileKeyPacket: '-----BEGIN PGP MESSAGE-----\nWRAPPED_K_FILE\n-----END PGP MESSAGE-----',
+          encryptedFileKeyPacket: keyPacketFor('ab'.repeat(32)),
         });
       expect(missingCommit.status).toBe(503);
 
@@ -344,7 +345,7 @@ describe('Live runtime role (bbt_app_runtime, FORCE RLS): login, session guard a
         .send({
           reservationId: reserve.body.reservationId,
           originalFilenameCiphertext: '-----BEGIN PGP MESSAGE-----\nPOC_PNG\n-----END PGP MESSAGE-----',
-          encryptedFileKeyPacket: '-----BEGIN PGP MESSAGE-----\nWRAPPED_K_FILE\n-----END PGP MESSAGE-----',
+          encryptedFileKeyPacket: keyPacketFor('ab'.repeat(32)),
         });
       expect(commit.status).toBe(201);
       expect(commit.body.success).toBe(true);

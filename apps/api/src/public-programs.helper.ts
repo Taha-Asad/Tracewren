@@ -1,8 +1,9 @@
 import type { PrismaService } from './database/prisma.service.js';
+import { SLA_TARGETS, type SlaSeverity } from './reports/sla-policy.js';
 
 /**
  * FR-1.5a / FR-2.4 public program discovery. Public pages carry no tenant context, so under FORCE RLS
- * the runtime role reads programs only through bbt_core.fn_public_program_directory, which returns
+ * the runtime role reads programs only through bbt_core.fn_public_program_directory_v2, which returns
  * public-safe columns of PUBLIC programs of onboarded organizations (no report or member counts).
  */
 interface DirectoryRow {
@@ -18,6 +19,8 @@ interface DirectoryRow {
   org_slug: string;
   org_domain: string | null;
   org_domain_verified: boolean;
+  contact_email: string | null;
+  submissions_paused: boolean;
 }
 
 export interface PublicProgram {
@@ -30,7 +33,22 @@ export interface PublicProgram {
   inScope: string[];
   outOfScope: string[];
   createdAt: Date;
+  contactEmail: string | null;
+  submissionsPaused: boolean;
+  /** Working targets every program is held to (FR-5.4), so researchers know when to expect an answer. */
+  targets: ReturnType<typeof publicTargets>;
   organization: { id: string; name: string; slug: string; domain: string | null; domainVerified: boolean };
+}
+
+const HOUR_MS = 60 * 60 * 1000;
+
+/** The same targets the report clocks run on, in hours and days. */
+export function publicTargets() {
+  return (Object.keys(SLA_TARGETS) as SlaSeverity[]).map((severity) => ({
+    severity,
+    firstReplyHours: SLA_TARGETS[severity].triageMs / HOUR_MS,
+    fixDays: SLA_TARGETS[severity].remediationMs / (24 * HOUR_MS),
+  }));
 }
 
 export function mapDirectoryRow(row: DirectoryRow): PublicProgram {
@@ -44,6 +62,9 @@ export function mapDirectoryRow(row: DirectoryRow): PublicProgram {
     inScope: row.in_scope_assets ?? [],
     outOfScope: row.out_of_scope_assets ?? [],
     createdAt: row.created_at,
+    contactEmail: row.contact_email ?? null,
+    submissionsPaused: row.submissions_paused === true,
+    targets: publicTargets(),
     organization: {
       id: row.organization_id,
       name: row.org_name,
@@ -55,13 +76,13 @@ export function mapDirectoryRow(row: DirectoryRow): PublicProgram {
 }
 
 export async function fetchPublicPrograms(prisma: PrismaService): Promise<PublicProgram[]> {
-  const rows = await prisma.$queryRaw<DirectoryRow[]>`SELECT * FROM bbt_core.fn_public_program_directory(NULL)`;
+  const rows = await prisma.$queryRaw<DirectoryRow[]>`SELECT * FROM bbt_core.fn_public_program_directory_v2(NULL)`;
   return rows.map(mapDirectoryRow);
 }
 
 export async function fetchPublicProgramBySlug(prisma: PrismaService, slug: string): Promise<PublicProgram | null> {
   const clean = typeof slug === 'string' ? slug.toLowerCase().trim() : '';
   if (!clean) return null;
-  const rows = await prisma.$queryRaw<DirectoryRow[]>`SELECT * FROM bbt_core.fn_public_program_directory(${clean})`;
+  const rows = await prisma.$queryRaw<DirectoryRow[]>`SELECT * FROM bbt_core.fn_public_program_directory_v2(${clean})`;
   return rows[0] ? mapDirectoryRow(rows[0]) : null;
 }

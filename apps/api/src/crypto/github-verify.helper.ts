@@ -1,3 +1,4 @@
+import { githubApiBase } from '../programs/github-commits.js';
 import { BadRequestException, HttpException, HttpStatus } from '@nestjs/common';
 
 const REPO_SLUG_REGEX = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
@@ -53,7 +54,7 @@ export async function executeServerGithubCommitCheck(
     headers.Authorization = `Bearer ${resolvedToken}`;
   }
 
-  const commitUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repoSegment)}/commits/${encodeURIComponent(cleanSha)}`;
+  const commitUrl = `${githubApiBase()}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repoSegment)}/commits/${encodeURIComponent(cleanSha)}`;
   const commitRes = await fetch(commitUrl, { headers, signal: AbortSignal.timeout(10000) });
 
   if (!commitRes.ok) {
@@ -73,7 +74,7 @@ export async function executeServerGithubCommitCheck(
 
   try {
     const encodedBranch = cleanBranch.split('/').map(encodeURIComponent).join('/');
-    const compareUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repoSegment)}/compare/${encodeURIComponent(resolvedSha)}...${encodedBranch}`;
+    const compareUrl = `${githubApiBase()}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repoSegment)}/compare/${encodeURIComponent(resolvedSha)}...${encodedBranch}`;
     const compareRes = await fetch(compareUrl, { headers, signal: AbortSignal.timeout(10000) });
     if (compareRes.ok) {
       const compareData: any = await compareRes.json();

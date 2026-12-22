@@ -29,10 +29,12 @@ export function createAuthServiceMockPrisma(): any {
       create: vi.fn(),
     },
     organizationAuditHead: {
-      create: vi.fn(),
+      findUnique: vi.fn().mockResolvedValue(null),
+      update: vi.fn(),
+      create: vi.fn().mockResolvedValue({ lastTenantSeqNo: 0n, lastTenantHash: '0'.repeat(64) }),
     },
     auditEvent: {
-      create: vi.fn(),
+      create: vi.fn().mockResolvedValue({ id: 'evt-1' }),
     },
     session: {
       create: vi.fn(),

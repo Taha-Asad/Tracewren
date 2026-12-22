@@ -19,6 +19,16 @@ export interface EmailDispatchRecord {
   sentAt: string;
 }
 
+const ROLE_NAMES: Record<string, string> = {
+  LEAD_TRIAGER: 'lead triager',
+  TRIAGER: 'triager',
+  REVIEWER: 'reviewer',
+  REMEDIATOR: 'fixer',
+  RESEARCHER: 'researcher',
+};
+const defenderRoleOf = (role: string) =>
+  role === 'LEAD_TRIAGER' || role === 'REVIEWER' || role === 'REMEDIATOR' ? role : ('TRIAGER' as const);
+
 @Injectable()
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
@@ -66,6 +76,8 @@ export class EmailService {
     const sentAt = new Date().toISOString();
     const outboxId = randomUUID();
     const normalizedEmail = dto.email.toLowerCase().trim();
+    const isResearcher = dto.role === 'RESEARCHER';
+    const roleName = ROLE_NAMES[dto.role] ?? dto.role;
 
     // Sender identity comes from the authenticated inviter, never from the request body
     // (a client-supplied reply-to would let any admin spoof the invitation sender).
@@ -76,6 +88,7 @@ export class EmailService {
 
     // 1. Resolve Organization & Program IDs (fail closed on cross-org mismatch)
     let programId: string | undefined;
+    let programSlug = '';
 
     try {
       if (this.prisma.program) {
@@ -103,6 +116,7 @@ export class EmailService {
             throw new ForbiddenException('Program is outside the active organization.');
           }
           programId = foundProg.id;
+          programSlug = foundProg.slug;
         }
       }
     } catch (err: unknown) {
@@ -120,15 +134,9 @@ export class EmailService {
           where: { email: normalizedEmail },
         });
 
-        if (existingUser) {
-          const defenderRole =
-            dto.role === 'LEAD_TRIAGER'
-              ? 'LEAD_TRIAGER'
-              : dto.role === 'REVIEWER'
-              ? 'REVIEWER'
-              : dto.role === 'REMEDIATOR'
-              ? 'REMEDIATOR'
-              : 'TRIAGER';
+        // A researcher joins by opening the link, never silently (FR-1.5b).
+        if (existingUser && !isResearcher) {
+          const defenderRole = defenderRoleOf(dto.role);
 
           // Ensure organization membership & program defender assignment inside tenant RLS context
           await this.runWithTenant(orgId, async (tx) => {
@@ -154,6 +162,8 @@ export class EmailService {
                 update: { role: defenderRole as any, isActive: true },
                 create: { organizationId: orgId, programId, userId: existingUser.id, role: defenderRole as any, isActive: true },
               });
+              // FR-3.3a: an open report form lacks the new teammate's key and must reload the keyring.
+              await tx.program?.update?.({ where: { id: programId }, data: { recipientSetVersion: { increment: 1 } } });
             }
           });
 
@@ -167,14 +177,17 @@ export class EmailService {
       this.logger.warn(`Could not auto-link defender: ${err instanceof Error ? err.message : String(err)}`);
     }
 
-    const landingOrgParam = orgId ? `&orgId=${orgId}` : '';
-    const onboardingUrl = `${appBaseUrl}/onboarding?token=${rawToken}${landingOrgParam}&role=${encodeURIComponent(dto.role)}&program=${encodeURIComponent(dto.programName)}`;
-    const workspaceDirectUrl = `${appBaseUrl}/workspace?${orgId ? `orgId=${orgId}&` : ''}role=${encodeURIComponent(dto.role)}`;
+    // The link carries the token only. What it grants is read from the invitation row when it is opened.
+    const joinPath = isResearcher ? `/programs/${encodeURIComponent(programSlug)}/join` : '/invite';
+    const onboardingUrl = `${appBaseUrl}${joinPath}?token=${rawToken}`;
+    const workspaceDirectUrl = `${appBaseUrl}/workspace?orgId=${orgId}`;
     const effectiveActionUrl = directAccepted ? workspaceDirectUrl : onboardingUrl;
 
     const emailSubject = directAccepted
-      ? `[BugBountyTrack] You have been added to "${dto.programName}" as ${dto.role}`
-      : `[BugBountyTrack] You have been invited to join "${dto.programName}" as ${dto.role}`;
+      ? `You were added to ${dto.programName} on BugBountyTracker`
+      : isResearcher
+        ? `You are invited to the ${dto.programName} program on BugBountyTracker`
+        : `You are invited to join ${dto.programName} on BugBountyTracker`;
 
     // 3. Persist ProgramInvitation record inside tenant RLS context (fail closed on DB errors — BYP-018)
     if (orgId && programId && this.prisma.programInvitation) {
@@ -187,16 +200,18 @@ export class EmailService {
             inviteeEmail: normalizedEmail,
             expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
             acceptedAt: directAccepted ? new Date() : null,
+            kind: isResearcher ? 'RESEARCHER' : 'DEFENDER',
+            defenderRole: defenderRoleOf(dto.role),
           },
         }),
       );
     }
 
     // 4. Attempt real SMTP delivery via EJS template if credentials exist in environment
-    const buttonLabel = directAccepted ? `Open Workspace as ${dto.role}` : 'Accept Invitation & Initialize Keys';
+    const buttonLabel = directAccepted ? 'Open the workspace' : 'Accept the invitation';
     const textBody = directAccepted
-      ? `You have been added to "${dto.programName}" as ${dto.role} by ${inviter}.\n\nAccess the workspace immediately:\n${effectiveActionUrl}`
-      : `You have been invited to join "${dto.programName}" as ${dto.role} by ${inviter}.\n\nAccept your invitation and configure your triage keys here:\n${effectiveActionUrl}`;
+      ? `${inviter} added you to ${dto.programName} as ${roleName}.\n\nOpen the workspace:\n${effectiveActionUrl}`
+      : `${inviter} invited you to ${dto.programName} as ${roleName}.\n\nAccept the invitation within 7 days:\n${effectiveActionUrl}`;
 
     const smtpSent = await this.sendTemplatedMail({
       to: dto.email,
@@ -209,7 +224,7 @@ export class EmailService {
         subject: emailSubject,
         directAccepted,
         programName: dto.programName,
-        role: dto.role,
+        role: roleName,
         inviter,
         inviterEmail,
         effectiveActionUrl,
@@ -220,7 +235,7 @@ export class EmailService {
     });
 
     // 5. Persist Class A metadata only to NotificationOutbox (never persist raw invite token)
-    const redactedOnboardingUrl = `${appBaseUrl}/onboarding?token=[REDACTED]${landingOrgParam}&role=${encodeURIComponent(dto.role)}&program=${encodeURIComponent(dto.programName)}`;
+    const redactedOnboardingUrl = `${appBaseUrl}${joinPath}?token=[REDACTED]`;
     const outboxStatus: 'SENT' | 'PENDING' = smtpSent ? 'SENT' : 'PENDING';
     const payload = {
       action: 'PROGRAM_INVITATION_DISPATCHED',

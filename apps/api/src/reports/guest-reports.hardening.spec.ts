@@ -53,7 +53,7 @@ describe('GuestReportsService hardening (FR-1.6f lock order, active remediation,
   }
 
   /** Root client (lookup only) + separate tx client; every tx call is recorded in order. */
-  function harness(opts: { lockRows?: [number, number]; remediationAttemptNo?: number; state?: ReportState; lockedTokenHash?: string } = {}) {
+  function harness(opts: { lockRows?: [number, number]; remediationAttemptNo?: number; remediationStatus?: string; state?: ReportState; lockedTokenHash?: string } = {}) {
     const order: string[] = [];
     const [orgRows, repRows] = opts.lockRows ?? [1, 1];
     const rec = <T>(name: string, value: T) => vi.fn(async () => (order.push(name), value));
@@ -92,9 +92,10 @@ describe('GuestReportsService hardening (FR-1.6f lock order, active remediation,
         findFirst: vi.fn(async ({ where }: any) => {
           order.push('remediation:read');
           if (where.id === REM_OLD) return { id: REM_OLD, attemptNo: 1 };
-          if (where.id === REM_ACTIVE) return { id: REM_ACTIVE, attemptNo: 2 };
+          if (where.id === REM_ACTIVE) return { id: REM_ACTIVE, attemptNo: 2, status: opts.remediationStatus ?? 'DEPLOYED' };
           return null;
         }),
+        updateMany: rec('remediation:update', { count: 1 }),
       },
       retestEvidence: { create: rec('evidence:insert', { id: 'e1', attemptNo: 2, fixConfirmed: true, createdAt: new Date() }) },
       discussionMessage: { create: rec('comment:insert', { id: 'm1', lane: 'RESEARCHER_ORG', senderActorType: 'GUEST', createdAt: new Date() }) },
@@ -153,6 +154,7 @@ describe('GuestReportsService hardening (FR-1.6f lock order, active remediation,
       'savepoint bbt_researcher_response',
       'remediation:read',
       'evidence:insert',
+      'remediation:update',
       'report:update',
       'audit:append',
       'nonce:insert',
@@ -160,6 +162,15 @@ describe('GuestReportsService hardening (FR-1.6f lock order, active remediation,
     ]);
     // The only root-client query is the non-locking SECURITY DEFINER context lookup.
     expect(h.root.$queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a retest of a fix nobody has recorded as deployed', async () => {
+    const h = harness({ remediationStatus: 'PROPOSED' });
+    const { sig, dto } = await verify(REM_ACTIVE);
+    await expect(new GuestReportsService(h.root, h.audit as any).mutateGuestReport(REPORT_ID, RAW_TOKEN, sig, dto)).rejects.toThrow(
+      ConflictException,
+    );
+    expect(h.order).not.toContain('report:update');
   });
 
   it('rejects a retest bound to an earlier (non-active) remediation attempt (FR-1.6f.2)', async () => {

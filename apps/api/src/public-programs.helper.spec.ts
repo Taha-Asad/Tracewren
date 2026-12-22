@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { fetchPublicPrograms, fetchPublicProgramBySlug } from './public-programs.helper.js';
+import { fetchPublicPrograms, publicTargets, fetchPublicProgramBySlug } from './public-programs.helper.js';
 
 const row = {
   program_id: 'p-1',
@@ -14,6 +14,8 @@ const row = {
   org_slug: 'acme',
   org_domain: 'acme.com',
   org_domain_verified: true,
+  contact_email: 'security@acme.com',
+  submissions_paused: false,
 };
 
 describe('public-programs.helper (FR-1.5a / FR-2.4)', () => {
@@ -31,6 +33,9 @@ describe('public-programs.helper (FR-1.5a / FR-2.4)', () => {
       outOfScope: [],
       createdAt: row.created_at,
       organization: { id: 'org-1', name: 'Acme', slug: 'acme', domain: 'acme.com', domainVerified: true },
+      contactEmail: 'security@acme.com',
+      submissionsPaused: false,
+      targets: publicTargets(),
     });
     expect(JSON.stringify(p)).not.toMatch(/recovery|count/i);
   });

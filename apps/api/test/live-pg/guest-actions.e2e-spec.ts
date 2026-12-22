@@ -131,9 +131,9 @@ describe('Live guest actions (bbt_app_runtime, FORCE RLS): locks, nonce idempote
     });
     await superDb.remediationRecord.createMany({
       data: [
-        { id: REM2, reportId: REPORT2, attemptNo: 1, evidenceType: 'CODE_COMMIT' },
+        { id: REM2, reportId: REPORT2, attemptNo: 1, evidenceType: 'CODE_COMMIT', status: 'DEPLOYED' },
         { id: REM_OLD, reportId: REPORT, attemptNo: 1, evidenceType: 'CODE_COMMIT' },
-        { id: REM_ACTIVE, reportId: REPORT, attemptNo: 2, evidenceType: 'CODE_COMMIT' },
+        { id: REM_ACTIVE, reportId: REPORT, attemptNo: 2, evidenceType: 'CODE_COMMIT', status: 'DEPLOYED' },
       ],
     });
 

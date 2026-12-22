@@ -49,8 +49,8 @@ describe('AppController (all route delegations)', () => {
     // Member removal goes through the audited key-lifecycle offboard route (FR-3.8a), not a bare DELETE.
     expect((controller as unknown as Record<string, unknown>).revokeDefender).toBeUndefined();
 
-    await controller.getReports('org-1');
-    expect(appService.getReports).toHaveBeenCalledWith('org-1');
+    await controller.getReports('org-1', '25', 'cur', 'login');
+    expect(appService.getReports).toHaveBeenCalledWith('org-1', { limit: 25, cursor: 'cur', q: 'login' });
 
     await controller.createReport('org-1', { title: 'Bug', organizationId: 'evil', orgSlug: 'spoofed' });
     expect(appService.createReport).toHaveBeenCalledWith({
@@ -62,8 +62,8 @@ describe('AppController (all route delegations)', () => {
     // FR-4.4: rescoring goes through the audited POST v1/reports/:id/cvss only.
     expect((controller as unknown as Record<string, unknown>).patchCvss).toBeUndefined();
 
-    await controller.assignDefender('rep-1', 'org-1', { defenderId: 'u-2' });
-    expect(appService.assignDefender).toHaveBeenCalledWith('rep-1', { defenderId: 'u-2' }, 'org-1');
+    await controller.assignDefender('rep-1', 'org-1', { defenderId: 'u-2' }, 'user-1');
+    expect(appService.assignDefender).toHaveBeenCalledWith('rep-1', { defenderId: 'u-2' }, 'org-1', 'user-1');
 
     await controller.getDiscussions('rep-1', 'org-1');
     expect(appService.getDiscussions).toHaveBeenCalledWith('rep-1', 'org-1');

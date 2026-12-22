@@ -1,0 +1,235 @@
+/**
+ * Gaps G-01, G-14, G-22, G-25 and G-27, over HTTP as the runtime role: an invited researcher joins a private
+ * program, reports to it, answers, adds files, retests, withdraws and asks for public credit. A guest does the
+ * same file steps with a signature. Every refusal that keeps other people out is checked too.
+ */
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import * as openpgp from 'openpgp';
+import request from 'supertest';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import type { PrismaClient } from '@prisma/client';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { buildCanonicalGuestPopMessage, type GuestMutationAction } from '../../src/crypto/guest-signature.helper.js';
+import { AuditService } from '../../src/audit/audit.service.js';
+import { bootLiveApp, fakeStore, seal, sessionFor, unseal, v6Pair, type Pair } from '../setup/live-app.js';
+import { keyPacketFor } from '../setup/key-packet.js';
+
+const ORG = randomUUID(), PROGRAM = randomUUID(), OWNER = randomUUID(), RES = randomUUID(), OTHER = randomUUID();
+
+describe('Researcher with an account, and guest files (live)', () => {
+  let app: NestExpressApplication, db: PrismaClient, base: string;
+  let store: Awaited<ReturnType<typeof fakeStore>>;
+  let owner = '', res = '', other = '', reportId = '';
+  let recovery: Pair, ownerKey: Pair, resKey: Pair, guestKey: Pair;
+
+  const http = () => request(base);
+  const as = (t: request.Test, token: string) => t.set('Authorization', `Bearer ${token}`);
+  const act = (id: string, body: object, token = res) => as(http().post(`/api/v1/hunter/reports/${id}/actions`), token).send(body);
+  const version = async (id: string) => (await db.report.findUniqueOrThrow({ where: { id } })).stateVersion;
+  const move = async (targetState: string, extra: object = {}) =>
+    as(http().patch(`/api/v1/reports/${reportId}/state`), owner).send({ targetState, expectedStateVersion: await version(reportId), ...extra });
+
+  beforeAll(async () => {
+    store = await fakeStore();
+    ({ app, superDb: db, base } = await bootLiveApp());
+    [recovery, ownerKey, resKey, guestKey] = await Promise.all(['Recovery', 'Owner', 'Researcher', 'Guest'].map(v6Pair));
+    await db.organization.create({ data: { id: ORG, name: 'Private Co', slug: 'private-co', onboardingCompletedAt: new Date() } });
+    await db.user.createMany({
+      data: [
+        { id: OWNER, email: 'owner@private.test', fullName: 'Olive Owner' },
+        { id: RES, email: 'alex@research.test', fullName: 'Alex' },
+        { id: OTHER, email: 'sam@research.test' },
+      ],
+    });
+    await db.userKey.createMany({
+      data: [
+        { userId: OWNER, publicKeyArmor: ownerKey.armor, fingerprint: ownerKey.fingerprint },
+        { userId: RES, publicKeyArmor: resKey.armor, fingerprint: resKey.fingerprint },
+      ],
+    });
+    await db.userMembership.create({ data: { userId: OWNER, organizationId: ORG, role: 'ORG_OWNER', status: 'ACTIVE' } });
+    await db.program.create({
+      data: { id: PROGRAM, organizationId: ORG, name: 'Quiet program', slug: 'quiet', visibility: 'INVITE_ONLY', recoveryPublicKey: recovery.armor, policyMarkdown: 'p', inScopeAssets: ['app.private.test'] },
+    });
+    await db.programDefender.create({ data: { organizationId: ORG, programId: PROGRAM, userId: OWNER, role: 'LEAD_TRIAGER' } });
+    [owner, res, other] = await Promise.all([OWNER, RES, OTHER].map((id) => sessionFor(db, id)));
+  }, 60_000);
+
+  afterAll(async () => {
+    vi.restoreAllMocks();
+    store?.close();
+    await app?.close();
+    await db?.$disconnect();
+  });
+
+  const submit = async (token: string | null) => {
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    const sess = await http().post('/api/v1/submission-sessions').set(headers).send({ organizationId: ORG, programId: PROGRAM, turnstileToken: 'ok' });
+    if (sess.status !== 201) return sess;
+    const { recipientSetVersion } = await db.program.findUniqueOrThrow({ where: { id: PROGRAM } });
+    const payload = await seal('steps', recovery, ownerKey, resKey);
+    const { parseOpenPgpV6EncryptedMessage } = await import('../../src/crypto/openpgp-envelope.helper.js');
+    return http().post('/api/reports/submit').set(headers).send({
+      organizationId: ORG, programId: PROGRAM, submissionSessionToken: sess.body.sessionToken, recipientSetVersion,
+      operationalLabel: 'INJECTION_VULNERABILITY', assetScope: 'app.private.test',
+      titleCiphertext: await seal('title', recovery, ownerKey, resKey), encryptedPayload: payload,
+      payloadBodySha256: parseOpenPgpV6EncryptedMessage(payload).seipdv2BodySha256, hunterId: RES,
+    });
+  };
+
+  it('G-27: only an invited researcher can see, join and report to a private program', async () => {
+    expect((await as(http().get('/api/v1/hunter/programs/quiet'), res)).status).toBe(403);
+    expect((await http().get('/api/v1/public/programs/quiet')).status).toBe(404);
+    expect((await submit(res)).status).toBe(404);
+
+    const sent = await as(http().post('/api/v1/invitations/send'), owner).set('x-organization-id', ORG).send({ email: 'Alex@research.test', role: 'RESEARCHER', programName: 'Quiet program', programSlug: 'quiet' });
+    expect(sent.status, JSON.stringify(sent.body)).toBe(200);
+    expect(sent.body.directAccepted).toBe(false);
+    const link = new URL(sent.body.onboardingUrl);
+    expect(link.pathname).toBe('/programs/quiet/join');
+    const token = link.searchParams.get('token')!;
+
+    const seen = await http().post('/api/v1/invitations/lookup').send({ token });
+    expect(seen.body).toMatchObject({ kind: 'RESEARCHER', programName: 'Quiet program', status: 'OPEN', role: null });
+    expect((await as(http().post('/api/v1/invitations/accept'), other).send({ token })).status).toBe(403);
+    expect((await as(http().post('/api/v1/invitations/accept'), res).send({ token })).status).toBe(200);
+    expect((await as(http().post('/api/v1/invitations/accept'), res).send({ token })).status).toBe(409);
+    expect((await http().post('/api/v1/invitations/lookup').send({ token: 'f'.repeat(48) })).status).toBe(404);
+
+    const mine = await as(http().get('/api/v1/hunter/programs/quiet'), res);
+    expect(mine.body).toMatchObject({ slug: 'quiet', visibility: 'INVITE_ONLY', inScope: ['app.private.test'], submissionsPaused: false });
+    const keyring = await as(http().get('/api/v1/hunter/programs/quiet/keyring'), res);
+    expect(keyring.status).toBe(200);
+    expect(keyring.text).toContain('BEGIN PGP PUBLIC KEY BLOCK');
+    expect((await as(http().get('/api/v1/hunter/programs/quiet/keyring'), other)).status).toBe(403);
+    // Joining as a researcher gives no team access at all.
+    expect((await as(http().get('/api/v1/reports'), res).set('x-organization-id', ORG)).status).toBe(403);
+
+    const done = await submit(res);
+    expect(done.status, JSON.stringify(done.body)).toBe(201);
+    expect((await submit(null)).status).toBe(404);
+    reportId = (await db.report.findFirstOrThrow({ where: { hunterId: RES } })).id;
+  });
+
+  it('G-01: reads the own report, answers a question and moves it on; nobody else can', async () => {
+    const own = await as(http().get(`/api/v1/hunter/reports/${reportId}`), res);
+    expect(own.status).toBe(200);
+    expect(await unseal(own.body.titleCiphertext, resKey)).toBe('title');
+    expect((await as(http().get(`/api/v1/hunter/reports/${reportId}`), other)).status).toBe(404);
+    expect((await http().get(`/api/v1/hunter/reports/${reportId}`)).status).toBe(401);
+
+    expect((await move('TRIAGING')).status).toBe(200);
+    expect((await move('NEED_MORE_INFO')).status).toBe(200);
+    const body = { action: 'POST_COMMENT', stateVersion: await version(reportId), encryptedBody: await seal('It happens on 2.1', ownerKey, resKey) };
+    expect((await act(reportId, { ...body, encryptedBody: 'plain words' })).status).toBe(400);
+    expect((await act(reportId, body, other)).status).toBe(404);
+    const answered = await act(reportId, body);
+    expect(answered.body).toMatchObject({ state: 'TRIAGING' });
+    expect((await act(reportId, body)).status).toBe(409); // stale version
+
+    // An internal note never reaches the researcher.
+    await db.discussionMessage.create({ data: { reportId, lane: 'REVIEWER_INTERNAL', senderActorType: 'DEFENDER', senderUserId: OWNER, encryptedBody: 'INTERNAL', bodySha256: '0'.repeat(64) } });
+    const again = await as(http().get(`/api/v1/hunter/reports/${reportId}`), res);
+    expect(again.body.messages).toHaveLength(1);
+    expect(JSON.stringify(again.body)).not.toContain('INTERNAL');
+  });
+
+  it('G-14: a signed-in researcher adds a file that the team can open', async () => {
+    const bytes = randomBytes(900);
+    const sha = createHash('sha256').update(bytes).digest('hex');
+    const url = `/api/v1/hunter/reports/${reportId}/attachments`;
+    expect((await as(http().post(`${url}/reserve`), other).send({ exactCiphertextBytes: 900, ciphertextSha256: sha })).status).toBe(404);
+    const slot = await as(http().post(`${url}/reserve`), res).send({ exactCiphertextBytes: 900, ciphertextSha256: sha });
+    expect(slot.status, JSON.stringify(slot.body)).toBe(201);
+    expect((await fetch(slot.body.uploadUrl, { method: 'PUT', body: bytes })).status).toBe(200);
+    const commit = { reservationId: slot.body.reservationId, originalFilenameCiphertext: await seal('poc.png', ownerKey, resKey) };
+    const missingOwn = await as(http().post(`${url}/commit`), res).send({ ...commit, encryptedFileKeyPacket: keyPacketFor(ownerKey.fingerprint) });
+    expect(missingOwn.status).toBe(400);
+    const ok = await as(http().post(`${url}/commit`), res).send({ ...commit, encryptedFileKeyPacket: keyPacketFor(ownerKey.fingerprint, resKey.fingerprint) });
+    expect(ok.status, JSON.stringify(ok.body)).toBe(201);
+
+    const team = await as(http().get(`/api/v1/reports/${reportId}/attachments`), owner);
+    expect(team.status, JSON.stringify(team.body)).toBe(200);
+    expect(Buffer.from(await (await fetch(team.body[0].downloadUrl)).arrayBuffer()).equals(bytes)).toBe(true);
+    expect((await as(http().get(url), res)).body).toHaveLength(1);
+    expect((await as(http().get(url), other)).status).toBe(404);
+  });
+
+  it('G-01 and G-25: retests the deployed fix, then asks for credit that only an admin can publish', async () => {
+    expect((await move('ACCEPTED')).status).toBe(200);
+    const fix = (body: object) => as(http().post(`/api/v1/reports/${reportId}/remediation`), owner).set('x-organization-id', ORG).send(body);
+    expect((await fix({ attemptNo: 1, commitSha: '1'.repeat(40), targetBranch: 'main' })).status).toBe(201);
+    expect((await move('FIX_PROPOSED')).status).toBe(200);
+    expect((await fix({ attemptNo: 1, status: 'DEPLOYED', commitSha: '1'.repeat(40), deploymentEnv: 'Production', deployedVersion: '2.2' })).status).toBe(201);
+    const remediationRecordId = (await db.remediationRecord.findFirstOrThrow({ where: { reportId } })).id;
+    expect((await move('RETEST_PENDING', { remediationRecordId })).status).toBe(200);
+
+    const stateVersion = await version(reportId);
+    expect((await act(reportId, { action: 'REQUEST_CREDIT', stateVersion, creditName: 'Alex R.' })).status).toBe(409);
+    const verified = await act(reportId, { action: 'VERIFIED_RESEARCHER', stateVersion, remediationRecordId, encryptedBody: await seal('fixed', ownerKey, resKey) });
+    expect(verified.body, JSON.stringify(verified.body)).toMatchObject({ state: 'VERIFIED_RESEARCHER' });
+
+    const v = await version(reportId);
+    expect((await act(reportId, { action: 'REQUEST_CREDIT', stateVersion: v, creditName: 'a\u202eb<' })).status).toBe(400);
+    expect((await act(reportId, { action: 'REQUEST_CREDIT', stateVersion: v, creditName: 'Alex R.' })).status).toBe(200);
+    expect((await http().get('/api/v1/public/programs/quiet/acknowledgments')).body).toEqual([]);
+    expect((await as(http().post(`/api/v1/reports/${reportId}/credit`), res).send({ publish: true })).status).toBe(403);
+    expect((await as(http().post(`/api/v1/reports/${reportId}/credit`), owner).send({ publish: true })).body).toMatchObject({ status: 'PUBLISHED' });
+    // A private program thanks nobody in public; once public, the name appears and nothing else does.
+    expect((await http().get('/api/v1/public/programs/quiet/acknowledgments')).body).toEqual([]);
+    await db.program.update({ where: { id: PROGRAM }, data: { visibility: 'PUBLIC' } });
+    const listed = (await http().get('/api/v1/public/programs/quiet/acknowledgments')).body;
+    expect(listed).toEqual([{ name: 'Alex R.', acknowledgedAt: expect.any(String) }]);
+  });
+
+  it('G-22: history names the teammate for the team, and hides teammates from the researcher', async () => {
+    const team = await as(http().get(`/api/v1/audit/events?reportId=${reportId}&limit=100`), owner).set('x-organization-id', ORG);
+    expect(team.body.some((e: any) => e.actorName === 'Olive Owner')).toBe(true);
+    expect(team.body.filter((e: any) => e.actorType === 'HUNTER').every((e: any) => e.actorName === null)).toBe(true);
+    const own = await as(http().get(`/api/v1/hunter/reports/${reportId}`), res);
+    expect(JSON.stringify(own.body)).not.toContain('Olive');
+  });
+
+  it('G-14: a guest adds a file with a signature over its hash; a forged or reused signature is refused', async () => {
+    const id = randomUUID(), guestActorId = randomUUID(), token = randomBytes(32).toString('hex');
+    const sealed = await seal('t', ownerKey, guestKey);
+    await db.report.create({
+      data: {
+        id, organizationId: ORG, programId: PROGRAM, guestActorId, guestTokenHash: createHash('sha256').update(token).digest('hex'), guestPublicKey: guestKey.armor,
+        state: 'TRIAGING', operationalLabel: 'DATA_EXFILTRATION', assetScope: 'a', titleCiphertext: sealed, encryptedPayload: sealed, payloadBodySha256: '1'.repeat(64),
+      },
+    });
+    const proof = async (action: GuestMutationAction, payloadSha256: string, key = guestKey) => {
+      const f = { stateVersion: 1, nonce: randomBytes(16).toString('hex'), issuedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 120_000).toISOString() };
+      const text = buildCanonicalGuestPopMessage({ reportId: id, action, remediationRecordId: null, payloadSha256, ...f });
+      const armored = String(await openpgp.sign({ message: await openpgp.createMessage({ text }), signingKeys: key.privateKey, detached: true, format: 'armored' }));
+      return { f, sig: Buffer.from(armored).toString('base64') };
+    };
+    const url = `/api/v1/reports/${id}/guest/attachments`;
+    const bytes = randomBytes(500), sha = createHash('sha256').update(bytes).digest('hex');
+    const send = (path: string, sig: string, body: object, t = token) => http().post(`${url}/${path}`).set('x-guest-token', t).set('x-guest-signature', sig).send(body);
+
+    const forged = await proof('RESERVE_ATTACHMENT', sha, resKey);
+    expect((await send('reserve', forged.sig, { exactCiphertextBytes: 500, ciphertextSha256: sha, ...forged.f })).status).toBe(401);
+    const good = await proof('RESERVE_ATTACHMENT', sha);
+    const body = { exactCiphertextBytes: 500, ciphertextSha256: sha, ...good.f };
+    expect((await send('reserve', good.sig, body, '0'.repeat(64))).status).toBeGreaterThanOrEqual(401);
+    const slot = await send('reserve', good.sig, body);
+    expect(slot.status, JSON.stringify(slot.body)).toBe(201);
+    expect((await send('reserve', good.sig, body)).status).toBe(409);
+    await fetch(slot.body.uploadUrl, { method: 'PUT', body: bytes });
+
+    const parts = { reservationId: slot.body.reservationId, originalFilenameCiphertext: await seal('log.txt', ownerKey, guestKey), encryptedFileKeyPacket: keyPacketFor(ownerKey.fingerprint, guestKey.fingerprint) };
+    const p = await proof('COMMIT_ATTACHMENT', createHash('sha256').update(`${parts.reservationId}\n${parts.originalFilenameCiphertext}\n${parts.encryptedFileKeyPacket}`).digest('hex'));
+    // The signature covers the wrapped key too: swapping it after signing is refused.
+    expect((await send('commit', p.sig, { ...parts, encryptedFileKeyPacket: keyPacketFor(guestKey.fingerprint), ...p.f })).status).toBe(401);
+    const ok = await send('commit', p.sig, { ...parts, ...p.f });
+    expect(ok.status, JSON.stringify(ok.body)).toBe(201);
+    expect((await http().get(url).set('x-guest-token', token)).body).toHaveLength(1);
+    expect((await http().get(url)).status).toBe(401);
+  });
+
+  it('keeps one valid audit chain through all of it', async () => {
+    expect((await app.get(AuditService).verifyOrganizationChain(ORG, 'private-co')).valid).toBe(true);
+  });
+});

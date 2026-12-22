@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException } from '@nestjs/common';
 import { NotificationStatus, Prisma, ReportState } from '@prisma/client';
 import { parseOpenPgpV6EncryptedMessage } from '../crypto/openpgp-envelope.helper.js';
 import { REOPENABLE_TERMINAL_STATES } from './report-fsm.js';
+import { notifyUsers, programTeam } from '../notifications/inbox.js';
 import { enqueueTeamSlack } from '../notifications/team-slack.js';
 
 /** Encrypted transition fields. Each must be a real OpenPGP v6 message, never plaintext (FR-7.3, FR-7.6). */
@@ -46,11 +47,12 @@ export async function lockDuplicatePair(
   return canonical.id;
 }
 
-/** Transitions whose Class C justification must be kept (FR-7.6 reopen, FR-7.4 timeout closure). */
+/** Transitions whose Class C justification must be kept (FR-7.6 reopen, FR-7.4 timeout closure, FR-7.1 cancelled fix). */
 export function requiresStoredJustification(fromState: ReportState, toState: ReportState): boolean {
   return (
     (REOPENABLE_TERMINAL_STATES.has(fromState) && toState === ReportState.TRIAGING) ||
-    toState === ReportState.CLOSED_UNVERIFIED_TIMEOUT
+    toState === ReportState.CLOSED_UNVERIFIED_TIMEOUT ||
+    (fromState === ReportState.FIX_PROPOSED && toState === ReportState.ACCEPTED)
   );
 }
 
@@ -60,7 +62,13 @@ export interface TransitionRecord {
   displayId: string | null;
   operationalLabel: string | null;
   hunterId: string | null;
-  actorUserId: string;
+  /** Used for the in-app inbox: the assigned person, or the whole program team when nobody is assigned. */
+  programId?: string;
+  assignedDefenderId?: string | null;
+  /** The researcher did this, so the team hears about it; otherwise the researcher does. */
+  byResearcher?: boolean;
+  /** Null for a guest researcher, who has no account. */
+  actorUserId: string | null;
   action: string;
   fromState: ReportState;
   toState: ReportState;
@@ -76,7 +84,7 @@ export interface TransitionRecord {
  */
 export async function recordTransitionSideEffects(tx: Prisma.TransactionClient, t: TransitionRecord): Promise<void> {
   if (requiresStoredJustification(t.fromState, t.toState)) {
-    if (!t.auditJustificationCiphertext) {
+    if (!t.auditJustificationCiphertext || !t.actorUserId) {
       throw new BadRequestException('A Class C auditJustificationCiphertext is required for this transition.');
     }
     await tx.reportTransitionJustification.create({
@@ -102,6 +110,15 @@ export async function recordTransitionSideEffects(tx: Prisma.TransactionClient, 
     fromState: t.fromState,
     toState: t.toState,
   });
+
+  // FR-5.6: the in-app inbox. A teammate assigned to the report also hears about changes others make.
+  const event = { ...t, eventType: 'REPORT_STATE_CHANGED' };
+  if (t.byResearcher) {
+    const team = t.assignedDefenderId || !t.programId ? [t.assignedDefenderId] : await programTeam(tx, t.organizationId, t.programId);
+    await notifyUsers(tx, event, team, t.actorUserId);
+  } else {
+    await notifyUsers(tx, event, [t.hunterId, t.assignedDefenderId], t.actorUserId);
+  }
 
   if (!t.hunterId || t.hunterId === t.actorUserId) return;
   const hunter = await tx.user.findUnique({ where: { id: t.hunterId }, select: { email: true } });

@@ -148,7 +148,10 @@ export class TenantScopeGuard implements CanActivate {
     const adminOnly =
       (method === 'POST' && normalizedPath === '/v1/programs') ||
       (method === 'DELETE' && defenderRoute) ||
-      githubRoute ||
+      // Reading the connected repository, listing commits and checking one are defender work (G-08); FR-6.4 keeps
+      // changing the connection with the owner.
+      (githubRoute && method !== 'GET' && !normalizedPath.endsWith('/github/verify-commit')) ||
+      (githubRoute && membership.role === 'ORG_READONLY') ||
       normalizedPath === '/v1/invitations/send' ||
       normalizedPath === '/v1/invitations/outbox';
 

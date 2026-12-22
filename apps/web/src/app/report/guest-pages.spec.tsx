@@ -217,7 +217,8 @@ describe("Guest Report Restore & Track Pages (FR-1.6a–f, FR-3.2, FR-8.1)", () 
       expect(mutateCall).toBeTruthy();
       const headers = mutateCall?.[1]?.headers as Record<string, string>;
       expect(headers["X-Guest-Token"]).toBe("secret-fragment-token");
-      expect(headers["X-Guest-Signature"]).toContain("-----BEGIN PGP SIGNATURE-----");
+      // A real browser refuses header values with line breaks, so the value must survive the Headers class.
+      expect(atob(new Headers(headers).get("X-Guest-Signature")!)).toContain("-----BEGIN PGP SIGNATURE-----");
       const body = JSON.parse(String(mutateCall?.[1]?.body));
       expect(body.encryptedBody).toContain("-----BEGIN PGP MESSAGE-----");
       expect(body.encryptedBody).not.toContain("Additional stack trace attached.");
@@ -231,7 +232,8 @@ describe("Guest Report Restore & Track Pages (FR-1.6a–f, FR-3.2, FR-8.1)", () 
       expect(rotateCall).toBeTruthy();
       const headers = rotateCall?.[1]?.headers as Record<string, string>;
       expect(headers["X-Guest-Token"]).toBeUndefined();
-      expect(headers["X-Guest-Signature"]).toContain("-----BEGIN PGP SIGNATURE-----");
+      // A real browser refuses header values with line breaks, so the value must survive the Headers class.
+      expect(atob(new Headers(headers).get("X-Guest-Signature")!)).toContain("-----BEGIN PGP SIGNATURE-----");
     });
   });
 });

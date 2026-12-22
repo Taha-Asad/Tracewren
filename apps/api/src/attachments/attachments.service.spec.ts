@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { BadRequestException, ConflictException, ForbiddenException, ServiceUnavailableException } from '@nestjs/common';
 import { UploadReservationStatus } from '@prisma/client';
+import { keyPacketFor } from '../../test/setup/key-packet.js';
 import { AttachmentsService } from './attachments.service.js';
 import { presignR2GetUrl, presignR2PutUrl } from './r2-sigv4.util.js';
 
@@ -96,7 +97,7 @@ describe('FR-3.5b/c R2 SigV4 Presigner & AttachmentsService', () => {
     ).rejects.toThrow(BadRequestException);
 
     // Commit fails closed when R2 HEAD returns 404 (missing object)
-    const validKeyPacket = '-----BEGIN PGP MESSAGE-----\nWRAPPED_K_FILE\n-----END PGP MESSAGE-----';
+    const validKeyPacket = keyPacketFor('ab'.repeat(32));
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(new Response(null, { status: 404 }))
@@ -248,7 +249,7 @@ describe('FR-3.5b/c R2 SigV4 Presigner & AttachmentsService', () => {
     const commitDto = {
       reservationId,
       originalFilenameCiphertext: '-----BEGIN PGP MESSAGE-----\nx\n-----END PGP MESSAGE-----',
-      encryptedFileKeyPacket: '-----BEGIN PGP MESSAGE-----\nx\n-----END PGP MESSAGE-----',
+      encryptedFileKeyPacket: keyPacketFor('ab'.repeat(32)),
     } as any;
     const unbound = { id: reportId, hunterId: 'someone-else', recipients: [] };
 

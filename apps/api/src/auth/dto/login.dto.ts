@@ -6,6 +6,7 @@ import {
   IsOptional,
   IsString,
   Length,
+  Matches,
   MaxLength,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
@@ -26,6 +27,11 @@ export class LoginDto {
   @IsNumberString({}, { message: 'TOTP code must consist of numeric digits only.' })
   @Length(6, 6, { message: 'TOTP code must be exactly 6 digits.' })
   totpCode?: string;
+
+  /** Used instead of totpCode when the phone is lost. Each code works once. */
+  @IsOptional()
+  @Matches(/^[A-Za-z0-9 -]{16,24}$/, { message: 'Enter the recovery code as it was shown.' })
+  recoveryCode?: string;
 
   @IsOptional()
   @IsBoolean()

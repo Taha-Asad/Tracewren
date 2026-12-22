@@ -341,6 +341,30 @@ export class KeysService {
     return `# BugBountyTracker Program Keyring: ${resolvedSlug} (recipient_set_version=${recipientSetVersion})\n\n${armorBlocks.join('\n\n')}\n`;
   }
 
+  /** The same keyring for an invitation-only program; the caller has already checked the invitation (FR-1.5b). */
+  async getInvitedProgramKeyringArmor(organizationId: string, programId: string): Promise<string> {
+    const program = await this.runWithTenant(organizationId, (tx) =>
+      tx.program.findFirst({
+        where: { id: programId, organizationId },
+        select: {
+          slug: true,
+          recipientSetVersion: true,
+          recoveryPublicKey: true,
+          defenders: {
+            where: { isActive: true },
+            select: { user: { select: { keys: { where: { isActive: true }, select: { publicKeyArmor: true } } } } },
+          },
+        },
+      }),
+    );
+    if (!program?.recoveryPublicKey?.includes('-----BEGIN PGP PUBLIC KEY BLOCK-----')) {
+      throw new NotFoundException('This program has not published its encryption keys yet.');
+    }
+    const team = program.defenders.flatMap((d) => d.user.keys).map((k) => k.publicKeyArmor.trim());
+    const blocks = [program.recoveryPublicKey.trim(), ...team];
+    return `# BugBountyTracker Program Keyring: ${program.slug} (recipient_set_version=${program.recipientSetVersion})\n\n${blocks.join('\n\n')}\n`;
+  }
+
   /**
    * Returns a REPORT_RECIPIENT-gated, Class-C-stripped report view (SRS FR-1.2b).
    * - ORG_READONLY and non-CLASS_C recipients never receive Class C fields (riskRationaleCiphertext,

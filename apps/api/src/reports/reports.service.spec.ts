@@ -132,6 +132,7 @@ describe('ReportsService (End-to-End Vertical Slice)', () => {
     mockPrisma.program.findFirst.mockResolvedValue(null);
 
     await expect(service.submitReport(makeValidDto() as any)).rejects.toThrowError(NotFoundException);
+    expect(mockPrisma.program.findFirst.mock.calls.at(-1)?.[0].where).toMatchObject({ visibility: 'PUBLIC' });
     expect(mockPrisma.report.create).not.toHaveBeenCalled();
   });
 
@@ -167,7 +168,8 @@ describe('ReportsService (End-to-End Vertical Slice)', () => {
   });
 
   it('rejects intake for invite-only programs', async () => {
-    mockPrisma.program.findFirst.mockResolvedValue({
+    // The rule lives in the query, so this stand-in honours it: a guest may only match PUBLIC programs.
+    mockPrisma.program.findFirst.mockImplementation(async ({ where }: any) => where.visibility === 'PUBLIC' ? null : ({
       id: validProgId,
       organizationId: validOrgId,
       visibility: 'INVITE_ONLY',
@@ -179,7 +181,7 @@ describe('ReportsService (End-to-End Vertical Slice)', () => {
         name: 'Acme',
         slug: 'acme',
       },
-    });
+    }));
 
     await expect(service.submitReport(makeValidDto() as any)).rejects.toThrowError(NotFoundException);
     expect(mockPrisma.report.create).not.toHaveBeenCalled();

@@ -58,7 +58,7 @@ async function bootstrap() {
 
   const port = process.env.PORT ? parseInt(process.env.PORT, 10) : 3001;
   await app.listen(port, '0.0.0.0');
-  logger.log(`Caulvyn API engine running on http://127.0.0.1:${port}/api`);
+  logger.log(`BugBountyTracker API running on http://127.0.0.1:${port}/api`);
 }
 
 await bootstrap();

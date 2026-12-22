@@ -155,7 +155,9 @@ describe('Live core loop: triage -> fix -> retest failed -> second fix -> verifi
 
     // A proposal that is cancelled is superseded; the next proposal is attempt 2.
     const cancelled = await propose(1);
-    expect((await transition('ACCEPTED')).status).toBe(200);
+    // G-09 / FR-6.1b: cancelling a fix needs an encrypted reason.
+    expect((await transition('ACCEPTED')).status).toBe(400);
+    expect((await transition('ACCEPTED', { auditJustificationCiphertext: notes })).status).toBe(200);
     expect((await superDb.remediationRecord.findUniqueOrThrow({ where: { id: cancelled } })).status).toBe('SUPERSEDED');
 
     // Attempt 2: propose, deploy (environment and version required), request retest for exactly that attempt.

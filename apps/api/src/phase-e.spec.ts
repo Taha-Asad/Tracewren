@@ -87,7 +87,8 @@ describe('Phase E — Guest Post-Submission Actions (FR-1.2b, FR-1.6e–f) & 7 C
         create: vi.fn().mockResolvedValue({ id: 'msg-1', lane: 'RESEARCHER_ORG', senderActorType: 'GUEST', createdAt: new Date() }),
       },
       remediationRecord: {
-        findFirst: vi.fn().mockResolvedValue({ id: REM_ID, attemptNo: 1 }),
+        findFirst: vi.fn().mockResolvedValue({ id: REM_ID, attemptNo: 1, status: 'DEPLOYED' }),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
       retestEvidence: {
         create: vi.fn().mockResolvedValue({ id: 'ret-1', attemptNo: 1, fixConfirmed: true, createdAt: new Date() }),

@@ -1,5 +1,6 @@
 import { Injectable, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { flushLiveSignals } from '../live/live-events.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -34,10 +35,16 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
       throw new Error('withTenantContext requires a valid UUID organizationId.');
     }
 
-    return this.$transaction(async (tx) => {
+    let committed: Prisma.TransactionClient | null = null;
+    const result = await this.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_catalog.set_config('app.current_tenant_id', ${cleanOrgId}, true)`;
-      return fn(tx);
+      const value = await fn(tx);
+      committed = tx;
+      return value;
     });
+    // Browsers are told to refresh only after the change is really there.
+    if (committed) flushLiveSignals(committed);
+    return result;
   }
 
   /**

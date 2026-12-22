@@ -9,6 +9,9 @@ import { randomUUID } from 'node:crypto';
 import { ActorType, MembershipRole, Prisma, UploadReservationStatus } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
+import { extractOpenPgpV6KeyFingerprintsFromArmor, parseOpenPgpV6KeyPacket } from '../crypto/openpgp-envelope.helper.js';
+import { notifyUsers, programTeam } from '../notifications/inbox.js';
+import type { ResearcherActor } from '../reports/researcher-actions.js';
 import { QuotaExceededException } from '../database/quota-errors.js';
 import { presignR2GetUrl, presignR2PutUrl, verifyR2ObjectUploaded } from './r2-sigv4.util.js';
 import {
@@ -28,18 +31,54 @@ async function assertCanWriteReportAttachments(
   tx: PrismaService,
   organizationId: string,
   reportId: string,
-  actorUserId: string,
-): Promise<void> {
+  actorUserId: string | null,
+  researcher?: ResearcherActor,
+): Promise<WritableReport> {
   const report = await tx.report.findFirst({
     where: { id: reportId, organizationId },
-    select: { id: true, hunterId: true, recipients: { where: { userId: actorUserId }, select: { id: true }, take: 1 } },
+    select: {
+      id: true,
+      hunterId: true,
+      guestActorId: true,
+      guestPublicKey: true,
+      programId: true,
+      displayId: true,
+      operationalLabel: true,
+      assignedDefenderId: true,
+      state: true,
+      organization: { select: { slug: true } },
+      ...(actorUserId ? { recipients: { where: { userId: actorUserId }, select: { id: true }, take: 1 } } : {}),
+    },
   });
   if (!report) {
     throw new NotFoundException(`Report '${reportId}' not found.`);
   }
-  if (report.hunterId !== actorUserId && (report.recipients ?? []).length === 0) {
+  if (researcher) {
+    if (!isOwnReport(report, researcher)) throw new NotFoundException(`Report '${reportId}' not found.`);
+    if (report.state === 'WITHDRAWN') throw new ConflictException('This report was withdrawn, so files cannot be added.');
+    return report;
+  }
+  const recipients = (report as { recipients?: unknown[] }).recipients ?? [];
+  if (report.hunterId !== actorUserId && recipients.length === 0) {
     throw new ForbiddenException('Only the submitting researcher or a recipient of this report can add attachments.');
   }
+  return report;
+}
+
+interface WritableReport {
+  hunterId: string | null;
+  guestPublicKey: string | null;
+  programId: string;
+  displayId: string | null;
+  operationalLabel: string | null;
+  assignedDefenderId: string | null;
+  organization?: { slug: string };
+}
+
+function isOwnReport(report: { hunterId: string | null; guestActorId?: string | null }, researcher: ResearcherActor): boolean {
+  return researcher.type === ActorType.HUNTER
+    ? report.hunterId === researcher.userId
+    : Boolean(report.guestActorId) && report.guestActorId === researcher.guestActorId;
 }
 
 /** SRS Section 2.6: cluster-wide R2 allocation ceiling (9.5 GiB). The per-tenant 1 GiB cap is organizations.storage_quota_bytes. */
@@ -68,9 +107,10 @@ export class AttachmentsService {
   async reserveUpload(
     organizationId: string,
     reportId: string,
-    actorUserId: string,
+    actorUserId: string | null,
     actorRole: MembershipRole | string | undefined,
     dto: ReserveAttachmentUploadDto,
+    researcher?: ResearcherActor,
   ) {
     if (actorRole === MembershipRole.ORG_READONLY) {
       throw new ForbiddenException('ORG_READONLY members cannot upload report attachments.');
@@ -89,7 +129,7 @@ export class AttachmentsService {
 
     return this.runWithTenant(organizationId, async (tx) => {
       // Authorize before any quota is charged.
-      await assertCanWriteReportAttachments(tx, organizationId, reportId, actorUserId);
+      await assertCanWriteReportAttachments(tx, organizationId, reportId, actorUserId, researcher);
 
       const existingCount = await tx.attachment.count({ where: { reportId } });
       if (existingCount >= MAX_ATTACHMENTS_PER_REPORT) {
@@ -153,26 +193,26 @@ export class AttachmentsService {
   async commitAttachment(
     organizationId: string,
     reportId: string,
-    actorUserId: string,
+    actorUserId: string | null,
     actorRole: MembershipRole | string | undefined,
     dto: CommitAttachmentDto,
+    researcher?: ResearcherActor,
   ) {
     if (actorRole === MembershipRole.ORG_READONLY) {
       throw new ForbiddenException('ORG_READONLY members cannot commit report attachments.');
     }
-    const keyPacket = (dto.encryptedFileKeyPacket || '').trim();
-    if (
-      !keyPacket.startsWith('-----BEGIN PGP MESSAGE-----') ||
-      !keyPacket.endsWith('-----END PGP MESSAGE-----')
-    ) {
-      throw new BadRequestException(
-        'encryptedFileKeyPacket must be an ASCII-armored OpenPGP v6 message wrapping the per-file session key (FR-3.5b).',
-      );
-    }
+    const { recipientFingerprints } = parseOpenPgpV6KeyPacket(dto.encryptedFileKeyPacket.trim());
 
     return this.runWithTenant(organizationId, async (tx) => {
       // A reservation alone is not authority: the committer must still be able to read the report.
-      await assertCanWriteReportAttachments(tx, organizationId, reportId, actorUserId);
+      const report = await assertCanWriteReportAttachments(tx, organizationId, reportId, actorUserId, researcher);
+      // FR-1.2b: files are Class B, so the submitting researcher can always open them, whoever adds them.
+      if (report.guestPublicKey) {
+        const own = extractOpenPgpV6KeyFingerprintsFromArmor(report.guestPublicKey).allFingerprints;
+        if (!own.some((fp) => recipientFingerprints.includes(fp))) {
+          throw new BadRequestException('The file must also be encrypted for the researcher who sent this report.');
+        }
+      }
       const now = new Date();
       const reservation = await tx.uploadReservation.findFirst({
         where: {
@@ -240,10 +280,11 @@ export class AttachmentsService {
       await this.auditService.appendEvent(
         {
           organizationId,
-          organizationSlug: organizationId,
+          organizationSlug: report.organization?.slug ?? organizationId,
           reportId,
-          actorType: ActorType.DEFENDER,
-          actorUserId,
+          actorType: researcher?.type ?? ActorType.DEFENDER,
+          actorUserId: researcher?.type === ActorType.HUNTER ? researcher.userId : actorUserId,
+          actorGuestActorId: researcher?.type === ActorType.GUEST ? researcher.guestActorId : null,
           action: 'ATTACHMENT_COMMITTED',
           targetEntityType: 'ATTACHMENT',
           targetEntityId: attachment.id,
@@ -251,6 +292,14 @@ export class AttachmentsService {
         },
         tx as unknown as Prisma.TransactionClient,
       );
+
+      const event = { organizationId, reportId, eventType: 'FILE_ADDED', displayId: report.displayId, operationalLabel: report.operationalLabel };
+      const people = !researcher
+        ? [report.hunterId]
+        : report.assignedDefenderId
+          ? [report.assignedDefenderId]
+          : await programTeam(tx, organizationId, report.programId);
+      await notifyUsers(tx, event, people, actorUserId);
 
       return {
         success: true,
@@ -273,18 +322,19 @@ export class AttachmentsService {
   async listAttachments(
     organizationId: string,
     reportId: string,
-    actorUserId: string,
+    actorUserId: string | null,
     actorRole: MembershipRole | string | undefined,
+    researcher?: ResearcherActor,
   ) {
     return this.runWithTenant(organizationId, async (tx) => {
       const report = await tx.report.findFirst({
         where: { id: reportId, organizationId },
         include: {
-          recipients: { where: { userId: actorUserId } },
+          ...(actorUserId ? { recipients: { where: { userId: actorUserId } } } : {}),
           attachments: { orderBy: { createdAt: 'asc' } },
         },
       });
-      if (!report) {
+      if (!report || (researcher && !isOwnReport(report, researcher))) {
         throw new NotFoundException(`Report '${reportId}' not found.`);
       }
 
@@ -293,7 +343,8 @@ export class AttachmentsService {
       // binding uses the audited recovery path. ORG_READONLY keeps metadata-only visibility.
       const isReadOnly = actorRole === MembershipRole.ORG_READONLY;
       const isAuthorized =
-        !isReadOnly && (report.hunterId === actorUserId || (report.recipients ?? []).length > 0);
+        Boolean(researcher) ||
+        (!isReadOnly && (report.hunterId === actorUserId || ((report as { recipients?: unknown[] }).recipients ?? []).length > 0));
 
       if (!isAuthorized && !isReadOnly) {
         throw new ForbiddenException('Caller is not an authorized recipient for this report.');

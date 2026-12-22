@@ -1,4 +1,4 @@
-import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 
 export class CreateProgramDto {
   @IsOptional()
@@ -33,6 +33,11 @@ export class CreateProgramDto {
   @IsString({ each: true })
   @MaxLength(300, { each: true })
   outOfScope?: string[];
+
+  @IsOptional()
+  @IsEmail({}, { message: 'Enter a valid contact email address.' })
+  @MaxLength(254)
+  contactEmail?: string;
 
   @IsOptional()
   @IsString()

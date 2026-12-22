@@ -9,6 +9,7 @@ import {
   generateGuestNonceHex,
   isArmoredPgpMessage,
   parseProgramKeyringArmor,
+  signatureHeader,
   signGuestPopPayload,
 } from "@/lib/openpgp-v6";
 import { listEncryptedKeys } from "@/lib/key-vault";
@@ -237,7 +238,7 @@ export function useGuestReport() {
         headers: {
           "Content-Type": "application/json",
           "X-Guest-Token": accessToken.trim(),
-          "X-Guest-Signature": detachedSignatureArmor,
+          "X-Guest-Signature": signatureHeader(detachedSignatureArmor),
         },
         body: JSON.stringify({
           action,
@@ -300,7 +301,7 @@ export function useGuestReport() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-Guest-Signature": detachedSignatureArmor,
+          "X-Guest-Signature": signatureHeader(detachedSignatureArmor),
         },
         body: JSON.stringify({
           stateVersion,

@@ -159,6 +159,11 @@ export class CheckpointSigner {
 
   /** Signs RFC8785_JCS(payload) with Ed25519 and returns 128-char hex signature. */
   signReceipt(payload: CheckpointReceiptPayload): { checkpointKeyId: string; signatureHex: string } {
+    return this.signDocument(payload);
+  }
+
+  /** Signs RFC8785_JCS of any export document with the checkpoint key (FR-7.7a.3). */
+  signDocument(payload: unknown): { checkpointKeyId: string; signatureHex: string } {
     this.ensureKeyLoaded();
     const canonical = canonicalizeJson(payload);
     const sig = cryptoSign(null, Buffer.from(canonical, 'utf8'), this.privateKey!);

@@ -642,3 +642,8 @@ export async function createReportRewrapper(params: { privateKeyArmored: string;
     },
   };
 }
+
+/** An armored signature has line breaks, which HTTP headers cannot carry, so it travels as one line of base64. */
+export function signatureHeader(armored: string): string {
+  return btoa(armored);
+}

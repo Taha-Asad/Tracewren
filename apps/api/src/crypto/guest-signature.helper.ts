@@ -8,6 +8,9 @@ export type GuestMutationAction =
   | 'WITHDRAW_REPORT'
   | 'VERIFIED_RESEARCHER'
   | 'RETEST_FAILED'
+  | 'REQUEST_CREDIT'
+  | 'RESERVE_ATTACHMENT'
+  | 'COMMIT_ATTACHMENT'
   | 'ROTATE_GUEST_TOKEN';
 
 export interface GuestPopPayloadInput {
@@ -42,6 +45,17 @@ export function buildCanonicalGuestPopMessage(input: GuestPopPayloadInput): stri
 }
 
 /**
+ * Header values cannot hold line breaks, so browsers send the armored signature as one line of base64 (G-28).
+ * An armored value is still read as it is, for callers that are not limited to headers.
+ */
+export function readSignatureHeader(value: string | undefined): string | undefined {
+  const text = value?.trim();
+  if (!text || text.startsWith('-----BEGIN')) return text;
+  if (text.length > 8192 || !/^[A-Za-z0-9+/]+={0,2}$/.test(text)) return undefined;
+  return Buffer.from(text, 'base64').toString('utf8').trim();
+}
+
+/**
  * Verifies an RFC 9580 OpenPGP v6 detached Ed25519 signature (`X-Guest-Signature`) over
  * the canonical RFC 8785 JCS payload against `REPORT.guest_public_key` (SRS FR-1.6e–f).
  */
@@ -56,7 +70,8 @@ export async function verifyGuestDetachedSignature(params: {
   detachedSigSha256: string;
   expiresAtDate: Date;
 }> {
-  const { guestPublicKeyArmor, detachedSignatureArmor, payload } = params;
+  const { guestPublicKeyArmor, payload } = params;
+  const detachedSignatureArmor = readSignatureHeader(params.detachedSignatureArmor);
   const nowMs = (params.now ?? new Date()).getTime();
 
   if (!detachedSignatureArmor?.trim()) {

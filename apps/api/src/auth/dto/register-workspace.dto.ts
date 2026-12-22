@@ -63,7 +63,7 @@ export class RegisterWorkspaceDto {
 
   @IsNotEmpty({ message: 'Master passphrase is required.' })
   @IsString()
-  @MinLength(8, { message: 'Master passphrase must be at least 8 characters long.' })
+  @MinLength(12, { message: 'Use at least 12 characters.' })
   @MaxLength(128, { message: 'Master passphrase cannot exceed 128 characters.' })
   password!: string;
 
@@ -81,4 +81,15 @@ export class RegisterWorkspaceDto {
 
   @IsOptional()
   agreedToTerms?: boolean;
+
+  /** Versions the person ticked. Required only once the matching document is published. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  acceptedTermsVersion?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  acceptedPrivacyVersion?: string;
 }

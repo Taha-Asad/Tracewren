@@ -144,6 +144,22 @@ export function extractOpenPgpV6KeyFingerprintsFromArmor(armor: string): {
 }
 
 /**
+ * Recipients of an armored message that holds only wrapped session keys (FR-3.5b encrypted_file_key_packet):
+ * one or more v6 PKESK packets and nothing else.
+ */
+export function parseOpenPgpV6KeyPacket(armor: string): { recipientFingerprints: string[] } {
+  const packets = parseOpenPgpPackets(decodeRadix64Armor(armor, 'PGP MESSAGE'));
+  const recipientFingerprints = packets.map((pkt) => {
+    if (pkt.tag !== 1 || pkt.body.length < 35 || pkt.body[0] !== 6 || pkt.body[1] !== 33 || pkt.body[2] !== 6) {
+      throw new BadRequestException('encryptedFileKeyPacket may hold only identified OpenPGP v6 PKESK packets.');
+    }
+    return pkt.body.subarray(3, 35).toString('hex').toLowerCase();
+  });
+  if (recipientFingerprints.length === 0) throw new BadRequestException('encryptedFileKeyPacket has no recipient.');
+  return { recipientFingerprints };
+}
+
+/**
  * Parses an ASCII-armored RFC 9580 OpenPGP v6 encrypted message (`-----BEGIN PGP MESSAGE-----`),
  * verifying at least one v6 PKESK packet (Tag 1, v6) and a single SEIPDv2 AEAD packet (Tag 18, v2).
  */

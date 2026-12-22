@@ -19,6 +19,8 @@ export const BATCH_START_BUDGET_MS = 8_000;
 export const DEADLINE_LIMIT = 50;
 export const R2_CLAIM_LIMIT = 10;
 export const PURGE_LIMIT = 200;
+/** FR-5.6c: how long a deleted notification can still be restored. */
+export const DELETED_NOTIFICATION_HOURS = 24;
 
 const TX_OPTIONS = { maxWait: 1_000, timeout: 2_000 } as const; // connection wait 1 s (Section 2.6)
 const TENANT_TX_OPTIONS = { maxWait: 1_000, timeout: 5_000 } as const;
@@ -28,6 +30,7 @@ interface Phase1Result {
   locked: boolean;
   purged_sessions?: number;
   purged_nonces?: number;
+  purged_notifications?: number;
   deadlines?: Array<{ report_id: string; organization_id: string }>;
   claims?: R2Claim[];
   has_more_deadline_backlog?: boolean;
@@ -41,6 +44,7 @@ export interface LifecycleRunSummary {
   batches: number;
   purged_sessions: number;
   purged_nonces: number;
+  purged_notifications: number;
   deadlines_applied: number;
   deadline_tenant_failures: number;
   capacity_pauses_resumed: number;
@@ -77,6 +81,7 @@ export class LifecycleCronService {
       batches: 0,
       purged_sessions: 0,
       purged_nonces: 0,
+      purged_notifications: 0,
       deadlines_applied: 0,
       deadline_tenant_failures: 0,
       capacity_pauses_resumed: 0,
@@ -109,6 +114,7 @@ export class LifecycleCronService {
       summary.batches += 1;
       summary.purged_sessions += phase1.purged_sessions ?? 0;
       summary.purged_nonces += phase1.purged_nonces ?? 0;
+      summary.purged_notifications += phase1.purged_notifications ?? 0;
 
       const failedTenants = await this.applyDeadlines(phase1.deadlines ?? [], now, summary);
       if (failedTenants > 0) deadlineFailed = true; // left untouched; a later run picks them up again
@@ -193,7 +199,19 @@ export class LifecycleCronService {
         SELECT bbt_core.fn_cron_evaluate_overdue_deadlines(
           ${now}::timestamptz, ${DEADLINE_LIMIT}::int, ${R2_CLAIM_LIMIT}::int, ${PURGE_LIMIT}::int
         ) AS result`;
-      return rows[0]?.result ?? { locked: false };
+      const result = rows[0]?.result ?? { locked: false };
+      if (!result.locked) return result;
+      // FR-5.6d: deleted inbox rows join this transaction's bounded purge, after their time for Undo.
+      const inbox = await tx.$queryRaw<Array<{ result: { purged: number; has_more: boolean } }>>`
+        SELECT bbt_core.fn_cron_purge_deleted_notifications(
+          ${now}::timestamptz, make_interval(hours => ${DELETED_NOTIFICATION_HOURS}::int), ${PURGE_LIMIT}::int
+        ) AS result`;
+      const purge = inbox?.[0]?.result;
+      return {
+        ...result,
+        purged_notifications: purge?.purged ?? 0,
+        has_more_purge_backlog: result.has_more_purge_backlog === true || purge?.has_more === true,
+      };
     }, TX_OPTIONS);
   }
 

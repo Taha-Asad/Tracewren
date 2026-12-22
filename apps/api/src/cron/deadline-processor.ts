@@ -1,5 +1,6 @@
 import { ActorType, NotificationStatus, Prisma, ReportState } from '@prisma/client';
 import type { AuditService } from '../audit/audit.service.js';
+import { notifyUsers } from '../notifications/inbox.js';
 import { enqueueTeamSlack } from '../notifications/team-slack.js';
 
 /**
@@ -117,6 +118,9 @@ export async function applyTenantDeadlines(params: {
       slaRemediationDue: true,
       slaTriageAlertedAt: true,
       slaRemediationAlertedAt: true,
+      operationalLabel: true,
+      hunterId: true,
+      assignedDefenderId: true,
       hunter: { select: { email: true } },
       assignedDefender: { select: { email: true } },
     },
@@ -170,6 +174,20 @@ export async function applyTenantDeadlines(params: {
       fromState: report.state,
       toState: closeTo ?? report.state,
     });
+
+    await notifyUsers(
+      tx,
+      {
+        organizationId,
+        reportId: report.id,
+        eventType: outcome,
+        displayId: report.displayId,
+        operationalLabel: report.operationalLabel,
+        fromState: report.state,
+        toState: closeTo ?? report.state,
+      },
+      closeTo ? [report.hunterId, report.assignedDefenderId] : [report.assignedDefenderId],
+    );
 
     // Closures notify the submitting researcher; SLA breaches notify the assigned defender.
     // Guest reporters have no e-mail on file and follow status through their tracking link.

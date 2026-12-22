@@ -117,11 +117,11 @@ describe('EmailService & EmailController', () => {
       sentAt: '2026-11-19T00:00:00Z',
     });
 
-    expect(html).toContain('Security Triage Invitation');
     expect(html).toContain('Taha Security &lt;Scope&gt;');
     expect(html).toContain('LEAD_TRIAGER');
     expect(html).toContain('http://localhost:3000/onboarding?token=abc');
-    expect(html).toContain('outbox-123');
+    expect(html).toContain('expires in 7 days');
+    expect(html).not.toMatch(/BugBountyTrack[^e]/);
   });
 
   it('should read EMAIL_* env vars and dispatch rendered EJS via nodemailer', async () => {
@@ -152,7 +152,7 @@ describe('EmailService & EmailController', () => {
     const mailArgs = sendMailMock.mock.calls[0][0];
     expect(mailArgs.to).toBe('triager@example.com');
     expect(mailArgs.html).toContain('Taha Security Program');
-    expect(mailArgs.html).toContain('Accept Invitation &amp; Initialize Keys');
+    expect(mailArgs.html).toContain('Accept the invitation');
   });
   it('takes the invitation sender from the authenticated inviter and ignores a client-supplied reply-to', async () => {
     process.env.EMAIL_HOST = 'smtp.example.com';

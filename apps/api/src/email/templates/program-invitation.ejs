@@ -9,88 +9,32 @@
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f4f7f5; padding: 32px 16px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width: 600px; background-color: #ffffff; border: 1px solid #d8e2dc; border-radius: 10px; overflow: hidden;">
-          <!-- Header -->
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width: 560px; background-color: #ffffff; border: 1px solid #d8e2dc; border-radius: 10px;">
           <tr>
-            <td style="background-color: #0b2e22; padding: 24px 28px;">
-              <p style="margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a8e6cf;">
-                BugBountyTrack · Zero-Knowledge Triage
-              </p>
-              <h1 style="margin: 8px 0 0 0; font-size: 20px; font-weight: 700; color: #ffffff;">
-                <%= directAccepted ? 'Workspace Access Granted' : 'Security Triage Invitation' %>
+            <td style="padding: 32px 28px;">
+              <p style="margin: 0 0 20px 0; font-size: 15px; font-weight: 700; color: #16654c;">BugBountyTracker</p>
+              <h1 style="margin: 0 0 16px 0; font-size: 22px; line-height: 1.3; font-weight: 700; color: #112d34;">
+                <%= directAccepted ? 'You were added to ' + programName : 'You are invited to ' + programName %>
               </h1>
-            </td>
-          </tr>
-
-          <!-- Body -->
-          <tr>
-            <td style="padding: 28px;">
-              <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #112d34;">
-                Hello,
+              <p style="margin: 0 0 24px 0; font-size: 16px; line-height: 1.6;">
+                <strong><%= inviter %></strong><% if (inviterEmail) { %> (<%= inviterEmail %>)<% } %>
+                <%= directAccepted ? 'added you' : 'invited you' %> as <strong><%= role %></strong>.
+                <% if (!directAccepted) { %>The invitation works for this email address only and expires in 7 days.<% } %>
               </p>
-
-              <% if (directAccepted) { %>
-                <p style="margin: 0 0 18px 0; font-size: 15px; line-height: 1.6; color: #112d34;">
-                  You have been directly added to the triage team for
-                  <strong><%= programName %></strong> as a
-                  <strong><%= role %></strong> by <strong><%= inviter %></strong>.
-                  Your workspace clearance is active immediately.
-                </p>
-              <% } else { %>
-                <p style="margin: 0 0 18px 0; font-size: 15px; line-height: 1.6; color: #112d34;">
-                  <strong><%= inviter %></strong> (<%= inviterEmail %>) has invited you to join the
-                  security triage team for <strong><%= programName %></strong> as a
-                  <strong><%= role %></strong>.
-                </p>
-              <% } %>
-
-              <!-- Scope Summary Card -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f7faf8; border: 1px solid #d8e2dc; border-radius: 8px; margin-bottom: 24px;">
-                <tr>
-                  <td style="padding: 16px;">
-                    <p style="margin: 0 0 6px 0; font-size: 12px; color: #526a63;">
-                      <strong>Program Scope:</strong> <%= programName %>
-                    </p>
-                    <p style="margin: 0 0 6px 0; font-size: 12px; color: #526a63;">
-                      <strong>Assigned Role:</strong> <%= role %>
-                    </p>
-                    <p style="margin: 0; font-size: 12px; color: #526a63;">
-                      <strong>Dispatched By:</strong> <%= inviter %> (<%= inviterEmail %>)
-                    </p>
-                  </td>
-                </tr>
-              </table>
-
-              <!-- Primary CTA -->
               <table role="presentation" cellspacing="0" cellpadding="0" style="margin: 0 0 24px 0;">
                 <tr>
                   <td style="border-radius: 6px; background-color: #16654c;">
-                    <a href="<%= effectiveActionUrl %>"
-                       style="display: inline-block; padding: 12px 24px; font-size: 14px; font-weight: 600; color: #ffffff; text-decoration: none; border-radius: 6px;">
-                      <%= buttonLabel %>
-                    </a>
+                    <a href="<%= effectiveActionUrl %>" style="display: inline-block; padding: 14px 24px; font-size: 16px; font-weight: 600; color: #ffffff; text-decoration: none;"><%= buttonLabel %></a>
                   </td>
                 </tr>
               </table>
-
-              <p style="margin: 0 0 8px 0; font-size: 12px; color: #526a63;">
-                If the button above does not work, copy and paste this URL into your browser:
-              </p>
-              <p style="margin: 0; font-size: 12px; word-break: break-all; color: #16654c;">
-                <%= effectiveActionUrl %>
-              </p>
+              <p style="margin: 0 0 6px 0; font-size: 14px; color: #526a63;">If the button does not work, open this address:</p>
+              <p style="margin: 0; font-size: 14px; word-break: break-all; color: #16654c;"><%= effectiveActionUrl %></p>
             </td>
           </tr>
-
-          <!-- Footer -->
           <tr>
-            <td style="background-color: #f7faf8; border-top: 1px solid #d8e2dc; padding: 16px 28px;">
-              <p style="margin: 0 0 4px 0; font-size: 11px; color: #64748b;">
-                Outbox Reference: <code><%= outboxId %></code> · Dispatched: <%= sentAt %>
-              </p>
-              <p style="margin: 0; font-size: 11px; color: #64748b;">
-                This invitation expires in 7 days. Do not forward this link.
-              </p>
+            <td style="background-color: #f7faf8; border-top: 1px solid #d8e2dc; padding: 16px 28px; font-size: 13px; color: #526a63;">
+              If you did not expect this, you can ignore it. Do not forward this email.
             </td>
           </tr>
         </table>

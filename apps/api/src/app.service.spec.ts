@@ -41,6 +41,7 @@ function createMockPrisma() {
     },
     remediationRecord: {
       findFirst: vi.fn(),
+      findMany: vi.fn().mockResolvedValue([]),
       upsert: vi.fn(),
       create: vi.fn(),
       findUnique: vi.fn(),
@@ -413,13 +414,9 @@ describe('AppService (complete line coverage)', () => {
           hunter: null,
         },
       ]);
-      prisma.programDefender.findFirst.mockResolvedValueOnce({
-        user: { fullName: 'Lead Def', email: 'lead@x.com' },
-      });
-
-      const list = await service.getReports(orgId);
+      const { items: list } = await service.getReports(orgId);
       expect(list).toHaveLength(5);
-      expect(list.map((r) => r.severity)).toEqual(['Critical', 'High', 'Medium', 'Low', 'Medium']);
+      expect(list.map((r) => r.severity)).toEqual(['Critical', 'High', 'Medium', 'Low', null]);
       expect(list.map((r) => r.status)).toEqual([
         'Triaged',
         'Retest pending',
@@ -432,13 +429,13 @@ describe('AppService (complete line coverage)', () => {
       expect(list[1].reporter).toBe('Hunter One');
       expect(list[2].reporter).toBe('h2@x.com');
       expect(list[3].reporter).toBe('Anonymous Researcher');
-      expect(list[2].assignedDefender).toBe('Lead Def');
+      // Nobody is made up: a report without an assignee says so (G-19).
+      expect(list[2].assignedDefender).toBe('Unassigned');
     });
 
-    it('handles lead defender lookup failure and fails closed (500) on DB read/write error', async () => {
+    it('lists nothing when there is nothing, and fails closed (500) on DB read/write error', async () => {
       prisma.report.findMany.mockResolvedValueOnce([]);
-      prisma.programDefender.findFirst.mockRejectedValueOnce(new Error('lead err'));
-      expect(await service.getReports(orgId)).toEqual([]);
+      expect((await service.getReports(orgId)).items).toEqual([]);
 
       prisma.program.findFirst.mockRejectedValueOnce(new Error('db down'));
       await expect(
@@ -448,7 +445,7 @@ describe('AppService (complete line coverage)', () => {
       prisma.report.findMany.mockRejectedValueOnce(new Error('read down'));
       await expect(service.getReports(orgId)).rejects.toThrow(InternalServerErrorException);
 
-      expect(await service.getReports('other-org')).toEqual([]);
+      expect((await service.getReports('other-org')).items).toEqual([]);
     });
 
     it('creates report in DB across severities, defender assignment, and displayId loop', async () => {
@@ -582,7 +579,7 @@ describe('AppService (complete line coverage)', () => {
       ]);
       expect(msgs[0].senderName).toBe('Researcher');
       expect(msgs[2].senderName).toBe('adm');
-      expect(msgs[3].senderName).toBe('Defender');
+      expect(msgs[3].senderName).toBe('Workspace Defender');
     });
 
     it('posts discussion to DB and fails closed (500) on DB write/read errors', async () => {
@@ -698,7 +695,7 @@ describe('AppService (complete line coverage)', () => {
     it('loads remediation record, handles null, and catches errors', async () => {
       const deployedAt = new Date('2026-12-01T12:00:00Z');
       prisma.report.findFirst.mockResolvedValueOnce({ id: reportUuid });
-      prisma.remediationRecord.findFirst.mockResolvedValueOnce({
+      prisma.remediationRecord.findMany.mockResolvedValueOnce([{
         attemptNo: 2,
         status: 'DEPLOYED',
         commitSha: 'abc123',
@@ -707,13 +704,14 @@ describe('AppService (complete line coverage)', () => {
         deployedVersion: 'v1.0.0',
         deployedAt,
         retests: [{ id: 'rt-1' }],
-      });
+      }]);
       const rem = await service.getRemediation('COR-01', orgId);
       expect(rem.attemptNo).toBe(2);
+      expect(rem.attempts).toHaveLength(1);
       expect(rem.deployedAt).toBe(deployedAt.toISOString());
 
       prisma.report.findFirst.mockResolvedValueOnce({ id: reportUuid });
-      prisma.remediationRecord.findFirst.mockResolvedValueOnce({
+      prisma.remediationRecord.findMany.mockResolvedValueOnce([{
         attemptNo: 1,
         status: 'PROPOSED',
         commitSha: 'a',
@@ -722,11 +720,11 @@ describe('AppService (complete line coverage)', () => {
         deployedVersion: 'v1',
         deployedAt: null,
         retests: null,
-      });
+      }]);
       expect((await service.getRemediation('COR-01', orgId)).deployedAt).toBeNull();
 
       prisma.report.findFirst.mockResolvedValueOnce({ id: reportUuid });
-      prisma.remediationRecord.findFirst.mockRejectedValueOnce(new Error('rem err'));
+      prisma.remediationRecord.findMany.mockRejectedValueOnce(new Error('rem err'));
       await expect(service.getRemediation('COR-01', orgId)).rejects.toThrow(InternalServerErrorException);
     });
 

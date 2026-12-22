@@ -88,6 +88,12 @@ if [[ "${LIVE_PG_RUNTIME_E2E:-1}" == "1" ]]; then
   step "account suite (researcher registration, signed-in intake key, single-use password reset revoking sessions)"
   LIVE_PG_APP_URL="$APP_URL" LIVE_PG_SUPER_URL="$SUPER_URL" \
     npx vitest run -c vitest.config.e2e.ts test/live-pg/accounts.e2e-spec.ts
+  step "team gap suite (invitations, recovery codes, sessions, consent, inbox, commits, programs, roles, certificate, live updates)"
+  LIVE_PG_APP_URL="$APP_URL" LIVE_PG_SUPER_URL="$SUPER_URL" \
+    npx vitest run -c vitest.config.e2e.ts test/live-pg/gap-team.e2e-spec.ts
+  step "researcher gap suite (private programs, own-report actions, researcher and guest files, retest, public credit)"
+  LIVE_PG_APP_URL="$APP_URL" LIVE_PG_SUPER_URL="$SUPER_URL" \
+    npx vitest run -c vitest.config.e2e.ts test/live-pg/gap-researcher.e2e-spec.ts
 fi
 
 step "Audit #151 F1: verify non-superuser Neon future SECURITY DEFINER grant -> transfer -> revoke pattern"

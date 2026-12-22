@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Injectable,
   Logger,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import * as argon2 from 'argon2';
@@ -14,7 +15,12 @@ import { resolveTxt } from 'node:dns/promises';
 import { Prisma } from '@prisma/client';
 import { computeOpenPgpV6FingerprintFromArmor } from '../keys/keys.service.js';
 import { hydrateUserTenantsForAuth } from './auth-tenant-hydration.helper.js';
+import { applyProgramSetup } from '../programs/program-setup.js';
+import { defaultPolicyFor } from './default-policy.js';
+import { recordConsent, requireConsent } from '../account/legal.js';
+import { consumeRecoveryCode } from '../account/recovery-codes.js';
 import { loadUserTenantGraph } from './user-tenant-graph.helper.js';
+import { AuditService } from '../audit/audit.service.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { RegisterWorkspaceDto } from './dto/register-workspace.dto.js';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
@@ -23,7 +29,7 @@ import { EnrollTotpDto } from './dto/enroll-totp.dto.js';
 import { VerifyDomainDto } from './dto/verify-domain.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { decryptTotpSecret, encryptTotpSecret } from './totp-encryption.js';
-import { isValidTotpSecret, matchTotpCounter, verifyTotpCode } from './totp.util.js';
+import { isValidTotpSecret, matchTotpCounter } from './totp.util.js';
 import {
   AuthSessionResponse,
   MfaRequiredResponse,
@@ -40,7 +46,14 @@ const DUMMY_ARGON2_HASH =
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly audit: AuditService;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() audit?: AuditService,
+  ) {
+    this.audit = audit ?? new AuditService(prisma);
+  }
 
   /**
    * Registers a new organization workspace, owner user, root membership,
@@ -110,17 +123,7 @@ export class AuthService {
     const tokenHash = createHash('sha256').update(rawSessionToken).digest('hex');
     const sessionExpiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30 days initial session
 
-    const defaultPolicy = `# Vulnerability Disclosure Policy for ${resolvedOrgName}
-
-## 1. Safe Harbor Guarantee
-We consider security research conducted under this policy to be authorized. We will not initiate legal action against researchers who make a good-faith effort to avoid privacy violations, data destruction, and service interruption.
-
-## 2. In-Scope Targets
-* Primary Domain: ${normalizedDomain || resolvedSlug + '.com'}
-* Associated web endpoints and APIs.
-
-## 3. Cryptographic Disclosure Requirements
-All vulnerability reports must be submitted via our Caulvyn zero-knowledge encrypted intake channel. Exploit payloads are client-side encrypted using RFC 9580 Curve25519 public keys.`;
+    const consents = requireConsent(dto);
 
     // 4. Execute atomic creation transaction
     const result = await this.prisma.$transaction(async (tx) => {
@@ -135,6 +138,8 @@ All vulnerability reports must be submitted via our Caulvyn zero-knowledge encry
           lastTotpCounter: enrollmentCounter,
         },
       });
+
+      await recordConsent(tx, user.id, consents);
 
       // b. Pre-generate organization ID and satisfy PostgreSQL RLS tenant isolation policy
       const orgId = randomUUID();
@@ -177,7 +182,7 @@ All vulnerability reports must be submitted via our Caulvyn zero-knowledge encry
           visibility: 'PUBLIC',
           recipientSetVersion: 1,
           recoveryPublicKey: dto.recoveryPublicKey || 'PENDING_BROWSER_KEY_GENERATION',
-          policyMarkdown: defaultPolicy,
+          policyMarkdown: defaultPolicyFor(resolvedOrgName, normalizedDomain || `${resolvedSlug}.com`),
         },
       });
 
@@ -191,40 +196,19 @@ All vulnerability reports must be submitted via our Caulvyn zero-knowledge encry
         },
       });
 
-      // f. Initialize Audit Ledger Head
-      const genesisHash = createHash('sha256').update(`${organization.id}:GENESIS`).digest('hex');
-      await tx.organizationAuditHead.create({
-        data: {
+      // f. First entry of the audit ledger, chained and signed like every later one (FR-8.5)
+      await this.audit.appendEvent(
+        {
           organizationId: organization.id,
-          lastTenantSeqNo: BigInt(1),
-          lastTenantHash: genesisHash,
-        },
-      });
-
-      // g. Record Genesis Audit Event
-      const auditPayload = JSON.stringify({
-        action: 'WORKSPACE_PROVISIONED',
-        orgName: organization.name,
-        slug: organization.slug,
-        ownerEmail: user.email,
-        timestamp: new Date().toISOString(),
-      });
-      const eventDigest = createHash('sha256').update(auditPayload).digest('hex');
-      const orgCommitment = createHash('sha256').update(`${organization.id}:${eventDigest}`).digest('hex');
-      const tenantRowHash = createHash('sha256').update(`1:${eventDigest}:${orgCommitment}`).digest('hex');
-
-      await tx.auditEvent.create({
-        data: {
-          organizationId: organization.id,
-          tenantSeqNo: BigInt(1),
+          organizationSlug: organization.slug,
           actorType: 'USER',
           actorUserId: user.id,
           action: 'WORKSPACE_PROVISIONED',
-          eventDigest,
-          orgCommitment,
-          tenantRowHash,
+          targetEntityType: 'ORGANIZATION',
+          targetEntityId: organization.id,
         },
-      });
+        tx,
+      );
 
       // h. Create Active Session
       const session = await tx.session.create({
@@ -234,6 +218,7 @@ All vulnerability reports must be submitted via our Caulvyn zero-knowledge encry
           expiresAt: sessionExpiresAt,
           userAgent: userAgent || null,
           ipAddress: ipAddress || null,
+          mfaVerifiedAt: new Date(), // The owner has just proven the authenticator (FR-1.3c).
         },
       });
 
@@ -319,17 +304,6 @@ All vulnerability reports must be submitted via our Caulvyn zero-knowledge encry
       throw new ConflictException(`Domain "${normalizedDomain}" is already registered.`);
     }
 
-    const defaultSecurityPolicy = `# Security Policy & Responsible Disclosure Charter
-## 1. Zero-Knowledge Perimeter
-This security program is operated under RFC 9116 security.txt disclosure guidelines.
-
-## 2. In-Scope Targets
-* Primary Domain: ${normalizedDomain || resolvedSlug + '.com'}
-* Associated web endpoints and APIs.
-
-## 3. Cryptographic Disclosure Requirements
-All vulnerability reports must be submitted via our Caulvyn zero-knowledge encrypted intake channel.`;
-
     // Execute atomic creation transaction
     const result = await this.prisma.$transaction(
       async (tx) => {
@@ -370,7 +344,7 @@ All vulnerability reports must be submitted via our Caulvyn zero-knowledge encry
             visibility: 'PUBLIC',
             recipientSetVersion: 1,
             recoveryPublicKey: 'PENDING_BROWSER_KEY_GENERATION',
-            policyMarkdown: defaultSecurityPolicy,
+            policyMarkdown: defaultPolicyFor(resolvedOrgName, normalizedDomain || `${resolvedSlug}.com`),
           },
         });
 
@@ -383,38 +357,18 @@ All vulnerability reports must be submitted via our Caulvyn zero-knowledge encry
           },
         });
 
-        const genesisHash = createHash('sha256').update(`${organization.id}:GENESIS`).digest('hex');
-        await tx.organizationAuditHead.create({
-          data: {
+        await this.audit.appendEvent(
+          {
             organizationId: organization.id,
-            lastTenantSeqNo: BigInt(1),
-            lastTenantHash: genesisHash,
-          },
-        });
-
-        const auditPayload = JSON.stringify({
-          action: 'WORKSPACE_PROVISIONED',
-          orgName: organization.name,
-          slug: organization.slug,
-          ownerEmail: user.email,
-          timestamp: new Date().toISOString(),
-        });
-        const eventDigest = createHash('sha256').update(auditPayload).digest('hex');
-        const orgCommitment = createHash('sha256').update(`${organization.id}:${eventDigest}`).digest('hex');
-        const tenantRowHash = createHash('sha256').update(`1:${eventDigest}:${orgCommitment}`).digest('hex');
-
-        await tx.auditEvent.create({
-          data: {
-            organizationId: organization.id,
-            tenantSeqNo: BigInt(1),
+            organizationSlug: organization.slug,
             actorType: 'USER',
             actorUserId: user.id,
             action: 'WORKSPACE_PROVISIONED',
-            eventDigest,
-            orgCommitment,
-            tenantRowHash,
+            targetEntityType: 'ORGANIZATION',
+            targetEntityId: organization.id,
           },
-        });
+          tx,
+        );
 
         return { organization, membership };
       },
@@ -489,27 +443,33 @@ All vulnerability reports must be submitted via our Caulvyn zero-knowledge encry
       } catch {
         throw new UnauthorizedException('Invalid 6-digit authenticator configuration.');
       }
-      if (!hasTotp || !dto.totpCode) {
+      if (dto.recoveryCode) {
+        // A lost phone (G-04): one unused recovery code stands in for the authenticator, once.
+        if (!(await consumeRecoveryCode(this.prisma, user.id, dto.recoveryCode))) {
+          await this.consumeLoginAttempt(normalizedEmail, ipAddress || 'unknown');
+          throw new UnauthorizedException('That recovery code is not valid or was already used.');
+        }
+      } else if (!hasTotp || !dto.totpCode) {
         return {
           success: false,
           mfaRequired: true,
           message: 'Step-up TOTP MFA required for this account. Please enter your 6-digit code.',
         };
-      }
-
-      const matchedCounter = matchTotpCounter(totpSecret, dto.totpCode);
-      if (matchedCounter === null) {
-        await this.consumeLoginAttempt(normalizedEmail, ipAddress || 'unknown');
-        throw new UnauthorizedException('Invalid 6-digit TOTP authenticator code.');
-      }
-      const consumed = await this.prisma.$executeRawUnsafe(
-        `UPDATE bbt_core.users SET last_totp_counter = $1 WHERE id = $2::uuid AND (last_totp_counter IS NULL OR last_totp_counter < $1)`,
-        matchedCounter,
-        user.id,
-      );
-      if (consumed !== 1) {
-        await this.consumeLoginAttempt(normalizedEmail, ipAddress || 'unknown');
-        throw new UnauthorizedException('Invalid 6-digit TOTP authenticator code.');
+      } else {
+        const matchedCounter = matchTotpCounter(totpSecret, dto.totpCode);
+        if (matchedCounter === null) {
+          await this.consumeLoginAttempt(normalizedEmail, ipAddress || 'unknown');
+          throw new UnauthorizedException('Invalid 6-digit TOTP authenticator code.');
+        }
+        const consumed = await this.prisma.$executeRawUnsafe(
+          `UPDATE bbt_core.users SET last_totp_counter = $1 WHERE id = $2::uuid AND (last_totp_counter IS NULL OR last_totp_counter < $1)`,
+          matchedCounter,
+          user.id,
+        );
+        if (consumed !== 1) {
+          await this.consumeLoginAttempt(normalizedEmail, ipAddress || 'unknown');
+          throw new UnauthorizedException('Invalid 6-digit TOTP authenticator code.');
+        }
       }
     }
 
@@ -756,6 +716,7 @@ All vulnerability reports must be submitted via our Caulvyn zero-knowledge encry
           data: { recoveryPublicKey: cleanRecoveryKey },
         });
       }
+      await applyProgramSetup(tx, dto.organizationId, dto);
       return tx.organization.update({
         where: { id: dto.organizationId },
         data: { onboardingCompletedAt: new Date(), ...(cleanDomain ? { domain: cleanDomain } : {}) },
@@ -788,6 +749,7 @@ All vulnerability reports must be submitted via our Caulvyn zero-knowledge encry
   async enrollTotp(
     userId: string,
     dto: EnrollTotpDto,
+    sessionId?: string,
   ): Promise<{
     enrolled: true;
     mfaEnabled: true;
@@ -824,6 +786,8 @@ All vulnerability reports must be submitted via our Caulvyn zero-knowledge encry
       throw new UnauthorizedException('Authenticator code has already been used or MFA is already enrolled.');
     }
 
+    // The code was checked a moment ago, so this session counts as freshly verified (FR-1.3c).
+    if (sessionId) await this.prisma.session.update({ where: { id: sessionId }, data: { mfaVerifiedAt: new Date() } });
     this.logger.log(`TOTP MFA enrolled for user [${userId}].`);
 
     return {

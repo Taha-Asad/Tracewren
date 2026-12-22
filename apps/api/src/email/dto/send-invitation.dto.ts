@@ -1,12 +1,11 @@
-import { IsEmail, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsEmail, IsIn, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
 export class SendInvitationDto {
   @IsNotEmpty({ message: 'Invitee email address is required.' })
   @IsEmail({}, { message: 'A valid email address is required.' })
   email!: string;
 
-  @IsNotEmpty({ message: 'Role is required.' })
-  @IsString()
+  @IsIn(['LEAD_TRIAGER', 'TRIAGER', 'REVIEWER', 'REMEDIATOR', 'RESEARCHER'], { message: 'Choose a role.' })
   role!: string;
 
   @IsNotEmpty({ message: 'Program name is required.' })

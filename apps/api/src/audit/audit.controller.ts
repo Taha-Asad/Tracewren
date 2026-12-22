@@ -1,4 +1,6 @@
-import { BadRequestException, Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Param, ParseUUIDPipe, Query, Req, UseGuards } from '@nestjs/common';
+import type { Request } from 'express';
+import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { AuditService } from './audit.service.js';
 import { Public } from '../auth/decorators/public.decorator.js';
 import { SessionAuthGuard } from '../auth/guards/session-auth.guard.js';
@@ -31,6 +33,20 @@ export class AuditController {
     }
     // The organization filter stays: another tenant's report id simply returns no rows (FORCE RLS as well).
     return this.auditService.listAuditEvents(orgId, clamped, reportId);
+  }
+
+  /** FR-7.7: downloads a closed report's certificate. The asset and the commit can be left out. */
+  @Get('reports/:id/closure-export')
+  exportClosure(
+    @Param('id', new ParseUUIDPipe()) reportId: string,
+    @CurrentOrganization('id') orgId: string,
+    @CurrentUser('id') userId: string,
+    @Req() req: Request,
+    @Query('redact') redact?: string,
+  ) {
+    const hidden = new Set((redact ?? '').split(','));
+    const role = (req as any).activeMembership?.role;
+    return this.auditService.exportClosure(orgId, reportId, { userId, role }, { redactAsset: hidden.has('asset'), redactCommit: hidden.has('commit') });
   }
 
   /** Authenticated Tenant Endpoint (SCR-12): Verifies hash-chain continuity and Ed25519 signatures. */

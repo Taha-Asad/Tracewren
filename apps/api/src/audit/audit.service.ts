@@ -2,7 +2,9 @@ import { InternalServerErrorException, Injectable, Logger } from '@nestjs/common
 import { ActorType, Prisma } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service.js';
 import { canonicalizeJson, computeSaltedCommitment, generateSaltHex, sha256Hex } from './jcs.util.js';
+import { queueLiveSignal } from '../live/live-events.js';
 import { CheckpointPublicKeyEntry, CheckpointReceiptPayload, CheckpointSigner } from './checkpoint-signer.js';
+import { buildClosurePayload, type ClosureExportOptions } from './closure-export.js';
 
 const GENESIS_HASH = '0'.repeat(64);
 
@@ -63,6 +65,17 @@ export class AuditService {
     return this.signer.verifyReceipt(payload, signatureHex, publicKeyHex);
   }
 
+  /** FR-7.7: the signed closure certificate of one report, checkable offline with the published checkpoint key. */
+  async exportClosure(organizationId: string, reportId: string, caller: { userId: string; role?: string }, options: ClosureExportOptions) {
+    const payload = await this.prisma.withTenantContext(organizationId, (tx) => buildClosurePayload(tx, organizationId, reportId, caller, options));
+    const { checkpointKeyId, signatureHex } = this.signer.signDocument(payload);
+    return {
+      schema: 'bbt-closure-export-v1',
+      export_payload: payload,
+      export_signature: { checkpoint_key_id: checkpointKeyId, algorithm: 'Ed25519', signature_hex: signatureHex },
+    };
+  }
+
   /**
    * Appends a hash-chained, Ed25519-checkpointed AuditEvent atomically (SRS FR-8.5b/c/d).
    * Uses pg_advisory_xact_lock + organization_audit_heads FOR UPDATE to eliminate concurrent hash-chain forks.
@@ -80,9 +93,15 @@ export class AuditService {
   }
 
   private async appendEventWithinTx(
-    input: AppendAuditEventInput,
+    event: AppendAuditEventInput,
     tx: Prisma.TransactionClient,
   ) {
+    let input = event;
+    if (input.organizationSlug === input.organizationId) {
+      // Callers that only know the id must not put it in a signed receipt: the verifier uses the slug (FR-8.5d).
+      const org = await tx.organization?.findUnique({ where: { id: input.organizationId }, select: { slug: true } });
+      if (org?.slug) input = { ...input, organizationSlug: org.slug };
+    }
     const timestamp = input.timestamp ?? new Date();
     const timestampIso = timestamp.toISOString();
     const scopeType = input.reportId ? 'REPORT' : 'ORG';
@@ -121,6 +140,46 @@ export class AuditService {
       evidence_salt_hex: generateSaltHex(),
     };
 
+    // 4. Report-scoped sequence allocation & 20-field export-compatible report_chain_hash
+    let reportSeqNo: bigint | null = null;
+    let reportChainHash: string | null = null;
+    let reportChainInputs: Record<string, unknown> | null = null;
+    let reportHead: { lastAuditSeqNo: bigint | null; lastReportChainHash: string | null } | null = null;
+    if (input.reportId) {
+      // FR-8.5b: report-scoped rows are always addressed with the organization predicate, so a
+      // report id from another tenant can never be chained (fails closed even without RLS).
+      const report = await tx.report.findUnique({
+        where: { id: input.reportId, organizationId: input.organizationId },
+        select: {
+          lastAuditSeqNo: true,
+          lastReportChainHash: true,
+          state: true,
+          stateVersion: true,
+          operationalLabel: true,
+          assetScope: true,
+          cvssVector: true,
+          cvssScore: true,
+        },
+      });
+      if (!report) {
+        throw new Error('Audit append refused: report does not belong to the organization.');
+      }
+      reportHead = report;
+      // FR-7.7b: every report event states where the report stood, also when the caller only named the action
+      // (a message, a file). Values the caller passed, null included, are kept as they are.
+      const score = report.cvssScore === null || report.cvssScore === undefined ? null : String(report.cvssScore);
+      input = {
+        ...input,
+        stateVersion: input.stateVersion ?? report.stateVersion,
+        operationalLabel: input.operationalLabel === undefined ? report.operationalLabel : input.operationalLabel,
+        assetScope: input.assetScope === undefined ? report.assetScope : input.assetScope,
+        cvssVector: input.cvssVector === undefined ? report.cvssVector : input.cvssVector,
+        cvssScore: input.cvssScore === undefined ? score : input.cvssScore,
+        fromState: input.fromState === undefined ? report.state : input.fromState,
+        toState: input.toState === undefined ? report.state : input.toState,
+      };
+    }
+
     const actorId = input.actorUserId ?? input.actorGuestActorId ?? 'SYSTEM';
     const actorRoleCategory = input.actorRoleCategory ?? input.actorType;
     const orgCommitment = computeSaltedCommitment('organization_id', salts.org_salt_hex, input.organizationId);
@@ -133,47 +192,34 @@ export class AuditService {
       config_hash: input.evidence?.config_hash ?? null,
     });
 
-    // 4. Report-scoped sequence allocation & 20-field export-compatible report_chain_hash
-    let reportSeqNo: bigint | null = null;
-    let reportChainHash: string | null = null;
     if (input.reportId) {
-      // FR-8.5b: report-scoped rows are always addressed with the organization predicate, so a
-      // report id from another tenant can never be chained (fails closed even without RLS).
-      const report = await tx.report.findUnique({
-        where: { id: input.reportId, organizationId: input.organizationId },
-        select: { lastAuditSeqNo: true, lastReportChainHash: true },
-      });
-      if (!report) {
-        throw new Error('Audit append refused: report does not belong to the organization.');
-      }
-      const prevReportSeq = report?.lastReportChainHash ? (report.lastAuditSeqNo ?? BigInt(0)) : BigInt(0);
-      const prevReportChainHash = report?.lastReportChainHash || GENESIS_HASH;
+      const prevReportSeq = reportHead?.lastReportChainHash ? (reportHead.lastAuditSeqNo ?? BigInt(0)) : BigInt(0);
+      const prevReportChainHash = reportHead?.lastReportChainHash || GENESIS_HASH;
       reportSeqNo = prevReportSeq + BigInt(1);
 
-      reportChainHash = sha256Hex(
-        canonicalizeJson({
-          report_id: input.reportId,
-          report_seq_no: reportSeqNo,
-          state_version: input.stateVersion ?? 1,
-          operational_label: input.operationalLabel ?? null,
-          cvss_vector: input.cvssVector ?? null,
-          cvss_score: input.cvssScore !== undefined && input.cvssScore !== null ? String(input.cvssScore) : null,
-          actor_role_category: actorRoleCategory,
-          actor_commitment: actorCommitment,
-          action: input.action,
-          from_state: input.fromState ?? null,
-          to_state: input.toState ?? null,
-          remediation_record_id: input.remediationRecordId ?? null,
-          remediation_attempt_no: input.remediationAttemptNo ?? null,
-          deployment_env: input.deploymentEnv ?? null,
-          deployed_version: input.deployedVersion ?? null,
-          asset_scope_commitment: assetScopeCommitment,
-          evidence_commitment: evidenceCommitment,
-          justification_seipdv2_sha256: input.justificationSeipdv2Sha256 ?? null,
-          timestamp_iso8601: timestampIso,
-          prev_report_chain_hash: prevReportChainHash,
-        }),
-      );
+      reportChainInputs = {
+        report_id: input.reportId,
+        report_seq_no: Number(reportSeqNo),
+        state_version: input.stateVersion ?? 1,
+        operational_label: input.operationalLabel ?? null,
+        cvss_vector: input.cvssVector ?? null,
+        cvss_score: input.cvssScore !== undefined && input.cvssScore !== null ? String(input.cvssScore) : null,
+        actor_role_category: actorRoleCategory,
+        actor_commitment: actorCommitment,
+        action: input.action,
+        from_state: input.fromState ?? null,
+        to_state: input.toState ?? null,
+        remediation_record_id: input.remediationRecordId ?? null,
+        remediation_attempt_no: input.remediationAttemptNo ?? null,
+        deployment_env: input.deploymentEnv ?? null,
+        deployed_version: input.deployedVersion ?? null,
+        asset_scope_commitment: assetScopeCommitment,
+        evidence_commitment: evidenceCommitment,
+        justification_seipdv2_sha256: input.justificationSeipdv2Sha256 ?? null,
+        timestamp_iso8601: timestampIso,
+        prev_report_chain_hash: prevReportChainHash,
+      };
+      reportChainHash = sha256Hex(canonicalizeJson(reportChainInputs));
 
       await tx.report.update({
         where: { id: input.reportId, organizationId: input.organizationId },
@@ -258,6 +304,7 @@ export class AuditService {
         checkpointKeyId,
         checkpointSignature: signatureHex,
         commitmentSaltsJson: salts,
+        ...(reportChainInputs ? { reportChainInputsJson: reportChainInputs as Prisma.InputJsonValue } : {}),
         timestamp,
       },
     });
@@ -269,6 +316,7 @@ export class AuditService {
         lastTenantHash: tenantRowHash,
       },
     });
+    queueLiveSignal(tx, { kind: 'REPORT', organizationId: input.organizationId, reportId: input.reportId ?? null });
 
     this.logger.debug(`Appended audit event [${input.action}] seq=${tenantSeqNo} for org [${input.organizationSlug}]`);
     return {
@@ -315,12 +363,15 @@ export class AuditService {
           checkpointKeyId: true,
           checkpointSignature: true,
           timestamp: true,
+          actorUser: { select: { fullName: true, email: true } },
         },
       }),
     );
 
-    return rows.map((row) => ({
+    // G-22: the history names the team member who acted. A researcher's account name is not shown.
+    return rows.map(({ actorUser, ...row }) => ({
       ...row,
+      actorName: row.actorType === 'HUNTER' || !actorUser ? null : actorUser.fullName || actorUser.email.split('@')[0],
       tenantSeqNo: row.tenantSeqNo.toString(10),
       reportSeqNo: row.reportSeqNo !== null ? row.reportSeqNo.toString(10) : null,
       timestamp: row.timestamp.toISOString(),

@@ -36,16 +36,19 @@ describe('AppController', () => {
       expect(appController.getHello()).toBe('Hello World!');
     });
 
-    it('should return well-known security.txt with specified or default contact email and reject CRLF injection', () => {
-      const defaultTxt = appController.getWellKnownSecurityTxt();
-      expect(defaultTxt).toContain('Contact: mailto:security@caulvyn.com');
-
-      const customTxt = appController.getWellKnownSecurityTxt('user@org.example');
-      expect(customTxt).toContain('Contact: mailto:user@org.example');
-
-      const injected = appController.getWellKnownSecurityTxt('a@b.com\nPolicy: https://evil.example');
-      expect(injected).toContain('Contact: mailto:security@caulvyn.com');
-      expect(injected).not.toContain('evil.example');
+    it('serves its own security.txt from settings only, and none when no contact is set', () => {
+      const saved = { ...process.env };
+      process.env.APP_URL = 'https://tracker.example';
+      delete process.env.SECURITY_CONTACT_EMAIL;
+      expect(() => appController.getWellKnownSecurityTxt()).toThrow('No security contact');
+      process.env.SECURITY_CONTACT_EMAIL = 'a@b.com\nPolicy: https://evil.example';
+      expect(() => appController.getWellKnownSecurityTxt()).toThrow('No security contact');
+      process.env.SECURITY_CONTACT_EMAIL = 'security@tracker.example';
+      const txt = appController.getWellKnownSecurityTxt();
+      expect(txt).toContain('Contact: mailto:security@tracker.example\n');
+      expect(txt).toContain('Canonical: https://tracker.example/.well-known/security.txt\n');
+      expect(txt).not.toMatch(/caulvyn/i);
+      process.env = saved;
     });
   });
 });
