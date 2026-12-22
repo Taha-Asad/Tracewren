@@ -1,7 +1,10 @@
 import { MiniTrack, Track, type TrackState } from "@/components/ui/Track";
 import { Severity, type SeverityName } from "@/components/ui/Bits";
 import { ButtonLink } from "@/components/ui/Button";
-import { Icon } from "@/components/ui/Icon";
+import { Icon, type IconName } from "@/components/ui/Icon";
+import { Email } from "@/components/art/Email";
+import { KeyHolders } from "@/components/art/KeyHolders";
+import { SealedView } from "./SealedView";
 import styles from "./landing.module.css";
 
 export function LoopBand() {
@@ -18,25 +21,38 @@ export function LoopBand() {
   );
 }
 
-const CHAIRS = [
-  ["Before", "Read what is in scope and the promise not to pursue you for good-faith testing.", "Publish scope, safe harbor and your encryption key on one page."],
-  ["Reporting", "Write it and send. It is sealed before it leaves your browser.", "Get an alert that says a report arrived, and nothing about what it says."],
-  ["Fixing", "See which stage it is at. Answer questions in the same thread.", "Score it, link the commit, and record when it went live."],
-  ["Proving", "Run your steps again and say what you saw.", "Close it as verified, or start the next attempt."],
+type Side = "researcher" | "team";
+/** Who acts first, what they do, what changes hands, and what the other side does with it. */
+const HANDOVERS: Array<{ from: Side; researcher: string; item: string; icon: IconName; team: string }> = [
+  { from: "team", team: "Publish what may be tested, and your key.", item: "Rules and key", icon: "file", researcher: "Read the rules before you touch anything." },
+  { from: "researcher", researcher: "Write down what you found and send it.", item: "Sealed report", icon: "lock", team: "Open it with your own key. Score it." },
+  { from: "team", team: "Fix it and say when the fix went live.", item: "Fix is live", icon: "commit", researcher: "Run your steps again on the live system." },
+  { from: "researcher", researcher: "Say what you saw.", item: "Test result", icon: "check", team: "Close it as verified, or try another fix." },
 ];
 
 export function BothChairs() {
   return (
     <section className={`u-wrap ${styles.section}`}>
-      <table className={styles.chairs}>
-        <caption><h2 style={{ fontSize: "var(--type-h1)" }}>The same report, from both chairs.</h2></caption>
-        <thead><tr><td /><th scope="col">If you found something</th><th scope="col">If you run the program</th></tr></thead>
-        <tbody>
-          {CHAIRS.map(([when, hunter, team]) => (
-            <tr key={when}><th scope="row">{when}</th><td data-side="If you found something:">{hunter}</td><td data-side="If you run the program:">{team}</td></tr>
-          ))}
-        </tbody>
-      </table>
+      <div className={styles.handHead}>
+        <h2 style={{ fontSize: "var(--type-h1)" }}>One report changes hands four times.</h2>
+        <p className="u-lead u-soft">You always know what to do next, because the other side has just handed it to you.</p>
+      </div>
+      <div className={styles.hands}>
+        <div className={styles.handSide} data-side="researcher"><Email width={150} /><h3>You found a problem</h3></div>
+        <div className={styles.handSide} data-side="team"><KeyHolders width={150} /><h3>You run the program</h3></div>
+        <ol>
+          {HANDOVERS.map((h) => {
+            const other: Side = h.from === "team" ? "researcher" : "team";
+            return (
+              <li key={h.item} data-from={h.from}>
+                <p data-side={h.from}><span>{h.from === "team" ? "Program" : "Researcher"}</span>{h[h.from]}</p>
+                <div className={styles.pass}><strong><Icon name={h.icon} size={18} />{h.item}</strong></div>
+                <p data-side={other}><span>{other === "team" ? "Program" : "Researcher"}</span>{h[other]}</p>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
     </section>
   );
 }
@@ -65,11 +81,12 @@ function Rows({ rows }: { rows: Row[] }) {
 export function WhoseMove() {
   return (
     <section className={styles.product}>
-      <div>
+      <div className={styles.productWords}>
         <h2 style={{ fontSize: "var(--type-h1)" }}>It tells you whose move it is.</h2>
-        <p className="u-body u-soft">No charts to interpret. Reports are grouped by who has to act, and the next deadline is in the first sentence.</p>
-        <ButtonLink href="/learn/teams" size="lg">See how teams work</ButtonLink>
-        <span className="u-cap u-soft">Sample data</span>
+        <div>
+          <p className="u-lead u-soft">Reports are grouped by who has to act, and the next deadline is in the first sentence.</p>
+          <div className="u-row"><ButtonLink href="/learn/teams" size="lg">See how teams work</ButtonLink><span className="u-sm u-soft">The reports below are sample data.</span></div>
+        </div>
       </div>
       <div className={styles.window} aria-hidden="true">
         <h3>Three reports need you today.</h3>
@@ -82,42 +99,28 @@ export function WhoseMove() {
   );
 }
 
-const FACTS: Array<[string, string, string | null]> = [
-  ["System", "api.northstar.example", null],
-  ["Kind", "Access control", null],
-  ["Severity", "6.5 Medium", null],
-  ["Status", "Waiting on retest", null],
-  ["Dates", "Reported 17 October, closes 2 November", null],
-  ["Title", "Workspace export crosses the authorization boundary", "tOaT0lu3ioop9h8ONukwaZ0xNRWagL8sXRTu+QaRE3ISQJmPOlL6"],
-  ["Report", "Changing workspace_id returns someone else’s exports.", "ZAWw3gpzlEvDTYgOSsNCH2GqmGg4MIMQZaJX3I0K3t7clItA8poh"],
-  ["Proof", "evidence-request.txt", "vtgg/e6C4NsbRtY4N1QYBUsPVyuXrfXPF2IhEZ3aVkzJfKKWwSz5"],
-  ["Messages", "“Both workspaces are mine.”", "SsFSG8IbdLgWig0Igsy1ANkeYx1S1V2rV66yDU3Z1pICuSScXpU+"],
+const SEEN: Array<[string, string]> = [
+  ["Which system it is about", "api.northstar.example"],
+  ["What kind of problem", "Access control"],
+  ["How serious it is", "6.5 Medium"],
+  ["Where it has got to", "Waiting on retest"],
+  ["The dates", "Reported 17 October"],
 ];
 
 export function WhatWeHold() {
   return (
     <section id="security" className={`${styles.section} ${styles.sheet}`}>
-      <div className="u-wrap">
-        <div className={styles.split}>
-          <h2 style={{ fontSize: "var(--type-h1)" }}>What your team reads, and what we hold.</h2>
-          <p className="u-soft">Five facts stay readable so the queue and the deadlines work. Everything a researcher writes is sealed.</p>
+      <div className={`u-wrap ${styles.hold}`}>
+        <div className={styles.holdWords}>
+          <h2 style={{ fontSize: "var(--type-h1)" }}>We store the report. We can’t read it.</h2>
+          <p className="u-lead u-soft">It is locked in the researcher’s browser and opens only with your team’s key. Switch sides to see the same report from ours.</p>
+          <div className={styles.seen}>
+            <h3>The five things we can see</h3>
+            <p className="u-body u-soft">We need these to sort your queue and warn you before a deadline.</p>
+            <ul>{SEEN.map(([what, value]) => <li key={what}>{what}<b>{value}</b></li>)}</ul>
+          </div>
         </div>
-        <div className={styles.views}>
-          {["On your screen", "On our servers"].map((side, k) => (
-            <div key={side} className={k ? "on-deep" : undefined}>
-              <h3>{side}</h3>
-              <dl>
-                {FACTS.map(([name, value, sealed]) => (
-                  <div key={name}>
-                    <Icon name={sealed ? "lock" : "eye"} size={18} />
-                    <dt>{name}</dt>
-                    <dd data-sealed={k && sealed ? "" : undefined}>{k && sealed ? <><span className="u-sr">Sealed. We hold only ciphertext.</span><span aria-hidden="true">{sealed}</span></> : value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          ))}
-        </div>
+        <SealedView />
       </div>
     </section>
   );

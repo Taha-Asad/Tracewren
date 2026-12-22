@@ -1,38 +1,11 @@
 import { Beetle } from "@/components/art/Beetle";
 import { BeetleCheer } from "@/components/art/BeetleCheer";
 import { RetestFailed } from "@/components/art/RetestFailed";
-import { Severity, type SeverityName } from "@/components/ui/Bits";
 import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import type { CSSProperties } from "react";
 import { ClaimAddress } from "./ClaimAddress";
 import { ProvenChart } from "./ProvenChart";
 import styles from "./landing.module.css";
-
-/** Same values as apps/api/src/reports/sla-policy.ts (FR-5.4). One policy for every program. */
-const TARGETS: Array<[SeverityName, number, string, number]> = [["Critical", 2, "48 hours", 14], ["High", 3, "72 hours", 30], ["Medium", 7, "7 days", 90], ["Low", 14, "14 days", 180]];
-
-export function ResponseClock() {
-  return (
-    <section className={`u-wrap ${styles.section}`}>
-      <div className={styles.split}>
-        <h2 style={{ fontSize: "var(--type-h1)" }}>Every report has a clock both sides can see.</h2>
-        <p className="u-soft">Targets in days from the report. They are the same for every program, and a missed one is written into the history.</p>
-      </div>
-      <div className={styles.clock}>
-        <ol className={styles.axis} aria-hidden="true">
-          {[0, 30, 60, 90, 120, 150, 180].map((d) => <li key={d} style={{ "--d": d } as CSSProperties}><span>{d ? `${d} days` : "Report arrives"}</span></li>)}
-        </ol>
-        {TARGETS.map(([level, reply, words, fix]) => (
-          <div key={level} className={styles.level} data-inside={fix > 100 ? "" : undefined} style={{ "--reply": reply, "--fix": fix } as CSSProperties}>
-            <Severity level={level} />
-            <div><i className={styles.fix} /><i className={styles.reply} /><p>Reply in {words}, fix in {fix} days</p></div>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
 
 const KEY = "7B4E 912C FA82 19D4 53C0 A1E6 0F7D 2B96 C418 E05A 3D71 9F2E 6A8B D304 57CE 88B2".split(" ");
 const CHAIN = [["Report 0241 arrived", "5d02 8e71"], ["Fix attempt 1 failed", "a19c 40b7"], ["Fix attempt 2 linked", "b7e4 1c08"], ["Verified by the researcher", "03fa d215"]];
