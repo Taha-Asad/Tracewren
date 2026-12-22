@@ -7,7 +7,8 @@ import { DomainStep, OpenStep, PeopleStep, PersonalKeyStep, RecoveryKeyStep, Two
 import { SETUP_STEPS } from "@/components/onboarding/onboarding-shared";
 import styles from "@/components/onboarding/onboarding.module.css";
 import { useOnboardingFlow } from "@/components/onboarding/use-onboarding-flow";
-import { ButtonLink } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { Note } from "@/components/ui/Bits";
 import { Icon } from "@/components/ui/Icon";
 
 const SCREENS = [WorkspaceStep, TwoStepStep, DomainStep, PersonalKeyStep, RecoveryKeyStep, PeopleStep, OpenStep];
@@ -18,8 +19,20 @@ function Loading() {
 
 function OnboardingContent() {
   const flow = useOnboardingFlow();
-  const { loading, activeStep, setActiveStep, maxUnlockedStep, isStepCompleted } = flow;
+  const { loading, loadError, retryLoad, activeStep, setActiveStep, maxUnlockedStep, isStepCompleted } = flow;
   if (loading) return <Loading />;
+  if (loadError) {
+    return (
+      <div className={styles.page}>
+        <main className={styles.sheet}>
+          <Note kind="bad" title="Setup could not load">{loadError}</Note>
+          <div style={{ marginTop: 16 }}>
+            <Button type="button" onClick={retryLoad}>Try again</Button>
+          </div>
+        </main>
+      </div>
+    );
+  }
   const Screen = SCREENS[activeStep - 1];
   return (
     <div className={styles.page}>

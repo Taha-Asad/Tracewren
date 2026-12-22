@@ -112,4 +112,22 @@ describe('PrismaExceptionFilter', () => {
     expect(status).toHaveBeenCalledWith(HttpStatus.INTERNAL_SERVER_ERROR);
     expect(json).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 500 }));
   });
+
+  it('passes extended interactive transaction timeouts in withTenantContext and withUserContext', async () => {
+    const { PrismaService, INTERACTIVE_TX_OPTIONS } = await import('./prisma.service.js');
+    const service = Object.create(PrismaService.prototype) as InstanceType<typeof PrismaService>;
+    const tx = { $executeRaw: vi.fn().mockResolvedValue(1) };
+    const txSpy = vi.fn(async (cb: (client: typeof tx) => Promise<unknown>) => cb(tx));
+    (service as any).$transaction = txSpy;
+
+    const orgId = '11111111-1111-4111-8111-111111111111';
+    const userId = '22222222-2222-4222-8222-222222222222';
+    await service.withTenantContext(orgId, async () => 'tenant-ok');
+    await service.withUserContext(userId, async () => 'user-ok');
+
+    expect(txSpy).toHaveBeenNthCalledWith(1, expect.any(Function), INTERACTIVE_TX_OPTIONS);
+    expect(txSpy).toHaveBeenNthCalledWith(2, expect.any(Function), INTERACTIVE_TX_OPTIONS);
+    expect(INTERACTIVE_TX_OPTIONS.timeout).toBeGreaterThanOrEqual(15_000);
+    expect(INTERACTIVE_TX_OPTIONS.maxWait).toBeGreaterThanOrEqual(10_000);
+  });
 });

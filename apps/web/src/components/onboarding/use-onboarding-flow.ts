@@ -21,6 +21,8 @@ export function useOnboardingFlow() {
   const slugParam = searchParams.get("slug");
 
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [, setMemberships] = useState<Membership[]>([]);
   const [activeOrg, setActiveOrg] = useState<Membership | null>(null);
@@ -79,11 +81,19 @@ export function useOnboardingFlow() {
 
   // Load user profile & memberships
   useEffect(() => {
+    let cancelled = false;
     async function loadData() {
+      setLoadError(null);
       try {
         const res = await fetch("/api/auth/me", { credentials: "include" });
-        if (!res.ok) {
+        if (cancelled) return;
+        if (res.status === 401 || res.status === 403) {
           window.location.href = "/auth/login";
+          return;
+        }
+        if (!res.ok) {
+          setLoadError("We could not load your workspace setup right now. Try again in a moment.");
+          setLoading(false);
           return;
         }
         const data = await res.json();
@@ -146,7 +156,10 @@ export function useOnboardingFlow() {
     }
 
     loadData();
-  }, [slugParam]);
+    return () => {
+      cancelled = true;
+    };
+  }, [slugParam, reloadNonce]);
 
   // Ensure a unique TOTP secret exists whenever entering Step 2 without overwriting an active setup
   useEffect(() => {
@@ -528,6 +541,12 @@ export function useOnboardingFlow() {
     slugParam,
     loading,
     setLoading,
+    loadError,
+    retryLoad: () => {
+      setLoading(true);
+      setLoadError(null);
+      setReloadNonce((n) => n + 1);
+    },
     user,
     setUser,
     setMemberships,
