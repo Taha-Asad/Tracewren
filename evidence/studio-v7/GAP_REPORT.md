@@ -49,7 +49,7 @@ All 27 gaps from the first version of this report are closed in the code, and so
 | G-30 | Nobody could seal a message or file in a private program, because the keys were only served for public ones. | live, browser |
 | G-31 | Report numbers were made up while reading, so two reports could show the same one. They are now stored and unique. | live |
 | G-32 | Replacing a private link never worked and left the old recovery file as the only copy. It now makes and downloads a new one. | browser |
-| G-33 | The last person able to read a program could be removed. This is now refused. | unit, browser |
+| G-33 | The last defender of a program could be removed. This is now refused. It does not check that the remaining defender still has an active key. | unit, browser |
 
 Running the product in a real browser also showed faults that the component tests could not see. All are fixed:
 

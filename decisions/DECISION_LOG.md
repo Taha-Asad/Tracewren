@@ -145,7 +145,7 @@
 - **DEC-038 [CONFIRMED-PENDING-AUDIT] Stored report numbers (2026-12-22)**
   - A database trigger gives each report a number per workspace, unique by constraint. Existing reports are numbered by the migration. Before, numbers were derived on read and could repeat.
 - **DEC-039 [CONFIRMED-PENDING-AUDIT] A program always keeps one reader (FR-3.7, 2026-12-22)**
-  - Removing the last defender with an active key is refused with `409`, because new reports would have no team recipient. The creator of a program becomes its first lead triager.
+  - Removing the last active defender is refused with `409`, because new reports would have no team recipient. Limit: it does not check that the remaining defender has an active key, since a key can be revoked and replaced (DEC-031). The creator of a program becomes its first lead triager.
 - **DEC-040 [CONFIRMED-PENDING-AUDIT] Live updates by server-sent events (2026-12-22)**
   - `GET /api/v1/live` sends only a hint that something changed, never report content. Pages then load the data through the normal routes with normal checks, and also refresh every 60 seconds.
 
