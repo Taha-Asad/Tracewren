@@ -3,15 +3,16 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Drawer, Popover } from "@mantine/core";
 import Link from "next/link";
+import { InboxDrawer } from "@/components/inbox/InboxDrawer";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Icon, Mark } from "@/components/ui/Icon";
 import { BRAND } from "@/lib/brand";
+import { useInbox } from "@/lib/use-inbox";
 import { routeHref, type WorkspaceView } from "@/app/workspace/workspace-helpers";
 import { useKeySession } from "../key-session";
 import { formatRole, type Membership, type UserProfile } from "../types";
 import type { WorkspaceData } from "../use-workspace";
-import { NoticesDrawer } from "./NoticesDrawer";
-import { loadMarks, noticesFor, saveMarks, type NoticeMarks } from "./notices";
+import { deadlinesFor } from "./deadlines";
 import { SearchPalette } from "./SearchPalette";
 import { UnlockDialog } from "./UnlockDialog";
 import styles from "./shell.module.css";
@@ -64,23 +65,16 @@ export function WorkspaceShell({ here, user, memberships, org, data, onSwitch, o
   const [account, setAccount] = useState(false);
   const [search, setSearch] = useState(false);
   const [bell, setBell] = useState(false);
-  const owner = `${org.organizationId} ${user.id}`;
-  const [kept, setKept] = useState<{ owner: string; marks: NoticeMarks }>({ owner: "", marks: {} });
+  const inbox = useInbox(org.organizationId);
+  const deadlines = useMemo(() => deadlinesFor(data.reports), [data.reports]);
 
-  useEffect(() => {
-    let live = true;
-    queueMicrotask(() => { if (live) setKept({ owner, marks: loadMarks(org.organizationId, user.id) }); });
-    return () => { live = false; };
-  }, [owner, org.organizationId, user.id]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setSearch(true); } };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const marks = useMemo(() => (kept.owner === owner ? kept.marks : {}), [kept, owner]);
-  const notices = useMemo(() => noticesFor(data.reports), [data.reports]);
-  const unread = notices.filter((n) => !marks[n.id]).length;
+  const { unread } = inbox;
   const go = (href: string) => (e: React.MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
@@ -118,7 +112,7 @@ export function WorkspaceShell({ here, user, memberships, org, data, onSwitch, o
         <nav className={styles.menu} aria-label="Menu">{links}<Link href="/hunter/reports">Reports you sent</Link><button type="button" onClick={onSignOut}>Sign out</button><div style={{ paddingTop: 12 }}><ThemeToggle /></div></nav>
       </Drawer>
       <SearchPalette opened={search} onClose={() => setSearch(false)} data={data} onGo={onGo} />
-      <NoticesDrawer opened={bell} onClose={() => setBell(false)} notices={notices} marks={marks} onMarks={(next) => { setKept({ owner, marks: next }); saveMarks(org.organizationId, user.id, next, notices); }} onOpenReport={(id) => onGo(routeHref({ report: id }))} />
+      <InboxDrawer opened={bell} onClose={() => setBell(false)} inbox={inbox} deadlines={deadlines} onOpenReport={(id) => onGo(routeHref({ report: id }))} />
       <UnlockDialog userId={user.id} />
     </div>
   );

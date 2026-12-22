@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
     const commitUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repoSegment)}/commits/${encodeURIComponent(cleanSha)}`;
     const headers: Record<string, string> = {
       Accept: "application/vnd.github.v3+json",
-      "User-Agent": "Caulvyn-Verifier/1.0",
+      "User-Agent": "BugBountyTracker/1.0",
     };
 
     const token = typeof body?.githubToken === "string" ? body.githubToken.trim() : "";

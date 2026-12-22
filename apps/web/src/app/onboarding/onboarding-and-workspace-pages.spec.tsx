@@ -208,7 +208,7 @@ describe("OnboardingPage full 7-step DOM & error coverage", () => {
     type(/^Key passphrase/, "short");
     type(/Repeat key passphrase/, "short");
     press("Create my key");
-    await alert("at least 8 characters");
+    await alert("at least 12 characters");
     type(/^Key passphrase/, "StrongPass123!");
     type(/Repeat key passphrase/, "Different123!");
     press("Create my key");
@@ -226,7 +226,7 @@ describe("OnboardingPage full 7-step DOM & error coverage", () => {
     type(/^Recovery passphrase/, "short");
     type(/Repeat recovery passphrase/, "short");
     press("Download recovery key");
-    await alert("at least 8 characters");
+    await alert("at least 12 characters");
     type(/^Recovery passphrase/, "MasterRecovery123!");
     type(/Repeat recovery passphrase/, "Mismatch123!");
     press("Download recovery key");
@@ -255,10 +255,18 @@ describe("OnboardingPage full 7-step DOM & error coverage", () => {
     await heading("You can open reports. Who else should?");
     press("Continue");
     await heading("Ready to open your program.");
+    type(/^Program name/, "Acme Disclosure");
+    type(/^Contact email/, "not-an-email");
+    press("Open my program");
+    await alert("not a valid email");
+    type(/^Contact email/, "security@acme.com");
+    type(/^They may test/, "app.acme.com\n\n api.acme.com \napp.acme.com");
     press("Open my program");
     await alert("Activation transient error");
     press("Open my program");
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/workspace"), { timeout: 3000 });
+    const opened = fetchSpy.mock.calls.filter(([u]) => String(u).includes("complete-onboarding")).at(-1);
+    expect(JSON.parse(String(opened?.[1]?.body))).toMatchObject({ programName: "Acme Disclosure", contactEmail: "security@acme.com", inScope: ["app.acme.com", "api.acme.com"] });
     unmount();
   }, 60_000);
 });

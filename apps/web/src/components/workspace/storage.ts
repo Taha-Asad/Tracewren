@@ -16,7 +16,9 @@ export function mapServerProgram(d: Record<string, unknown>): ProgramItem {
     activeReportsCount: Number(d.activeReportsCount) || 0,
     defendersCount: Number(d.defendersCount) || 0,
     rfc9116Url: `/api/v1/programs/${slug}/security.txt`,
-    createdAt: d.createdAt ? new Date(String(d.createdAt)).toLocaleDateString() : "",
+    contactEmail: (d.contactEmail as string) || null,
+    paused: typeof d.submissionsPausedAt === "string",
+    createdAt: d.createdAt ? String(d.createdAt) : "",
   };
 }
 
@@ -51,8 +53,43 @@ export async function fetchServerDefenders(orgId?: string | null, orgSlug?: stri
   return fetchTenantList<TriageMemberItem>("/api/v1/defenders", orgId, orgSlug);
 }
 
-export async function fetchServerReports(orgId?: string | null, orgSlug?: string | null): Promise<ReportItem[] | null> {
-  return fetchTenantList<ReportItem>("/api/v1/reports", orgId, orgSlug);
+const REPORT_PAGE = 200;
+/** The queue sorts by deadline, so it needs every open report. Past this many, search asks the server instead. */
+export const REPORT_LIMIT = 2_000;
+
+export interface ReportList { items: ReportItem[]; total: number }
+
+async function reportPage(params: Record<string, string>, orgId: string): Promise<{ items: ReportItem[]; nextCursor: string | null; total: number } | null> {
+  try {
+    const res = await fetch(`/api/v1/reports?${new URLSearchParams({ orgId, ...params })}`, { credentials: "include", headers: { "x-organization-id": orgId } });
+    if (!res.ok) return null;
+    const page = (await res.json()) as { items?: unknown; nextCursor?: unknown; total?: unknown };
+    if (!Array.isArray(page.items)) return null;
+    return { items: page.items as ReportItem[], nextCursor: typeof page.nextCursor === "string" ? page.nextCursor : null, total: Number(page.total) || page.items.length };
+  } catch {
+    return null;
+  }
+}
+
+/** Every report of the workspace, page by page. A page that fails fails the whole list: half a queue would mislead. */
+export async function fetchServerReports(orgId?: string | null): Promise<ReportList | null> {
+  if (!orgId) return null;
+  const items = new Map<string, ReportItem>();
+  let cursor: string | null = null;
+  let total = 0;
+  do {
+    const page = await reportPage({ limit: String(REPORT_PAGE), ...(cursor ? { cursor } : {}) }, orgId);
+    if (!page) return null;
+    for (const r of page.items) items.set(r.uuid ?? r.id, r);
+    total = page.total;
+    cursor = page.nextCursor;
+  } while (cursor && items.size < REPORT_LIMIT);
+  return { items: [...items.values()], total };
+}
+
+/** Finds reports by number, asset or id on the server. Titles are sealed, so it cannot search those. */
+export async function searchServerReports(orgId: string, q: string): Promise<ReportItem[]> {
+  return (await reportPage({ limit: "20", q }, orgId))?.items ?? [];
 }
 
 /** null means the messages could not be loaded, which is not the same as having none. */
@@ -90,7 +127,7 @@ export async function fetchDiscussionEncryptionTargets(reportId: string, organiz
 
 export async function postServerDiscussion(
   reportId: string,
-  msg: Partial<DiscussionMessageItem> & { recipientSetVersion?: number }
+  msg: Pick<DiscussionMessageItem, "content" | "lane"> & { recipientSetVersion: number }
 ): Promise<DiscussionMessageItem> {
     const res = await fetch(`/api/v1/reports/${encodeURIComponent(reportId)}/discussions`, {
       method: "POST",
@@ -104,7 +141,9 @@ export async function postServerDiscussion(
         return data.message;
       }
     }
-    throw new Error(`Discussion message was not saved (${res.status}).`);
+    const reason = ((await res.json().catch(() => null)) as { message?: unknown } | null)?.message;
+    if (reason === "STALE_RECIPIENT_SET_VERSION") throw new Error("The people on this program changed while you were writing. Send it again.");
+    throw new Error(typeof reason === "string" && reason ? reason : `The message was not saved (${res.status}).`);
 }
 
 /** null means the report has no fix; undefined means the server could not be asked. */

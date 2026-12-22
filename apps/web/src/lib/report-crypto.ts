@@ -1,5 +1,6 @@
 import { fetchDiscussionEncryptionTargets } from "@/components/workspace/storage";
-import { encryptForRecipients, parseProgramKeyringArmor } from "@/lib/openpgp-v6";
+import { loadReportKeyring } from "@/lib/keyring";
+import { encryptForRecipients } from "@/lib/openpgp-v6";
 
 /**
  * Who may read an encrypted report note.
@@ -22,16 +23,12 @@ export interface EncryptedReportNote {
 export async function encryptReportNote(params: {
   reportId: string;
   organizationId: string;
-  programSlug: string;
   audience: ReportNoteAudience;
   plaintext: string;
 }): Promise<EncryptedReportNote> {
   const text = params.plaintext.trim();
   if (!text) throw new Error("Write the note before submitting.");
-  const keyringResponse = await fetch(`/api/v1/programs/${encodeURIComponent(params.programSlug)}/pgp-key.asc`);
-  if (!keyringResponse.ok) throw new Error(`Could not load the program's encryption keys (HTTP ${keyringResponse.status}).`);
-  const keyring = parseProgramKeyringArmor(await keyringResponse.text());
-  if (!keyring.publicKeys.length || !keyring.recipientSetVersion) throw new Error("The program's encryption keyring is incomplete.");
+  const keyring = await loadReportKeyring(params.organizationId, params.reportId);
 
   const recipients = [...keyring.publicKeys];
   if (params.audience === "researcher") {

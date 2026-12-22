@@ -70,23 +70,31 @@ describe("SCR-09 account pages", () => {
   });
 
   it("registers a researcher with only the public key and keeps the key passphrase apart from the password", async () => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(json({ success: true, user: { id: "u-1", email: "alex@example.com", fullName: null } }, 201));
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => String(url).endsWith("/legal") ? json({ terms: "2026-12", privacy: null }) : json({ success: true, user: { id: "u-1", email: "alex@example.com", fullName: null } }, 201));
+    const signUps = () => fetchSpy.mock.calls.filter(([u]) => String(u) === "/api/auth/register");
     renderWithMantine(<RegisterPage />);
+    const consent = await screen.findByRole("checkbox", { name: /Terms of Use/ });
+    expect(screen.queryByText(/Privacy Policy/)).toBeNull();
     fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "alex@example.com" } });
     fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: "same-secret-123" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByText("Read and accept the documents to continue.")).toBeTruthy();
+    fireEvent.click(consent);
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText("Step 2 of 2: Encryption key")).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/^Key passphrase/), { target: { value: "same-secret-123" } });
     fireEvent.change(screen.getByLabelText(/Confirm key passphrase/), { target: { value: "same-secret-123" } });
     fireEvent.click(screen.getByRole("button", { name: /^Create account$/ }));
     expect(await screen.findByText(/differs from your password/)).toBeTruthy();
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(signUps()).toHaveLength(0);
 
     fireEvent.change(screen.getByLabelText(/^Key passphrase/), { target: { value: "key-passphrase-456" } });
     fireEvent.change(screen.getByLabelText(/Confirm key passphrase/), { target: { value: "key-passphrase-456" } });
     fireEvent.click(screen.getByRole("button", { name: /^Create account$/ }));
     expect(await screen.findByText("Account created")).toBeTruthy();
-    const body = JSON.parse(String(fetchSpy.mock.calls[0][1]?.body));
+    const body = JSON.parse(String(signUps()[0][1]?.body));
+    expect(body.acceptedTermsVersion).toBe("2026-12");
+    expect(body).not.toHaveProperty("acceptedPrivacyVersion");
     expect(body).toMatchObject({ email: "alex@example.com", publicKeyArmor: "RESEARCHER_PUBLIC", fingerprint: "a".repeat(64) });
     expect(JSON.stringify(body)).not.toContain("RESEARCHER_PRIVATE");
     expect(JSON.stringify(body)).not.toContain("key-passphrase-456");

@@ -18,7 +18,7 @@ export function Chain({ events, reports, onOpen }: { events: AuditEvent[]; repor
         return (
           <li key={e.id}>
             <i aria-hidden="true" />
-            <span><b>{actionLabel(e.action)}</b><small>{WHO[e.actorType] ?? "Someone"}, {shortTime(e.timestamp)}</small></span>
+            <span><b>{actionLabel(e.action)}</b><small>{e.actorName || WHO[e.actorType] || "Someone"}, {shortTime(e.timestamp)}</small></span>
             <span>{report && onOpen && <button type="button" onClick={() => onOpen(report.id)}>{report.id}</button>}</span>
             <span className="u-mono u-soft" title={e.eventDigest}>{e.tenantSeqNo}. {e.eventDigest.slice(0, 10)}</span>
           </li>

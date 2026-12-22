@@ -17,7 +17,7 @@ describe('KeyLifecycleService (FR-3.7 Defender Offboarding & Re-wrap, FR-3.8 Rec
 
   beforeEach(() => {
     prisma = {
-      programDefender: { findFirst: vi.fn(), update: vi.fn() },
+      programDefender: { findFirst: vi.fn(), update: vi.fn(), count: vi.fn(async () => 1) },
       program: { findFirst: vi.fn(), update: vi.fn() },
       report: { findMany: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
       reportRecipient: { deleteMany: vi.fn(), createMany: vi.fn() },
@@ -90,6 +90,15 @@ describe('KeyLifecycleService (FR-3.7 Defender Offboarding & Re-wrap, FR-3.8 Rec
         expectedFingerprint: 'f'.repeat(64),
       }),
     ).rejects.toThrow(BadRequestException);
+  });
+
+  it('G-33: refuses to remove the last person who can read a program, before any access is taken away', async () => {
+    prisma.programDefender.findFirst.mockResolvedValueOnce({ id: defId, userId: offboardedUserId, programId: progId });
+    prisma.program.update.mockResolvedValueOnce({ id: progId, recipientSetVersion: 2 });
+    prisma.programDefender.count.mockResolvedValueOnce(0);
+    await expect(service.offboardProgramDefender(orgId, progId, defId, activeUserId, 'ORG_OWNER')).rejects.toThrow(/only person/);
+    expect(prisma.reportRecipient.deleteMany).not.toHaveBeenCalled();
+    expect(auditService.appendEvent).not.toHaveBeenCalled();
   });
 
   it('FR-3.7: re-wraps report keys for active recipients, rejects stale recipientSetVersion (409), and blocks offboarded userId', async () => {

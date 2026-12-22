@@ -512,7 +512,7 @@ model Report {
   assignedDefenderId String? @map("assigned_defender_id") @db.Uuid
 
   // Class A: Plaintext Operational Metadata
-  displayId              String?          @unique @map("display_id")
+  displayId              String?          @map("display_id") // Filled by trg_assign_report_display_id
   reporterLabel          String?          @map("reporter_label")
   state                  ReportState      @default(NEW)
   stateVersion           Int              @default(1) @map("state_version")
@@ -573,6 +573,7 @@ model Report {
   userNotifications        UserNotification[]
   acknowledgment           ProgramAcknowledgment?
 
+  @@unique([organizationId, displayId])
   @@index([organizationId, state])
   @@index([programId])
   @@map("reports")

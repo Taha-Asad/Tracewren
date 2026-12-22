@@ -14,6 +14,12 @@ function getV6Config(openpgp: typeof OpenPgpModule): OpenPgpModule.PartialConfig
   };
 }
 
+/** A key opened earlier in this session is held unlocked in memory; OpenPGP.js refuses to unlock it twice. */
+async function openPrivateKey(openpgp: typeof OpenPgpModule, params: { privateKeyArmored: string; passphrase: string }): Promise<OpenPgpModule.PrivateKey> {
+  const key = await openpgp.readPrivateKey({ armoredKey: params.privateKeyArmored });
+  return key.isDecrypted() ? key : openpgp.decryptKey({ privateKey: key, passphrase: params.passphrase });
+}
+
 export interface GeneratedV6Keypair {
   publicKeyArmored: string;
   privateKeyArmored: string;
@@ -99,11 +105,7 @@ export async function runRecoveryKeyDecryptionChallenge(params: {
       config: v6Cfg,
     });
 
-    const encryptedPrivKey = await openpgp.readPrivateKey({ armoredKey: params.privateKeyArmored });
-    const unlockedPrivKey = await openpgp.decryptKey({
-      privateKey: encryptedPrivKey,
-      passphrase: params.passphrase,
-    });
+    const unlockedPrivKey = await openPrivateKey(openpgp, params);
 
     const parsedMessage = await openpgp.readMessage({ binaryMessage: encrypted as Uint8Array });
     const result = await openpgp.decrypt({
@@ -159,6 +161,20 @@ export async function encryptForRecipients(params: {
 }
 
 /**
+ * In a browser OpenPGP.js reads armor as a stream, so a packet body arrives as a ReadableStream although
+ * its type says Uint8Array. Copying that object gives zero bytes without an error, so it is read instead.
+ */
+export async function packetBytes(written: Uint8Array | ReadableStream<Uint8Array>): Promise<Uint8Array<ArrayBuffer>> {
+  if (ArrayBuffer.isView(written)) return new Uint8Array(written);
+  const reader = written.getReader();
+  const chunks: Uint8Array[] = [];
+  for (let next = await reader.read(); !next.done; next = await reader.read()) chunks.push(next.value);
+  const bytes = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0));
+  chunks.reduce((at, c) => { bytes.set(c, at); return at + c.length; }, 0);
+  return bytes;
+}
+
+/**
  * Computes SHA-256 over the SEIPDv2 (Tag 18, v2) packet body bytes of an armored OpenPGP message.
  */
 export async function computeSeipdv2BodySha256(armoredMessage: string): Promise<string> {
@@ -170,15 +186,16 @@ export async function computeSeipdv2BodySha256(armoredMessage: string): Promise<
   if (!seipdPacket) {
     throw new Error("Encrypted message does not contain a SEIPDv2 packet.");
   }
-  const bodyBytes = seipdPacket.write();
-  const hashBuf = await globalThis.crypto.subtle.digest("SHA-256", new Uint8Array(bodyBytes));
+  const bodyBytes = await packetBytes(seipdPacket.write());
+  if (bodyBytes.length === 0) throw new Error("The sealed message could not be read back.");
+  const hashBuf = await globalThis.crypto.subtle.digest("SHA-256", bodyBytes);
   return Array.from(new Uint8Array(hashBuf))
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
 }
 
 /**
- * Decrypts `encrypted_guest_credentials_armored` returned by POST /api/reports/submit in memory (FR-1.6b).
+ * Decrypts `encryptedGuestCredentialsArmored` returned by POST /api/reports/submit in memory (FR-1.6b).
  */
 export async function decryptGuestCredentialsArmored(params: {
   armoredCredentials: string;
@@ -186,11 +203,7 @@ export async function decryptGuestCredentialsArmored(params: {
   passphrase: string;
 }): Promise<{ report_id: string; guest_actor_id: string; access_token: string }> {
   const openpgp = await loadOpenPgp();
-  const encryptedPriv = await openpgp.readPrivateKey({ armoredKey: params.privateKeyArmored });
-  const decryptionKeys = await openpgp.decryptKey({
-    privateKey: encryptedPriv,
-    passphrase: params.passphrase,
-  });
+  const decryptionKeys = await openPrivateKey(openpgp, params);
   const message = await openpgp.readMessage({ armoredMessage: params.armoredCredentials });
   const { data } = await openpgp.decrypt({ message, decryptionKeys, format: "utf8" });
   return JSON.parse(String(data));
@@ -286,13 +299,7 @@ export async function decryptArmoredOpenPgpText(params: {
   passphrase: string;
 }): Promise<string> {
   const openpgp = await loadOpenPgp();
-  const encryptedPriv = await openpgp.readPrivateKey({ armoredKey: params.privateKeyArmored });
-  const decryptionKeys = encryptedPriv.isDecrypted()
-    ? encryptedPriv
-    : await openpgp.decryptKey({
-        privateKey: encryptedPriv,
-        passphrase: params.passphrase,
-      });
+  const decryptionKeys = await openPrivateKey(openpgp, params);
   const message = await openpgp.readMessage({ armoredMessage: params.armoredMessage });
   const { data } = await openpgp.decrypt({
     message,
@@ -308,8 +315,7 @@ export async function decryptArmoredOpenPgpText(params: {
  */
 export async function unlockPrivateKeyArmored(params: { privateKeyArmored: string; passphrase: string }): Promise<{ fingerprint: string; unlockedArmored: string }> {
   const openpgp = await loadOpenPgp();
-  const locked = await openpgp.readPrivateKey({ armoredKey: params.privateKeyArmored });
-  const key = locked.isDecrypted() ? locked : await openpgp.decryptKey({ privateKey: locked, passphrase: params.passphrase });
+  const key = await openPrivateKey(openpgp, params);
   return { fingerprint: key.getFingerprint().toLowerCase(), unlockedArmored: key.armor() };
 }
 
@@ -357,6 +363,9 @@ export type GuestMutationAction =
   | "WITHDRAW_REPORT"
   | "VERIFIED_RESEARCHER"
   | "RETEST_FAILED"
+  | "REQUEST_CREDIT"
+  | "RESERVE_ATTACHMENT"
+  | "COMMIT_ATTACHMENT"
   | "ROTATE_GUEST_TOKEN";
 
 export interface GuestPopPayloadInput {
@@ -411,13 +420,7 @@ export async function signGuestPopPayload(params: {
 }): Promise<{ canonicalPayload: string; detachedSignatureArmor: string }> {
   const openpgp = await loadOpenPgp();
   const v6Cfg = getV6Config(openpgp);
-  const encryptedPriv = await openpgp.readPrivateKey({ armoredKey: params.privateKeyArmored });
-  const signingKeys = encryptedPriv.isDecrypted()
-    ? encryptedPriv
-    : await openpgp.decryptKey({
-        privateKey: encryptedPriv,
-        passphrase: params.passphrase,
-      });
+  const signingKeys = await openPrivateKey(openpgp, params);
 
   const canonicalPayload = buildCanonicalGuestPopMessage(params.payload);
   const message = await openpgp.createMessage({ text: canonicalPayload });
@@ -454,6 +457,12 @@ export async function rewrapArmoredOpenPgpText(params: {
     plaintext,
     recipientPublicKeysArmored: params.newRecipientPublicKeysArmored,
   });
+}
+
+/** File keys are AES-256 and wrapped as v6 packets, which name no cipher: the sealed file itself does. */
+const FILE_CIPHER = "aes256" as const;
+function isFileKey(key: { data: Uint8Array; algorithm: string | null } | undefined): key is { data: Uint8Array; algorithm: typeof FILE_CIPHER | null } {
+  return key?.data.byteLength === 32 && (!key.algorithm || key.algorithm === FILE_CIPHER);
 }
 
 /** Encodes filename and MIME metadata inside the OpenPGP literal data bytes. */
@@ -516,6 +525,8 @@ export async function encryptBinaryForRecipients(params: {
   const encryptedFileKeyPacket = await openpgp.encryptSessionKey({
     data: sessionKey.data,
     algorithm: sessionKey.algorithm,
+    // Without this OpenPGP.js writes the older v3 packet, which the server refuses (FR-3.5b).
+    aeadAlgorithm: sessionKey.aeadAlgorithm ?? "ocb",
     encryptionKeys,
     format: "armored",
     config,
@@ -550,24 +561,20 @@ export async function decryptBinaryAttachment(params: {
   }
   const openpgp = await loadOpenPgp();
   const encryptedKeyMessage = await openpgp.readMessage({ armoredMessage: params.encryptedFileKeyPacket });
-  const encryptedPrivateKey = await openpgp.readPrivateKey({ armoredKey: params.privateKeyArmored });
-  const decryptionKey = encryptedPrivateKey.isDecrypted()
-    ? encryptedPrivateKey
-    : await openpgp.decryptKey({ privateKey: encryptedPrivateKey, passphrase: params.passphrase });
+  const decryptionKey = await openPrivateKey(openpgp, params);
   const [sessionKey] = await openpgp.decryptSessionKeys({
     message: encryptedKeyMessage,
     decryptionKeys: decryptionKey,
     config: getV6Config(openpgp),
   });
-  if (!sessionKey || !sessionKey.algorithm) {
+  if (!isFileKey(sessionKey)) {
     throw new Error("Could not unwrap the OpenPGP file session key.");
   }
   try {
     const fileMessage = await openpgp.readMessage({ binaryMessage: params.ciphertextBytes });
-    const usableSessionKey = sessionKey as OpenPgpModule.SessionKey;
     const result = await openpgp.decrypt({
       message: fileMessage,
-      sessionKeys: [usableSessionKey],
+      sessionKeys: [{ data: sessionKey.data, algorithm: FILE_CIPHER }],
       format: "binary",
       config: getV6Config(openpgp),
     });
@@ -600,10 +607,7 @@ export async function createReportRewrapper(params: { privateKeyArmored: string;
 }> {
   const openpgp = await loadOpenPgp();
   const config = getV6Config(openpgp);
-  const encryptedPriv = await openpgp.readPrivateKey({ armoredKey: params.privateKeyArmored });
-  const decryptionKeys = encryptedPriv.isDecrypted()
-    ? encryptedPriv
-    : await openpgp.decryptKey({ privateKey: encryptedPriv, passphrase: params.passphrase });
+  const decryptionKeys = await openPrivateKey(openpgp, params);
   const readKeys = (armored: string[]) => Promise.all(armored.map((armoredKey) => openpgp.readKey({ armoredKey })));
 
   return {
@@ -625,12 +629,13 @@ export async function createReportRewrapper(params: { privateKeyArmored: string;
       if (recipientPublicKeysArmored.length === 0) throw new Error("At least one recipient public key is required.");
       const message = await openpgp.readMessage({ armoredMessage: armoredPacket });
       const [sessionKey] = await openpgp.decryptSessionKeys({ message, decryptionKeys });
-      if (!sessionKey || !sessionKey.algorithm) throw new Error("This key cannot open the attachment's file key.");
+      if (!isFileKey(sessionKey)) throw new Error("This key cannot open the attachment's file key.");
       try {
         return String(
           await openpgp.encryptSessionKey({
             data: sessionKey.data,
-            algorithm: sessionKey.algorithm,
+            algorithm: FILE_CIPHER,
+            aeadAlgorithm: "ocb",
             encryptionKeys: await readKeys(recipientPublicKeysArmored),
             format: "armored",
             config,

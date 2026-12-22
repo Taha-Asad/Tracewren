@@ -13,7 +13,7 @@ function mockServer(role: string, extra: (url: string, init?: RequestInit) => Re
     const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status });
     if (url.startsWith("/api/auth/me")) {
       return json({
-        user: { id: "u-1", email: "owner@acme.test", fullName: "Olu Owner" },
+        user: { id: "u-1", email: "owner@acme.test", fullName: "Olu Owner", mfaEnabled: true },
         memberships: [{ organizationId: ORG, organizationName: "Acme", organizationSlug: "acme", role, domain: null, domainVerified: false }],
       });
     }
@@ -95,7 +95,7 @@ describe("Settings page (SCR-10/11)", () => {
   });
 
   it("lets a researcher in no workspace reach their own keys, and nothing else", async () => {
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => new Response(JSON.stringify(String(url).includes("/api/auth/me") ? { user: { id: "u-9", email: "r@example.com", fullName: null }, memberships: [] } : []), { status: 200 }));
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => new Response(JSON.stringify(String(url).includes("/api/auth/me") ? { user: { id: "u-9", email: "r@example.com", fullName: null, mfaEnabled: false }, memberships: [] } : []), { status: 200 }));
     open("recovery");
     expect(await screen.findByRole("heading", { name: "Your keys" }, wait)).toBeTruthy();
     expect(await screen.findByRole("button", { name: "Make and download the key" }, wait)).toBeTruthy();

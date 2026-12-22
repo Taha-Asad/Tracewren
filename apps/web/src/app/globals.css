@@ -55,6 +55,11 @@ pre { margin: 0; padding: 14px 16px; overflow-x: auto; border-radius: 10px; back
 .mantine-Checkbox-body { min-height: 44px; align-items: center; }
 .mantine-Checkbox-input { border-color: var(--c-lineStrong); border-radius: 5px; background: var(--c-white); }
 .mantine-Checkbox-input:checked, .mantine-Radio-radio:checked { background: var(--c-action); border-color: var(--c-action); }
+/* Choices are read like any other text on the page, and an "off" switch has a visible edge. */
+.mantine-Checkbox-label, .mantine-Switch-label, .mantine-Radio-label { font-size: var(--type-ui); line-height: 1.45; color: var(--c-ink); }
+.mantine-Checkbox-description, .mantine-Switch-description, .mantine-Radio-description { font-size: var(--type-small); color: var(--c-inkSoft); }
+.mantine-Switch-track { --switch-height: 24px; --switch-width: 44px; }
+.mantine-Switch-input:not(:checked) + .mantine-Switch-track { border-color: var(--c-lineStrong); background: var(--c-tint2); }
 .mantine-Checkbox-icon { color: var(--c-onAction); }
 .mantine-Badge-root { height: auto; padding: 4px 9px; border-radius: 6px; font-family: var(--font-sans); font-size: var(--type-caption); font-weight: 500; letter-spacing: 0; text-transform: none; line-height: 1.4; }
 .mantine-Badge-root[data-variant="light"] { background: var(--c-tint2); color: var(--c-teal); }
@@ -76,10 +81,10 @@ pre { margin: 0; padding: 14px 16px; overflow-x: auto; border-radius: 10px; back
 .mantine-Modal-body, .mantine-Drawer-body { padding: 8px 28px 28px; }
 .mantine-Modal-close, .mantine-Drawer-close { width: 44px; height: 44px; min-width: 44px; border-radius: 10px; color: var(--c-ink); }
 .mantine-Modal-overlay, .mantine-Drawer-overlay { --overlay-bg: color-mix(in srgb, var(--c-scrim) 46%, transparent) !important; background: var(--overlay-bg); }
-.mantine-Combobox-dropdown, .mantine-Menu-dropdown, .mantine-Popover-dropdown { padding: 6px; background: var(--c-white); border: 1px solid var(--c-line); border-radius: 14px; box-shadow: var(--shadow-float); color: var(--c-ink); }
-.mantine-Combobox-option, .mantine-Menu-item { min-height: 44px; display: flex; align-items: center; padding: 8px 12px; border-radius: 9px; font-size: var(--type-ui); color: var(--c-ink); }
-.mantine-Combobox-option:hover, .mantine-Combobox-option[data-combobox-selected], .mantine-Menu-item[data-hovered] { background: var(--c-tint); color: var(--c-ink); }
-.mantine-Combobox-option[data-combobox-active] { background: var(--c-tint2); font-weight: 500; }
+.mantine-Combobox-dropdown, .mantine-Select-dropdown, .mantine-Autocomplete-dropdown, .mantine-Menu-dropdown, .mantine-Popover-dropdown { padding: 6px; background: var(--c-white); border: 1px solid var(--c-line); border-radius: 14px; box-shadow: var(--shadow-float); color: var(--c-ink); }
+:is(.mantine-Combobox-option, .mantine-Select-option, .mantine-Autocomplete-option), .mantine-Menu-item { min-height: 44px; display: flex; align-items: center; padding: 8px 12px; border-radius: 9px; font-size: var(--type-ui); color: var(--c-ink); }
+:is(.mantine-Combobox-option, .mantine-Select-option, .mantine-Autocomplete-option):hover, :is(.mantine-Combobox-option, .mantine-Select-option, .mantine-Autocomplete-option)[data-combobox-selected], .mantine-Menu-item[data-hovered] { background: var(--c-tint); color: var(--c-ink); }
+:is(.mantine-Combobox-option, .mantine-Select-option, .mantine-Autocomplete-option)[data-combobox-active] { background: var(--c-tint2); font-weight: 500; }
 .mantine-Table-table { --table-border-color: var(--c-line); --table-hover-color: var(--c-tint); }
 .mantine-Table-th { padding: 10px 14px; font-size: var(--type-caption); font-weight: 400; color: var(--c-inkSoft); }
 .mantine-Table-td { padding: 13px 14px; }

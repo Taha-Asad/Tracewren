@@ -75,7 +75,7 @@ export function ReportTriagePanel({ report, reports, organizationId, isOwner, on
       if (new Date(reviewDate).getTime() <= Date.now()) return "The review date must be in the future.";
     }
     if (action.needsStepUp && !TOTP_CODE_RE.test(totpCode.replace(/\s+/g, ""))) return "Enter the 6-digit code from your authenticator app.";
-    if (action.note && note.trim() && (!organizationId || !report.programSlug)) return "The report's encryption scope is unavailable.";
+    if (action.note && note.trim() && !organizationId) return "The report's encryption scope is unavailable.";
     return null;
   };
 
@@ -98,7 +98,6 @@ export function ReportTriagePanel({ report, reports, organizationId, isOwner, on
         const encrypted = await encryptReportNote({
           reportId: report.uuid!,
           organizationId: organizationId!,
-          programSlug: report.programSlug,
           audience: selected.note.audience,
           plaintext: note,
         });

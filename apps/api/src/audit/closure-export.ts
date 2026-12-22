@@ -1,21 +1,10 @@
 import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
-import { MembershipRole, Prisma, ReportState } from '@prisma/client';
+import { MembershipRole, Prisma } from '@prisma/client';
 import type { CheckpointReceiptPayload } from './checkpoint-signer.js';
+import { CLOSED_REPORT_STATES } from '../reports/report-fsm.js';
 import { computeSaltedCommitment } from './jcs.util.js';
 
 export const REDACTED = '[REDACTED]';
-
-const TERMINAL = new Set<ReportState>([
-  ReportState.VERIFIED_RESEARCHER,
-  ReportState.VERIFIED_INTERNAL,
-  ReportState.CLOSED_UNVERIFIED_TIMEOUT,
-  ReportState.CLOSED_INCOMPLETE,
-  ReportState.RISK_ACCEPTED,
-  ReportState.REJECTED_INVALID,
-  ReportState.REJECTED_SPAM,
-  ReportState.DUPLICATE,
-  ReportState.WITHDRAWN,
-]);
 
 export interface ClosureExportOptions {
   redactAsset: boolean;
@@ -58,7 +47,7 @@ export async function buildClosurePayload(
   if (caller.role !== MembershipRole.ORG_OWNER && report.recipients.length === 0) {
     throw new ForbiddenException('Only a recipient of this report or the organization owner can export its certificate.');
   }
-  if (!TERMINAL.has(report.state)) throw new ConflictException('The certificate is available once the report is closed.');
+  if (!CLOSED_REPORT_STATES.has(report.state)) throw new ConflictException('The certificate is available once the report is closed.');
 
   const events = await tx.auditEvent.findMany({ where: { organizationId, reportId }, orderBy: { reportSeqNo: 'asc' } });
   if (events.length === 0 || events.some((e) => !e.reportChainInputsJson || !e.reportChainHash)) {

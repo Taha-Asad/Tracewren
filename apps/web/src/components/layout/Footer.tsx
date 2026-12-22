@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { BRAND } from "@/lib/brand";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 import { Icon, Mark } from "@/components/ui/Icon";
 import styles from "@/components/site/site.module.css";
 
-// Only pages that exist. Privacy, terms, contact and service status are listed as gaps in reports/ until they do.
 const INDEX = [
   { title: "I found something", links: [["Find a program", "/programs"], ["Get back to a report", "/report/restore"], ["Guide for researchers", "/learn"]] },
   { title: "I run a program", links: [["Start a program", "/workspace/new"], ["Guide for teams", "/learn/teams"], ["Sign in", "/auth/login"]] },
@@ -22,6 +22,7 @@ export function Footer() {
           <nav key={row.title} className={styles.index} aria-label={row.title}>
             <h2>{row.title}</h2>
             {row.links.map(([label, href]) => <Link key={href} href={href} prefetch={href.startsWith("/.") ? false : undefined}>{label}</Link>)}
+            {row.title === "About us" && <LegalLinks />}
           </nav>
         ))}
         <div className={styles.small}>

@@ -341,6 +341,16 @@ export class KeysService {
     return `# BugBountyTracker Program Keyring: ${resolvedSlug} (recipient_set_version=${recipientSetVersion})\n\n${armorBlocks.join('\n\n')}\n`;
   }
 
+  /**
+   * The keyring of the program a report belongs to, public or not (G-30). The caller has already proven access to
+   * the report, so a reply can be sealed even after its program became invitation-only.
+   */
+  async getReportKeyringArmor(organizationId: string, reportId: string): Promise<string> {
+    const report = await this.runWithTenant(organizationId, (tx) => tx.report.findFirst({ where: { id: reportId, organizationId }, select: { programId: true } }));
+    if (!report) throw new NotFoundException('That report does not exist.');
+    return this.getInvitedProgramKeyringArmor(organizationId, report.programId);
+  }
+
   /** The same keyring for an invitation-only program; the caller has already checked the invitation (FR-1.5b). */
   async getInvitedProgramKeyringArmor(organizationId: string, programId: string): Promise<string> {
     const program = await this.runWithTenant(organizationId, (tx) =>

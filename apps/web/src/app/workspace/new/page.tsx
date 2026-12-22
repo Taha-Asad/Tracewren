@@ -13,6 +13,8 @@ import { AuthenticatorPairing } from "@/components/auth/AuthenticatorPairing";
 import frame from "@/components/auth/AuthFrame.module.css";
 import { Note } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
+import { ConsentCheck } from "@/components/legal/ConsentCheck";
+import { consentFields, needsConsent, useLegalVersions } from "@/lib/legal";
 import { verifyTotpClient } from "@/lib/totp-verify";
 import { generateTotpSecret } from "@/lib/totp-secret";
 
@@ -40,7 +42,9 @@ export default function CreateWorkspacePage() {
   const [slug, setSlug] = useState("");
   const [domain, setDomain] = useState("");
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
-  const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [mayPublish, setMayPublish] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const legal = useLegalVersions();
 
   // Mandatory TOTP MFA state (SRS §2.4.1)
   const [totpSecret, setTotpSecret] = useState<string>("");
@@ -106,8 +110,8 @@ export default function CreateWorkspacePage() {
       return;
     }
 
-    if (password.length < 8) {
-      setErrorMessage("Use at least 8 characters for the password.");
+    if (password.length < 12) {
+      setErrorMessage("Use at least 12 characters for the password.");
       return;
     }
 
@@ -116,8 +120,13 @@ export default function CreateWorkspacePage() {
       return;
     }
 
-    if (!agreedToTerms) {
-      setErrorMessage("Confirm that you may publish rules for this domain and accept the Terms of Service.");
+    if (!mayPublish) {
+      setErrorMessage("Confirm that you may publish disclosure rules for this organization.");
+      return;
+    }
+
+    if (needsConsent(legal) && !agreed) {
+      setErrorMessage("Read and accept the documents to continue.");
       return;
     }
 
@@ -171,7 +180,7 @@ export default function CreateWorkspacePage() {
           password,
           totpSecret,
           totpCode: totpCode.trim(),
-          agreedToTerms: true,
+          ...consentFields(legal),
         }),
       });
 
@@ -234,9 +243,10 @@ export default function CreateWorkspacePage() {
             <>
               <TextInput label="Full name (optional)" value={fullName} onChange={(e) => setFullName(e.currentTarget.value)} autoComplete="name" />
               <TextInput label="Work email" required type="email" value={email} onChange={(e) => setEmail(e.currentTarget.value)} autoComplete="email" />
-              <PasswordInput label="Password" description="At least 8 characters. A short sentence works well." required value={password} onChange={(e) => setPassword(e.currentTarget.value)} autoComplete="new-password" />
+              <PasswordInput label="Password" description="At least 12 characters. A short sentence works well." required value={password} onChange={(e) => setPassword(e.currentTarget.value)} autoComplete="new-password" />
               <PasswordInput label="Repeat password" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.currentTarget.value)} autoComplete="new-password" />
-              <Checkbox required checked={agreedToTerms} onChange={(e) => setAgreedToTerms(e.currentTarget.checked)} label="I may publish disclosure rules for this domain, and I accept the Terms of Service." />
+              <Checkbox required checked={mayPublish} onChange={(e) => setMayPublish(e.currentTarget.checked)} label="I may publish disclosure rules for this organization." />
+              <ConsentCheck versions={legal} checked={agreed} onChange={setAgreed} />
               <div className="u-row">
                 <Button type="submit" size="lg">Continue</Button>
                 <Button size="lg" kind="quiet" onClick={back(1)}>Back</Button>

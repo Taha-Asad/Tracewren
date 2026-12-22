@@ -6,6 +6,8 @@ export interface AuditEvent {
   reportId: string | null;
   tenantSeqNo: string;
   actorType: string;
+  /** The team member who did it; null for the researcher, a guest or the system. */
+  actorName?: string | null;
   action: string;
   eventDigest: string;
   timestamp: string;
@@ -44,6 +46,27 @@ const ACTIONS: Record<string, string> = {
   SECURITY_TXT_PUBLISHED: "security.txt published",
   EMERGENCY_RESERVE_GRANTED: "Emergency storage added",
   WORKSPACE_PROVISIONED: "Workspace created",
+  PROGRAM_CREATED: "Program opened",
+  PROGRAM_UPDATED: "Program changed",
+  PROGRAM_PAUSED: "Program paused",
+  PROGRAM_RESUMED: "Program takes reports again",
+  MEMBER_INVITED: "Someone was invited",
+  MEMBER_ORG_ROLE_CHANGED: "Workspace role changed",
+  MEMBER_PROGRAM_ROLE_CHANGED: "Program role changed",
+  INVITATION_ACCEPTED: "An invitation was accepted",
+  RESEARCHER_JOINED_PROGRAM: "A researcher joined a private program",
+  REPORT_ASSIGNED: "Report assigned",
+  REPORT_INFO_TIMEOUT_CLOSED: "Closed without an answer",
+  REPORT_RETEST_TIMEOUT_CLOSED: "Closed without a retest",
+  REPORT_SLA_TRIAGE_BREACHED: "The first reply is late",
+  REPORT_SLA_REMEDIATION_BREACHED: "The fix is late",
+  RESEARCHER_COMMENT_POSTED: "The researcher wrote a message",
+  GUEST_CLARIFICATION_POSTED: "The researcher answered the question",
+  RESEARCHER_CLARIFICATION_POSTED: "The researcher answered the question",
+  RETEST_VERIFIED_RESEARCHER: "Fix verified by the researcher",
+  ACKNOWLEDGMENT_REQUESTED: "The researcher asked for credit",
+  ACKNOWLEDGMENT_PUBLISHED: "The researcher was thanked in public",
+  ACKNOWLEDGMENT_DECLINED: "Public credit was declined",
 };
 
 export function actionLabel(action: string): string {

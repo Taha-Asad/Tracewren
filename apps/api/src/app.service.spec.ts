@@ -25,6 +25,7 @@ function createMockPrisma() {
       findFirst: vi.fn(),
     },
     programDefender: {
+      create: vi.fn(),
       findMany: vi.fn().mockResolvedValue([]),
       findFirst: vi.fn(),
       update: vi.fn(),
@@ -194,7 +195,7 @@ describe('AppService (complete line coverage)', () => {
       expect(res).toHaveLength(2);
       expect(res[0].activeReportsCount).toBe(3);
       expect(res[1].activeReportsCount).toBe(0);
-      expect(res[1].defendersCount).toBe(1);
+      expect(res[1].defendersCount).toBe(0);
 
       expect(await service.getPrograms('')).toEqual([]);
     });
@@ -218,6 +219,10 @@ describe('AppService (complete line coverage)', () => {
       expect(prisma.program.create).toHaveBeenLastCalledWith(
         expect.objectContaining({ data: expect.objectContaining({ recoveryPublicKey: orgRecoveryKey }) }),
       );
+      // Whoever opens the program can read its reports from the first one on.
+      expect(prisma.programDefender.create).toHaveBeenLastCalledWith({
+        data: { organizationId: orgId, programId: 'p-db', userId, role: 'LEAD_TRIAGER' },
+      });
       // FR-2.4: scope lists are stored trimmed and de-duplicated.
       expect(prisma.program.create).toHaveBeenLastCalledWith(
         expect.objectContaining({

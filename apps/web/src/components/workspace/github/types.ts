@@ -39,6 +39,8 @@ export interface GithubConnectionState {
   connected: boolean;
   token: string;
   user: GitHubUser | null;
+  /** The server says a token is saved; it never sends the token itself. */
+  hasToken?: boolean;
   selectedRepo: string | null;
   selectedBranch: string | null;
 }

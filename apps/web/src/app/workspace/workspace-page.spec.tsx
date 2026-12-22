@@ -22,6 +22,7 @@ function buildFetchMock(opts?: {
   const orgId = opts?.orgId ?? realOrgId;
   const orgSlug = opts?.orgSlug ?? "real-corp";
 
+  const inbox = { archived: false, read: false };
   let serverReportState = opts?.state ?? "FIX_PROPOSED"; // the mock server remembers transitions, like the real one
   return vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = typeof input === "string" ? input : input.toString();
@@ -146,6 +147,15 @@ function buildFetchMock(opts?: {
       );
     }
 
+    if (url.includes("/api/v1/notifications/inbox")) {
+      const row = { id: "n-1", organizationId: orgId, reportId: "uuid-srv-1", eventType: "REPORT_ASSIGNED", displayId: "SRV-01", operationalLabel: null, fromState: null, toState: null, archivedAt: null, createdAt: "2026-12-20T10:00:00Z" };
+      if (method === "GET") return new Response(JSON.stringify({ items: inbox.archived ? [] : [{ ...row, readAt: inbox.read ? "2026-12-21T10:00:00Z" : null }], hasMore: false, unread: inbox.read || inbox.archived ? 0 : 1 }), { status: 200 });
+      if (url.endsWith("/archive")) inbox.archived = true;
+      if (url.endsWith("/unarchive")) inbox.archived = false;
+      if (url.endsWith("/read")) inbox.read = true;
+      return new Response(JSON.stringify({ success: true }), { status: 200 });
+    }
+
     if (url.includes("/api/v1/audit/")) {
       return new Response(JSON.stringify(url.includes("verify") ? { valid: true, eventsChecked: 3 } : []), { status: 200 });
     }
@@ -230,7 +240,7 @@ function buildFetchMock(opts?: {
     if (url.includes("/api/v1/reports") && method === "GET") {
       if (opts?.reportsStatus) return new Response("{}", { status: opts.reportsStatus });
       return new Response(
-        JSON.stringify([
+        JSON.stringify({ nextCursor: null, total: 1, items: [
           {
             id: "SRV-01",
             uuid: "uuid-srv-1",
@@ -249,7 +259,7 @@ function buildFetchMock(opts?: {
             updatedAt: "5m ago",
             version: "v1.2.0",
           },
-        ]),
+        ] }),
         { status: 200 },
       );
     }
@@ -475,14 +485,16 @@ describe("Workspace page", () => {
   });
 
   it("marks a notification read and brings an archived one back", async () => {
-    buildFetchMock();
+    const f = buildFetchMock();
     renderWithMantine(<WorkspacePage />);
     await click("Notifications, 1 unread");
     await click(/^Archive:/);
     expect(await screen.findByText("You are up to date.")).toBeTruthy();
     await click("Undo");
     await click(/^Mark read:/);
-    await waitFor(() => expect(Object.values(JSON.parse(window.localStorage.getItem(`bbt_notices_${realOrgId}_u1`)!))).toEqual(["read"]));
+    // The marks live on the server, so they follow the person to every device (G-06).
+    await waitFor(() => expect(writes(f).map((w) => w.call)).toEqual(["archive", "unarchive", "read"].map((a) => `POST /api/v1/notifications/inbox/n-1/${a}`)));
+    expect(window.localStorage.getItem(`bbt_notices_${realOrgId}_u1`)).toBeNull();
   });
 
   it("finds a report by its number", async () => {

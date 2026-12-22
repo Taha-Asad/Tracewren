@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useLive } from "@/lib/live";
 import { fetchAuditEvents, type AuditEvent } from "../audit-api";
 import { fetchServerDiscussions, fetchServerRemediation } from "../storage";
 import type { DiscussionMessageItem } from "../types";
@@ -26,9 +27,9 @@ export function useReportDetail(uuid: string | undefined, organizationId: string
     let live = true;
     const tick = () => void load().then((next) => { if (live && next) setDetail(next); });
     tick();
-    const id = setInterval(tick, 5_000);
-    return () => { live = false; clearInterval(id); };
+    return () => { live = false; };
   }, [load]);
+  useLive(organizationId, () => void refresh(), { enabled: Boolean(uuid), wants: (c) => c.kind === "REPORT" && (!c.reportId || c.reportId === uuid) });
 
   const current = detail && detail.uuid === uuid ? detail : null;
   return { messages: current?.messages ?? null, messagesFailed: Boolean(current && current.messages === null), loaded: current !== null, fix: current?.fix ?? null, fixFailed: current?.fixFailed ?? false, events: current?.events ?? null, eventsError: current?.eventsError ?? null, refresh };

@@ -62,6 +62,7 @@
 
 /* Severity: four blocks, so level never depends on colour alone */
 .u-sev { display: inline-flex; align-items: center; gap: 10px; font-size: var(--type-small); font-weight: 500; white-space: nowrap; color: var(--c-inkSoft); }
+.u-sev small { margin-left: 8px; font-size: var(--type-caption); font-weight: 400; color: var(--c-inkSoft); }
 .u-sev-bars { display: inline-flex; gap: 2px; }
 .u-sev-bars i { width: 7px; height: 14px; border-radius: 2px; background: var(--c-line); }
 .u-sev-bars i[data-on] { background: currentColor; }

@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { clearCachedAuthUser, setCachedAuthUser } from "@/lib/auth-session-cache";
 import { resolveInitialOrgId } from "@/app/workspace/workspace-helpers";
-import { fetchServerDefenders, fetchServerPrograms, fetchServerReports } from "./storage";
+import { useLive } from "@/lib/live";
+import { fetchServerDefenders, fetchServerPrograms, fetchServerReports, searchServerReports } from "./storage";
 import type { Membership, ProgramItem, ReportItem, TriageMemberItem, UserProfile } from "./types";
 
 export type Session = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; user: UserProfile; memberships: Membership[] };
@@ -55,7 +56,7 @@ export function useSession() {
   return { session, org, switchOrg, signOut, retry };
 }
 
-interface Lists { orgId: string; reports: ReportItem[] | null; programs: ProgramItem[] | null; people: TriageMemberItem[] | null; loaded: boolean }
+interface Lists { orgId: string; reports: ReportItem[] | null; total: number; programs: ProgramItem[] | null; people: TriageMemberItem[] | null; loaded: boolean }
 
 /** The open workspace's lists. The server is the only source; null means a list could not be loaded. */
 export function useWorkspaceData(org: Membership | null) {
@@ -65,21 +66,26 @@ export function useWorkspaceData(org: Membership | null) {
 
   const refresh = useCallback(async () => {
     if (!orgId) return;
-    const [reports, programs, people] = await Promise.all([fetchServerReports(orgId, slug), fetchServerPrograms(orgId, slug), fetchServerDefenders(orgId, slug)]);
+    const [reports, programs, people] = await Promise.all([fetchServerReports(orgId), fetchServerPrograms(orgId, slug), fetchServerDefenders(orgId, slug)]);
     setLists((prev) => {
       const last = prev?.orgId === orgId ? prev : null;
-      return { orgId, loaded: true, reports: reports ?? last?.reports ?? null, programs: programs ?? last?.programs ?? null, people: people ?? last?.people ?? null };
+      return { orgId, loaded: true, reports: reports?.items ?? last?.reports ?? null, total: reports?.total ?? last?.total ?? 0, programs: programs ?? last?.programs ?? null, people: people ?? last?.people ?? null };
     });
   }, [orgId, slug]);
 
   useEffect(() => {
-    if (!orgId) return;
     let live = true;
-    const tick = () => { if (live) void refresh(); };
-    queueMicrotask(tick);
-    const id = setInterval(tick, 10_000);
-    return () => { live = false; clearInterval(id); };
-  }, [orgId, refresh]);
+    queueMicrotask(() => { if (live) void refresh(); });
+    return () => { live = false; };
+  }, [refresh]);
+  useLive(orgId, () => void refresh(), { enabled: Boolean(orgId), wants: (c) => c.kind === "REPORT" });
+
+  /** Brings in one report the lists do not hold, which only happens in a very large workspace. */
+  const findReport = useCallback(async (id: string) => {
+    if (!orgId) return;
+    const found = await searchServerReports(orgId, id);
+    if (found.length) setLists((prev) => prev && prev.orgId === orgId ? { ...prev, reports: [...(prev.reports ?? []), ...found.filter((r) => !prev.reports?.some((o) => o.uuid === r.uuid))] } : prev);
+  }, [orgId]);
 
   const patchReport = useCallback((uuid: string, change: Partial<ReportItem>) => {
     setLists((prev) => prev && { ...prev, reports: prev.reports?.map((r) => (r.uuid === uuid ? { ...r, ...change } : r)) ?? null });
@@ -90,12 +96,13 @@ export function useWorkspaceData(org: Membership | null) {
   return useMemo(() => ({
     loaded: current?.loaded ?? false,
     reports: current?.reports ?? [],
+    reportsTotal: current?.total ?? 0,
     reportsFailed: Boolean(current?.loaded && current.reports === null),
     programs: current?.programs ?? [],
     programsFailed: Boolean(current?.loaded && current.programs === null),
     people: current?.people ?? [],
     peopleFailed: Boolean(current?.loaded && current.people === null),
-    refresh, patchReport,
-  }), [current, refresh, patchReport]);
+    refresh, patchReport, findReport,
+  }), [current, refresh, patchReport, findReport]);
 }
 export type WorkspaceData = ReturnType<typeof useWorkspaceData>;

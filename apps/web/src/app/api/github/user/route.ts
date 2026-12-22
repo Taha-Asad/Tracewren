@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
     const headers: Record<string, string> = {
       Accept: "application/vnd.github.v3+json",
       Authorization: `Bearer ${token}`,
-      "User-Agent": "Caulvyn-Verifier/1.0",
+      "User-Agent": "BugBountyTracker/1.0",
     };
 
     const userRes = await fetch("https://api.github.com/user", {

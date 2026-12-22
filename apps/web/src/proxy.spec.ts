@@ -2,9 +2,9 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { proxy, config } from './proxy';
 import { buildContentSecurityPolicy, generateNonce } from './lib/csp';
-import { GET as getSecurityTxt } from './app/.well-known/security.txt/route';
+import nextConfig from '../next.config';
 
-describe('Next.js proxy.ts & .well-known/security.txt route coverage (P0 hardened)', () => {
+describe('Next.js proxy.ts & .well-known/security.txt rewrite (P0 hardened)', () => {
   const validHexSession = 'a'.repeat(64);
   const originalContact = process.env.SECURITY_CONTACT_EMAIL;
 
@@ -51,22 +51,13 @@ describe('Next.js proxy.ts & .well-known/security.txt route coverage (P0 hardene
     expect(proxy(authReq).status).toBe(200);
   });
 
-  it('covers .well-known/security.txt GET handler (default & configured email, never trusts query param)', async () => {
-    delete process.env.SECURITY_CONTACT_EMAIL;
-    const defaultRes = await getSecurityTxt();
-    expect(defaultRes.status).toBe(200);
-    expect(defaultRes.headers.get('content-type')).toBe('text/plain; charset=utf-8');
-    expect(await defaultRes.text()).toContain('Contact: mailto:security@caulvyn.com');
-
-    process.env.SECURITY_CONTACT_EMAIL = 'sec@acme.example';
-    const configuredRes = await getSecurityTxt();
-    expect(await configuredRes.text()).toContain('Contact: mailto:sec@acme.example');
-
-    process.env.SECURITY_CONTACT_EMAIL = 'bad\nPolicy: https://evil.example';
-    const sanitizedRes = await getSecurityTxt();
-    const txt = await sanitizedRes.text();
-    expect(txt).toContain('Contact: mailto:security@caulvyn.com');
-    expect(txt).not.toContain('evil.example');
+  it('serves the one security.txt that the API builds from its own settings (G-17)', async () => {
+    const rules = (await nextConfig.rewrites!()) as Array<{ source: string; destination: string }>;
+    expect(rules.find((r) => r.source === '/.well-known/security.txt')?.destination).toBe('http://127.0.0.1:3001/.well-known/security.txt');
+    process.env.API_URL = 'https://api.example.test/api';
+    const configured = (await nextConfig.rewrites!()) as Array<{ source: string; destination: string }>;
+    expect(configured.map((r) => r.destination)).toEqual(['https://api.example.test/api/:path*', 'https://api.example.test/.well-known/security.txt']);
+    delete process.env.API_URL;
   });
 
   it('NFR-05: sets the SRS production CSP with a fresh nonce on every page response, and forwards it to rendering', () => {

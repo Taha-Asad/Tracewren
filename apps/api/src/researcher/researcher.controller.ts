@@ -36,6 +36,12 @@ export class ResearcherController {
     return this.researcher.act(userId, tokenOf(req), id, dto);
   }
 
+  @Get('reports/:id/keyring')
+  @Header('Content-Type', 'text/plain; charset=utf-8')
+  getReportKeyring(@Param('id', new ParseUUIDPipe()) id: string, @CurrentUser('id') userId: string, @Req() req: Request) {
+    return this.researcher.getReportKeyring(userId, tokenOf(req), id);
+  }
+
   @Get('reports/:id/attachments')
   async listFiles(@Param('id', new ParseUUIDPipe()) id: string, @CurrentUser('id') userId: string, @Req() req: Request) {
     const ctx = await this.researcher.context(userId, tokenOf(req), id);

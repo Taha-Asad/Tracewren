@@ -33,8 +33,13 @@ export interface ProgramItem {
   activeReportsCount: number;
   defendersCount: number;
   rfc9116Url: string;
+  contactEmail?: string | null;
+  /** True while the program takes no new reports. */
+  paused?: boolean;
   createdAt: string;
 }
+
+export type ProgramRole = "LEAD_TRIAGER" | "TRIAGER" | "REVIEWER" | "REMEDIATOR";
 
 export interface TriageMemberItem {
   id: string;
@@ -42,6 +47,8 @@ export interface TriageMemberItem {
   name: string;
   email: string;
   role: "ORG_OWNER" | "ORG_ADMIN" | "LEAD_TRIAGER" | "TRIAGER" | "REVIEWER" | "REMEDIATOR";
+  /** What they do in this program, whatever their workspace role is. */
+  programRole?: ProgramRole;
   programId?: string;
   programName: string;
   programSlug?: string;
@@ -57,11 +64,19 @@ export interface ReportItem {
   uuid?: string;
   stateVersion?: number;
   programSlug: string;
+  programName?: string | null;
   title: string;
   summary: string;
   reporter: string;
-  severity: "Critical" | "High" | "Medium" | "Low";
-  cvss: number;
+  /** Null until somebody gives a score. While only the researcher has, `cvss` is their suggestion. */
+  severity: "Critical" | "High" | "Medium" | "Low" | null;
+  cvss: number | null;
+  cvssSuggested?: number | null;
+  /** True once the team has set its own score. */
+  cvssAssessed?: boolean;
+  operationalLabel?: string;
+  targetAsset?: string;
+  acknowledgment?: { displayName: string; status: "REQUESTED" | "PUBLISHED" | "DECLINED" } | null;
   status: "Retest pending" | "Triaged" | "Resolved" | "Under review";
   /** Server lifecycle state (SRS state machine), e.g. ACCEPTED, FIX_PROPOSED, RETEST_PENDING. */
   state?: string;
@@ -73,7 +88,6 @@ export interface ReportItem {
   infoTimeoutDue?: string | null;
   capacityDeadlinePaused?: boolean;
   cvssVector?: string | null;
-  /** False while the list shows a display fallback instead of a real score. */
   cvssScored?: boolean;
   duplicateOfReportId?: string | null;
   latestRemediation?: {

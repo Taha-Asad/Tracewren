@@ -5,6 +5,7 @@ import { KeyHolders } from "@/components/art/KeyHolders";
 import { Note, StatePanel } from "@/components/ui/Bits";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { isClosed } from "@/lib/report-words";
+import { ChangeRoleModal } from "../modals/ChangeRoleModal";
 import { InviteMemberModal } from "../modals/InviteMemberModal";
 import { RevokeMemberModal } from "../modals/RevokeMemberModal";
 import { formatRole, type Membership, type TriageMemberItem } from "../types";
@@ -14,6 +15,7 @@ import styles from "./views.module.css";
 /** FR-3.8a: who can read reports, by program. Adding or removing someone needs a fresh authenticator code. */
 export function PeopleView({ org, data }: { org: Membership; data: WorkspaceData }) {
   const [inviting, setInviting] = useState(false);
+  const [changing, setChanging] = useState<TriageMemberItem | null>(null);
   const [removing, setRemoving] = useState<TriageMemberItem | null>(null);
   const [notice, setNotice] = useState<{ title: string; rewrap: string[] } | null>(null);
   const canManage = org.role === "ORG_OWNER" || org.role === "ORG_ADMIN";
@@ -42,16 +44,17 @@ export function PeopleView({ org, data }: { org: Membership; data: WorkspaceData
               <article key={m.id} className={styles.person}>
                 <span className={styles.face} aria-hidden="true">{m.name.charAt(0).toUpperCase()}</span>
                 <span><b>{m.name}</b><small>{m.email}</small></span>
-                <span>{formatRole(m.role)}</span>
+                <span>{formatRole(m.role)}{m.programRole && m.programRole !== m.role && <small>{formatRole(m.programRole)}</small>}</span>
                 <span className="u-soft">{m.programName}{open > 0 && `, ${open} open`}</span>
                 <span><span className="u-chip" data-kind={m.keyFingerprint ? undefined : "honey"}>{m.keyFingerprint ? "Active key" : "No key registered"}</span></span>
-                <span>{canManage && m.programId && <Button kind="plain" onClick={() => { setNotice(null); setRemoving(m); }} aria-label={`Remove ${m.name}`}>Remove</Button>}</span>
+                <span className={styles.acts}>{canManage && m.programId && <Button kind="plain" onClick={() => { setNotice(null); setChanging(m); }} aria-label={`Change the role of ${m.name}`}>Role</Button>}{canManage && m.programId && <Button kind="plain" onClick={() => { setNotice(null); setRemoving(m); }} aria-label={`Remove ${m.name}`}>Remove</Button>}</span>
               </article>
             );
           })}
         </div>
       )}
       <InviteMemberModal opened={inviting} onClose={() => setInviting(false)} organizationId={org.organizationId} programsList={data.programs} onInvited={() => void data.refresh()} />
+      <ChangeRoleModal member={changing} organizationId={org.organizationId} isOwner={org.role === "ORG_OWNER"} onClose={() => setChanging(null)} onChanged={async () => { await data.refresh(); setNotice({ title: `The role of ${changing?.name} was changed.`, rewrap: [] }); setChanging(null); }} />
       <RevokeMemberModal
         removeMemberTarget={removing} organizationId={org.organizationId} onClose={() => setRemoving(null)}
         onRemoved={(member, result) => { setRemoving(null); setNotice({ title: `${member.name} was removed from ${member.programName}.`, rewrap: result.rewrapRequired ? result.affectedReportIds : [] }); void data.refresh(); }}

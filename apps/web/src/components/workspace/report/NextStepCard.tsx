@@ -78,7 +78,7 @@ export function NextStepCard({ report, reports, organizationId, userName, isOwne
           <ReportTriagePanel key={report.uuid} report={report} reports={reports} organizationId={organizationId} isOwner={isOwner} onTransitioned={onTransitioned} />
         </>
       )}
-      <FixDrawer opened={open === "fix"} onClose={() => setOpen(null)} report={report} organizationId={organizationId} tried={fix?.status === "FAILED" && fix.commitSha ? [fix.commitSha] : []} onDone={done} />
+      <FixDrawer opened={open === "fix"} onClose={() => setOpen(null)} report={report} organizationId={organizationId} tried={(fix?.attempts ?? (fix ? [fix] : [])).flatMap((a) => (a.status === "FAILED" && a.commitSha ? [a.commitSha] : []))} onDone={done} />
       <DeployDrawer opened={open === "deploy"} onClose={() => setOpen(null)} report={report} fix={fix} onDone={done} />
       <RecordInternalVerificationModal opened={open === "verify"} onClose={() => setOpen(null)} testerName={userName} onConfirm={async (att) => { await recordInternalVerification(report, organizationId, att); onChanged(); }} />
     </section>

@@ -11,11 +11,15 @@ import { Note } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
 import { setCachedAuthUser } from "@/lib/auth-session-cache";
 import { isMfaRequiredResponse } from "@/lib/auth-login";
+import { useNextPath, withNext } from "@/lib/next-path";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [totpCode, setTotpCode] = useState("");
+  const [recoveryCode, setRecoveryCode] = useState("");
+  const [lostPhone, setLostPhone] = useState(false);
+  const next = useNextPath();
   const [showMfa, setShowMfa] = useState(false);
   const [mfaAsked, setMfaAsked] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
@@ -39,7 +43,11 @@ export default function LoginPage() {
       return;
     }
 
-    if (showMfa && totpCode.trim().length !== 6) {
+    if (showMfa && lostPhone && !/^[A-Za-z0-9 -]{16,24}$/.test(recoveryCode.trim())) {
+      setErrorMessage("Enter one of your saved recovery codes, for example ABCD-EFGH-JKMN-PQRS.");
+      return;
+    }
+    if (showMfa && !lostPhone && totpCode.trim().length !== 6) {
       setErrorMessage("Enter the 6-digit code from your authenticator app.");
       return;
     }
@@ -54,7 +62,8 @@ export default function LoginPage() {
         body: JSON.stringify({
           email,
           password,
-          totpCode: showMfa ? totpCode.trim() : undefined,
+          totpCode: showMfa && !lostPhone ? totpCode.trim() : undefined,
+          recoveryCode: showMfa && lostPhone ? recoveryCode.trim() : undefined,
           rememberMe,
         }),
       });
@@ -81,8 +90,8 @@ export default function LoginPage() {
       }
 
       const destination =
-        Array.isArray(loginData.memberships) && loginData.memberships.length === 0 ? "/hunter/reports" : "/workspace";
-      setSuccessMessage("Signed in. Opening your workspace");
+        next ? next : Array.isArray(loginData.memberships) && loginData.memberships.length === 0 ? "/hunter/reports" : "/workspace";
+      setSuccessMessage(next ? "Signed in. Taking you back" : destination === "/workspace" ? "Signed in. Opening your workspace" : "Signed in. Opening your reports");
       setTimeout(() => {
         window.location.href = destination;
       }, 800);
@@ -96,15 +105,15 @@ export default function LoginPage() {
 
   return (
     <AuthFrame
-      title={showMfa ? "Enter your code." : "Welcome back."}
-      subtitle={showMfa ? "Open your authenticator app and find BugBountyTracker." : undefined}
+      title={showMfa ? (lostPhone ? "Use a recovery code." : "Enter your code.") : "Welcome back."}
+      subtitle={showMfa ? lostPhone ? "One of the ten codes you saved when you turned on two-step sign-in. Each works once." : "Open your authenticator app and find BugBountyTracker." : undefined}
       art={showMfa ? (errorMessage && totpCode ? <AuthenticatorWrong width={430} /> : <Authenticator width={430} />) : undefined}
       caption={showMfa ? "Owners always sign in with two steps." : undefined}
       footer={
         showMfa ? undefined : (
           <>
             <Link href="/auth/reset-password">Reset password</Link>
-            <Link href="/auth/register">Create an account</Link>
+            <Link href={withNext("/auth/register", next)}>Create an account</Link>
             <Link href="/workspace/new">Start a program</Link>
             <Link href="/programs">Report without an account</Link>
           </>
@@ -113,15 +122,18 @@ export default function LoginPage() {
     >
       <form onSubmit={handleSubmit} noValidate>
         <Stack gap={18}>
-          {errorMessage && <Note kind={mfaAsked ? "info" : "bad"} title={mfaAsked ? "One more step" : "Could not sign you in"}>{errorMessage}</Note>}
+          {errorMessage && !mfaAsked && <Note kind="bad" title="Could not sign you in">{errorMessage}</Note>}
           {successMessage && <Note kind="ok" title={successMessage} />}
           {!showMfa && (
             <>
-              <TextInput label="Work email" type="email" required value={email} onChange={(e) => setEmail(e.currentTarget.value)} disabled={loading} autoComplete="email" />
+              <TextInput label="Email" type="email" required value={email} onChange={(e) => setEmail(e.currentTarget.value)} disabled={loading} autoComplete="email" />
               <PasswordInput label="Password" required value={password} onChange={(e) => setPassword(e.currentTarget.value)} disabled={loading} autoComplete="current-password" />
             </>
           )}
-          {showMfa && (
+          {showMfa && lostPhone && (
+            <TextInput label="Recovery code" required value={recoveryCode} onChange={(e) => setRecoveryCode(e.currentTarget.value.toUpperCase())} maxLength={24} disabled={loading} autoComplete="off" spellCheck={false} autoFocus />
+          )}
+          {showMfa && !lostPhone && (
             <TextInput
               label="Six-digit code"
               required
@@ -138,7 +150,10 @@ export default function LoginPage() {
           <Checkbox label="Keep me signed in for 30 days" checked={rememberMe} onChange={(e) => setRememberMe(e.currentTarget.checked)} disabled={loading} />
           <Button type="submit" size="lg" disabled={loading}>{loading ? "Signing in" : showMfa ? "Continue" : "Sign in"}</Button>
           {showMfa ? (
-            <Button kind="plain" icon="back" onClick={() => { setShowMfa(false); setErrorMessage(null); setMfaAsked(false); }}>Use a different account</Button>
+            <div className="u-row">
+              <Button kind="plain" icon="key" onClick={() => { setLostPhone(!lostPhone); setErrorMessage(null); setMfaAsked(false); }}>{lostPhone ? "Use the authenticator app" : "I lost my phone"}</Button>
+              <Button kind="plain" icon="back" onClick={() => { setShowMfa(false); setLostPhone(false); setErrorMessage(null); setMfaAsked(false); }}>Use a different account</Button>
+            </div>
           ) : null}
         </Stack>
       </form>

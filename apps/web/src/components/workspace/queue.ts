@@ -29,7 +29,7 @@ export function nextClock(r: ReportItem, now: Date = new Date()): ReportClock | 
 
 export function sortByDeadline(reports: ReportItem[], now: Date = new Date()): ReportItem[] {
   const due = (r: ReportItem) => nextClock(r, now)?.remainingMs ?? Number.POSITIVE_INFINITY;
-  return [...reports].sort((a, b) => (due(a) === due(b) ? b.cvss - a.cvss : due(a) - due(b)));
+  return [...reports].sort((a, b) => (due(a) === due(b) ? (b.cvss ?? 0) - (a.cvss ?? 0) : due(a) - due(b)));
 }
 
 export function splitQueue(reports: ReportItem[], now: Date = new Date()) {

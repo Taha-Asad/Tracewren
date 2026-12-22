@@ -88,7 +88,7 @@ describe("Auth pages, OAuth/AuthShell & Public Programs pages DOM coverage", () 
       }),
     );
     fireEvent.submit(form);
-    await waitFor(() => expect(container.textContent).toContain("Enter 6-digit code"));
+    await waitFor(() => expect(container.textContent).toContain("Enter your code."));
 
     // 2. Submit with invalid <6 digit TOTP
     fireEvent.submit(form);
@@ -157,7 +157,7 @@ describe("Auth pages, OAuth/AuthShell & Public Programs pages DOM coverage", () 
     fireEvent.change(passInputs()[0], { target: { value: "short" } });
     fireEvent.change(passInputs()[1], { target: { value: "short" } });
     fireEvent.submit(form());
-    expect(container.textContent).toContain("at least 8 characters");
+    expect(container.textContent).toContain("at least 12 characters");
 
     fireEvent.change(passInputs()[0], { target: { value: "StrongPass123!" } });
     fireEvent.change(passInputs()[1], { target: { value: "Mismatch123!" } });
@@ -166,7 +166,7 @@ describe("Auth pages, OAuth/AuthShell & Public Programs pages DOM coverage", () 
 
     fireEvent.change(passInputs()[1], { target: { value: "StrongPass123!" } });
     fireEvent.submit(form());
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Terms of Service");
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("disclosure rules");
 
     fireEvent.click(container.querySelector<HTMLInputElement>('input[type="checkbox"]')!);
 

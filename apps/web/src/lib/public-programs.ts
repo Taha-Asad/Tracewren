@@ -7,6 +7,9 @@ export interface PublicProgram {
   policyMarkdown?: string;
   inScope?: string[];
   outOfScope?: string[];
+  contactEmail?: string | null;
+  submissionsPaused?: boolean;
+  targets?: Array<{ severity: string; firstReplyHours: number; fixDays: number }>;
   organization?: { id: string; name: string; slug: string; domain?: string | null; domainVerified?: boolean };
 }
 

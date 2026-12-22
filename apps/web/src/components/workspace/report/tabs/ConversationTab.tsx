@@ -6,6 +6,7 @@ import { SafeMarkdown } from "@/components/SafeMarkdown";
 import { Note } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
+import { shortTime } from "@/lib/report-words";
 import { useKeySession, useSealed } from "../../key-session";
 import type { DiscussionMessageItem, ReportItem } from "../../types";
 import { sendReportMessage } from "../report-actions";
@@ -14,7 +15,7 @@ import styles from "../report.module.css";
 type Lane = DiscussionMessageItem["lane"];
 
 /** FR-5.2: two separate lanes. The composer always says who will read what is written. */
-export function ConversationTab({ report, messages, failed, organizationId, userId, canWrite, onSent }: { report: ReportItem; messages: DiscussionMessageItem[] | null; failed: boolean; organizationId: string; userId: string; canWrite: boolean; onSent: () => void }) {
+export function ConversationTab({ report, messages, failed, organizationId, canWrite, onSent }: { report: ReportItem; messages: DiscussionMessageItem[] | null; failed: boolean; organizationId: string; canWrite: boolean; onSent: () => void }) {
   const key = useKeySession();
   const [lane, setLane] = useState<Lane>("RESEARCHER_ORG");
   const [drafts, setDrafts] = useState<Record<Lane, string>>({ RESEARCHER_ORG: "", REVIEWER_INTERNAL: "" });
@@ -30,7 +31,7 @@ export function ConversationTab({ report, messages, failed, organizationId, user
     setSending(true);
     setError(null);
     try {
-      await sendReportMessage({ report, organizationId, userId, lane, text: drafts[lane] });
+      await sendReportMessage({ report, organizationId, lane, text: drafts[lane] });
       setDrafts((d) => ({ ...d, [lane]: "" }));
       onSent();
     } catch (err) {
@@ -44,13 +45,13 @@ export function ConversationTab({ report, messages, failed, organizationId, user
     <section className={`u-panel ${styles.stack}`}>
       <div className="u-seg" style={{ justifySelf: "start" }}><button type="button" aria-pressed={!internal} onClick={() => { setLane("RESEARCHER_ORG"); setError(null); }}>With the researcher</button><button type="button" aria-pressed={internal} onClick={() => { setLane("REVIEWER_INTERNAL"); setError(null); }}>Team only</button></div>
       {!key.unlocked && shown.length > 0 && <Note kind="lock" title="These messages are sealed." action={<Button kind="plain" onClick={key.askToUnlock}>Unlock</Button>} />}
-      {messages === null && (failed ? <Note kind="bad" title="The messages could not be loaded">We keep trying every few seconds.</Note> : <p role="status">Opening the conversation</p>)}
+      {messages === null && (failed ? <Note kind="bad" title="The messages could not be loaded">We keep trying every minute.</Note> : <p role="status">Opening the conversation</p>)}
       {messages !== null && shown.length === 0 && <p className="u-soft">{internal ? "No team notes yet. The researcher never sees this side." : "No messages yet. A short reply that you have read the report goes a long way."}</p>}
       <div>
         {shown.map((m, i) => (
           <article key={m.id} className={styles.message}>
             <span><Icon name={m.senderActorType === "HUNTER" || m.senderActorType === "GUEST" ? "user" : "reply"} /></span>
-            <div><strong>{m.senderActorType === "GUEST" ? "The researcher" : m.senderName}</strong><small>{m.createdAt}</small>{texts[i].state === "plain" ? <SafeMarkdown content={texts[i].text ?? ""} /> : <p className="u-soft">{texts[i].state === "unreadable" ? "Not sealed to your key." : texts[i].state === "opening" ? "Opening" : "Sealed."}</p>}</div>
+            <div><strong>{m.senderActorType === "GUEST" ? "The researcher" : m.senderName}</strong><small>{shortTime(m.createdAt) ?? m.createdAt}</small>{texts[i].state === "plain" ? <SafeMarkdown content={texts[i].text ?? ""} /> : <p className="u-soft">{texts[i].state === "unreadable" ? "Not sealed to your key." : texts[i].state === "opening" ? "Opening" : "Sealed."}</p>}</div>
           </article>
         ))}
       </div>

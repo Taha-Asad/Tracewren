@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { PasswordInput, Stack } from "@mantine/core";
 import { Note } from "@/components/ui/Bits";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { StepUpCodeInput } from "@/components/workspace/StepUpCodeInput";
 import { shortDate } from "@/lib/report-words";
 import { formatFingerprint } from "@/lib/security-txt";
@@ -13,6 +13,8 @@ import { createReplacementKey, downloadTextFile, listMyKeys, revokeMyKey, type U
 export interface KeysSettingsProps {
   userName: string;
   userEmail: string;
+  /** Revoking needs a fresh authenticator code, so without one the way to set it up is offered instead. */
+  mfaEnabled: boolean;
   onRewrapNeeded: (reportIds: string[]) => void;
 }
 
@@ -21,7 +23,7 @@ export interface KeysSettingsProps {
  * from every report it could read; a replacement is generated in this browser and only its public half
  * is uploaded.
  */
-export function KeysSettings({ userName, userEmail, onRewrapNeeded }: KeysSettingsProps) {
+export function KeysSettings({ userName, userEmail, mfaEnabled, onRewrapNeeded }: KeysSettingsProps) {
   const [keys, setKeys] = useState<UserKeyRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -121,9 +123,9 @@ export function KeysSettings({ userName, userEmail, onRewrapNeeded }: KeysSettin
             Revoke only if the key or its passphrase is lost or exposed. It will be removed from every report it can read in all
             your organizations, and those reports will need to be re-sealed.
           </p>
-          <StepUpCodeInput value={totp} onChange={setTotp} />
+          {mfaEnabled ? <StepUpCodeInput value={totp} onChange={setTotp} /> : <Note kind="wait" title="Turn on two-step sign-in first." action={<ButtonLink kind="quiet" href="#sign-in">Set it up</ButtonLink>}>Revoking a key needs a code from your authenticator app.</Note>}
           <div className="u-row">
-            <Button kind="danger" disabled={busy} onClick={revoke}>Revoke key</Button>
+            <Button kind="danger" disabled={busy || !mfaEnabled} onClick={revoke}>Revoke key</Button>
             <Button kind="plain" onClick={() => setRevoking(null)} disabled={busy}>Cancel</Button>
           </div>
         </Stack>

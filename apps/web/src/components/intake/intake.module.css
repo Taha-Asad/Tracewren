@@ -14,3 +14,4 @@
 .scope { margin: 10px 0 0; padding: 0; list-style: none; } .scope li { display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--c-line); overflow-wrap: anywhere; } .scope svg { color: var(--c-teal); } .scope[data-no] svg { color: var(--c-ember); }
 @media (max-width: 960px) { .cols, .sealing, .sent, .policy, .hero { grid-template-columns: 1fr; } .aside { position: static; } .hero > :global(.art) { display: none; } .sent > :global(.art), .sealing > :global(.art) { max-width: 320px; } }
 @media (max-width: 560px) { .pair { grid-template-columns: 1fr; } }
+.thanks { margin: 0; padding: 0; list-style: none; } .thanks li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; min-height: 44px; padding: 8px 0; border-bottom: 1px solid var(--c-line); } .thanks small { flex: none; color: var(--c-inkSoft); font-size: var(--type-caption); }

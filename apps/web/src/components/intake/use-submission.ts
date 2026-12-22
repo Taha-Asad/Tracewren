@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createGuestRecoveryPackage, decryptGuestCredentialsArmored, encryptForRecipients, generateOpenPgpV6Keypair, parseProgramKeyringArmor } from "@/lib/openpgp-v6";
+import { openProgram } from "@/lib/open-program";
 import type { PublicProgram } from "@/lib/public-programs";
 import { useSignedInResearcher } from "@/lib/signed-in-researcher";
 
@@ -32,6 +33,7 @@ export function downloadJson(file: { name: string; text: string }) {
  */
 export function useSubmission(slug: string) {
   const [program, setProgram] = useState<PublicProgram | null>(null);
+  const [keyringPath, setKeyringPath] = useState("");
   const [loading, setLoading] = useState(true);
 
   // UC-01: signed-in researchers submit with their registered key; everyone else uses the guest branch.
@@ -54,6 +56,8 @@ export function useSubmission(slug: string) {
   const [stage, setStage] = useState<"keys" | "sealing" | "sending">("keys");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
+  /** Where a signed-in researcher finds the report they just sent. */
+  const [reportPath, setReportPath] = useState("/hunter/reports");
   const [recoveryFile, setRecoveryFile] = useState<{ name: string; text: string } | null>(null);
   const [hasPendingRetry, setHasPendingRetry] = useState(false);
 
@@ -68,16 +72,17 @@ export function useSubmission(slug: string) {
 
   useEffect(() => {
     if (!slug) return;
-    fetch(`/api/v1/public/programs/${encodeURIComponent(slug)}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data && data.id) {
-          setProgram(data);
-          if (data.inScope?.length === 1) setTargetAsset(data.inScope[0]);
-        }
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    let live = true;
+    void openProgram(slug).then((found) => {
+      if (!live) return;
+      if (found) {
+        setProgram(found.program);
+        setKeyringPath(found.keyringPath);
+        if (found.program.inScope?.length === 1) setTargetAsset(found.program.inScope[0]);
+      }
+      setLoading(false);
+    });
+    return () => { live = false; };
   }, [slug]);
 
   const chooseSeverity = (sev: SeverityChoice) => {
@@ -105,9 +110,9 @@ export function useSubmission(slug: string) {
       );
       return;
     }
-    if (!signedIn && (!recoveryPassphrase || recoveryPassphrase.length < 8)) {
+    if (!signedIn && (!recoveryPassphrase || recoveryPassphrase.length < 12)) {
       setErrorMsg(
-        "Choose a recovery passphrase of at least 8 characters. It protects your way back to this report.",
+        "Choose a recovery passphrase of at least 12 characters. It protects your way back to this report.",
       );
       return;
     }
@@ -144,9 +149,7 @@ export function useSubmission(slug: string) {
 
       if (!activeAttempt) {
         // 1. Fetch authoritative program OpenPGP v6 public keyring (Recovery Key + Active Defenders)
-        const keyringRes = await fetch(
-          `/api/v1/programs/${encodeURIComponent(program.slug)}/pgp-key.asc`,
-        );
+        const keyringRes = await fetch(keyringPath, { credentials: "include" });
         if (!keyringRes.ok) {
           const errData = await keyringRes.json().catch(() => ({}));
           throw new Error(
@@ -164,6 +167,7 @@ export function useSubmission(slug: string) {
         // 2. Mint single-use Turnstile-backed SubmissionSession (FR-3.5a / BYP-003)
         const sessionRes = await fetch("/api/v1/submission-sessions", {
           method: "POST",
+          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             organizationId: program.organizationId,
@@ -264,7 +268,8 @@ export function useSubmission(slug: string) {
 
       const data = await res.json();
       const reportId = data?.report?.id || "SUBMITTED";
-      setSubmittedId(reportId);
+      setSubmittedId(data?.report?.displayId || reportId);
+      setReportPath(`/hunter/reports/${encodeURIComponent(reportId)}`);
 
       // 5. Decrypt encryptedGuestCredentialsArmored in memory using retained ephemeral key & download .bbt-recovery.json
       if (
@@ -312,6 +317,6 @@ export function useSubmission(slug: string) {
     operationalLabel, setOperationalLabel, title, setTitle, severity, chooseSeverity, cvssVector, setCvssVector,
     summary, setSummary, recoveryPassphrase, setRecoveryPassphrase,
     turnstileSiteKey, setTurnstileToken, turnstileResetCounter,
-    submitting, stage, errorMsg, submittedId, recoveryFile, hasPendingRetry, handleSubmit,
+    submitting, stage, errorMsg, submittedId, reportPath, recoveryFile, hasPendingRetry, handleSubmit,
   };
 }

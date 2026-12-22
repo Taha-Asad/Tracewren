@@ -37,7 +37,7 @@ export function ReportCvssRescore({ report, organizationId, onRescored }: Report
   const save = async (event: React.SyntheticEvent) => {
     event.preventDefault();
     if (busy) return;
-    if (!report.uuid || !organizationId || !report.programSlug) {
+    if (!report.uuid || !organizationId) {
       setError("This report's encryption scope is unavailable.");
       return;
     }
@@ -52,13 +52,12 @@ export function ReportCvssRescore({ report, organizationId, onRescored }: Report
       const encrypted = await encryptReportNote({
         reportId: report.uuid,
         organizationId,
-        programSlug: report.programSlug,
         audience: "researcher",
         plaintext: explanation,
       });
       const result = await orgRequest<{ vector: string; baseScore: number; severity: string }>(
         organizationId,
-        `/api/v1/reports/${encodeURIComponent(report.uuid)}/cvss`,
+        `/api/reports/${encodeURIComponent(report.uuid)}/cvss`,
         { method: "POST", body: { vector, explanationCiphertext: encrypted.armored, seipdv2BodySha256: encrypted.seipdv2BodySha256 } },
         "The score could not be saved",
       );

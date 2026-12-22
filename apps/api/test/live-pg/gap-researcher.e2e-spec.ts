@@ -134,6 +134,20 @@ describe('Researcher with an account, and guest files (live)', () => {
     expect(JSON.stringify(again.body)).not.toContain('INTERNAL');
   });
 
+  it('G-30: both sides can load the keys to seal to, although the program is private', async () => {
+    const team = await as(http().get(`/api/v1/reports/${reportId}/keyring`), owner).set('x-organization-id', ORG);
+    expect(team.status).toBe(200);
+    expect(team.text).toContain('recipient_set_version=');
+    expect(team.text.split('BEGIN PGP PUBLIC KEY BLOCK')).toHaveLength(3); // recovery key and one defender
+    expect((await as(http().get(`/api/v1/hunter/reports/${reportId}/keyring`), res)).text).toBe(team.text);
+    expect((await http().get('/api/v1/programs/quiet/pgp-key.asc')).status).toBe(404);
+    expect((await as(http().get(`/api/v1/hunter/reports/${reportId}/keyring`), other)).status).toBe(404);
+    expect((await as(http().get(`/api/v1/reports/${reportId}/keyring`), res).set('x-organization-id', ORG)).status).toBe(403);
+    expect((await as(http().get(`/api/v1/reports/${randomUUID()}/keyring`), owner).set('x-organization-id', ORG)).status).toBe(403);
+    expect((await http().get(`/api/v1/reports/${reportId}/keyring`)).status).toBe(401);
+    expect((await http().get(`/api/v1/reports/${reportId}/guest/keyring`).set('X-Guest-Token', 'a'.repeat(64))).status).toBeGreaterThanOrEqual(400);
+  });
+
   it('G-14: a signed-in researcher adds a file that the team can open', async () => {
     const bytes = randomBytes(900);
     const sha = createHash('sha256').update(bytes).digest('hex');
@@ -175,6 +189,7 @@ describe('Researcher with an account, and guest files (live)', () => {
     expect((await http().get('/api/v1/public/programs/quiet/acknowledgments')).body).toEqual([]);
     expect((await as(http().post(`/api/v1/reports/${reportId}/credit`), res).send({ publish: true })).status).toBe(403);
     expect((await as(http().post(`/api/v1/reports/${reportId}/credit`), owner).send({ publish: true })).body).toMatchObject({ status: 'PUBLISHED' });
+    expect(await db.userNotification.count({ where: { userId: RES, eventType: 'CREDIT_PUBLISHED' } })).toBe(1);
     // A private program thanks nobody in public; once public, the name appears and nothing else does.
     expect((await http().get('/api/v1/public/programs/quiet/acknowledgments')).body).toEqual([]);
     await db.program.update({ where: { id: PROGRAM }, data: { visibility: 'PUBLIC' } });
@@ -227,6 +242,25 @@ describe('Researcher with an account, and guest files (live)', () => {
     expect(ok.status, JSON.stringify(ok.body)).toBe(201);
     expect((await http().get(url).set('x-guest-token', token)).body).toHaveLength(1);
     expect((await http().get(url)).status).toBe(401);
+
+    // G-30: a guest whose program went private afterwards can still seal an answer to the team.
+    await db.program.update({ where: { id: PROGRAM }, data: { visibility: 'INVITE_ONLY' } });
+    const ring = await http().get(`/api/v1/reports/${id}/guest/keyring`).set('x-guest-token', token);
+    expect(ring.status).toBe(200);
+    expect(ring.text).toContain('BEGIN PGP PUBLIC KEY BLOCK');
+    expect((await http().get(`/api/v1/reports/${id}/guest/keyring`)).status).toBe(401);
+  });
+
+  it('G-31: every report is stored with its own number, also when several arrive at once', async () => {
+    const row = () => ({ organizationId: ORG, programId: PROGRAM, state: 'NEW' as const, operationalLabel: 'INJECTION_VULNERABILITY' as const, assetScope: 'a', titleCiphertext: 't', encryptedPayload: 'p', payloadBodySha256: '1'.repeat(64) });
+    const before = (await db.report.findMany({ where: { organizationId: ORG } })).map((r) => r.displayId);
+    expect(before.every(Boolean)).toBe(true);
+    const made = await Promise.all(Array.from({ length: 5 }, () => db.report.create({ data: row() })));
+    const all = [...before, ...made.map((r) => r.displayId)];
+    expect(new Set(all).size).toBe(all.length);
+    const listed = (await as(http().get('/api/v1/reports?limit=100'), owner).set('x-organization-id', ORG)).body;
+    expect(JSON.stringify(listed)).toContain(made[0].displayId);
+    await db.report.deleteMany({ where: { id: { in: made.map((r) => r.id) } } });
   });
 
   it('keeps one valid audit chain through all of it', async () => {

@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import * as openpgp from "openpgp";
 import {
   computeUtf8Sha256Hex,
+  createReportRewrapper,
   createGuestRecoveryPackage,
   decryptAndVerifyConfigSnapshot,
   decryptArmoredOpenPgpText,
@@ -13,12 +14,32 @@ import {
   encryptForRecipients,
   generateGuestNonceHex,
   generateOpenPgpV6Keypair,
+  packetBytes,
   rewrapArmoredOpenPgpText,
   runRecoveryKeyDecryptionChallenge,
   signGuestPopPayload,
 } from "./openpgp-v6";
 
 describe("Browser RFC 9580 OpenPGP v6 Pipeline (FR-3.1, FR-3.2, FR-3.6, FR-1.6c)", () => {
+  it("wraps a file key as v6 packets that name the recipient, also after re-sealing, and still opens the file", async () => {
+    const [a, b] = await Promise.all(["a", "b"].map((name) => generateOpenPgpV6Keypair({ name, email: `${name}@example.test`, passphrase: "long enough phrase" })));
+    const file = await encryptBinaryForRecipients({ bytes: new Uint8Array([7, 8, 9]), fileName: "x.txt", recipientPublicKeysArmored: [a.publicKeyArmored] });
+    const again = await (await createReportRewrapper({ privateKeyArmored: a.privateKeyArmored, passphrase: "long enough phrase" })).rewrapSessionKeyPacket(file.encryptedFileKeyPacket, [a.publicKeyArmored, b.publicKeyArmored]);
+    for (const [armor, count] of [[file.encryptedFileKeyPacket, 1], [again, 2]] as const) {
+      const packets = (await openpgp.readMessage({ armoredMessage: armor })).packets.map((p) => p.write() as Uint8Array);
+      expect(packets).toHaveLength(count);
+      for (const bytes of packets) expect([...bytes.subarray(0, 3)]).toEqual([6, 33, 6]); // v6, a 33-byte recipient, a v6 key
+    }
+    const opened = await decryptBinaryAttachment({ ciphertextBytes: file.ciphertextBytes, ciphertextSha256: file.ciphertextSha256, encryptedFileKeyPacket: again, privateKeyArmored: b.privateKeyArmored, passphrase: "long enough phrase" });
+    expect([...opened.bytes]).toEqual([7, 8, 9]);
+  }, 60_000);
+
+  it("reads a packet body that arrives as a stream, as it does in every browser", async () => {
+    const stream = new ReadableStream<Uint8Array>({ start(c) { c.enqueue(new Uint8Array([1, 2])); c.enqueue(new Uint8Array([3])); c.close(); } });
+    expect([...(await packetBytes(stream))]).toEqual([1, 2, 3]);
+    expect([...(await packetBytes(new Uint8Array([4, 5])))]).toEqual([4, 5]);
+  });
+
   it(
     "generates RFC 9580 v6 Curve25519 keypair with Argon2id S2K (0x04, memoryExponent=16) and passes recovery decryption challenge",
     async () => {

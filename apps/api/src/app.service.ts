@@ -20,6 +20,7 @@ import { VerifyGithubCommitInput } from './crypto/github-verify.helper.js';
 import { decryptStoredGithubPat, loadOrgGithubConfig, persistOrgGithubConfig, verifyGithubCommitWithStoredPat } from './app-github.helper.js';
 import { slaTriageDueFor } from './reports/sla-policy.js';
 import { cleanScopeList } from './program-scope.js';
+import { CLOSED_REPORT_STATES } from './reports/report-fsm.js';
 import { listReports, type ReportListPage, type ReportListQuery } from './reports/report-list.js';
 import { computeReportDisplayId } from './reports/display-id.js';
 import { senderNameAndRole } from './reports/message-sender.js';
@@ -142,7 +143,12 @@ export class AppService {
           where: { organizationId: orgId },
           include: {
             organization: { select: { id: true, name: true, slug: true } },
-            _count: { select: { reports: true, defenders: true } },
+            _count: {
+              select: {
+                reports: { where: { state: { notIn: [...CLOSED_REPORT_STATES] } } },
+                defenders: { where: { isActive: true } },
+              },
+            },
           },
           orderBy: { createdAt: 'desc' },
         });
@@ -163,7 +169,7 @@ export class AppService {
           updatedAt: p.updatedAt,
           organization: p.organization,
           activeReportsCount: p._count?.reports ?? 0,
-          defendersCount: p._count?.defenders ?? 1,
+          defendersCount: p._count?.defenders ?? 0,
         }));
       });
     } catch (err: unknown) {
@@ -213,6 +219,11 @@ export class AppService {
             outOfScopeAssets: cleanScopeList(body.outOfScope),
             contactEmail: body.contactEmail?.toLowerCase().trim() || null,
           },
+        });
+        // As in onboarding, whoever opens a program is its first defender (UC-05). Without one, reports would be
+        // sealed to the offline recovery key alone and nobody in the workspace could read them.
+        await tx.programDefender.create({
+          data: { organizationId: targetOrgId, programId: created.id, userId, role: 'LEAD_TRIAGER' },
         });
         const organization = await tx.organization?.findUnique({ where: { id: targetOrgId }, select: { slug: true } });
         await this.auditService.appendEvent({

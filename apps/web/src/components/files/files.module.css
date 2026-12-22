@@ -1,0 +1,2 @@
+.panel { display: grid; gap: 16px; } .panel h2 { font-size: var(--type-h4); }
+.files { display: grid; margin: 0; padding: 0; list-style: none; } .files li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 60px; border-bottom: 1px solid var(--c-line); } .files small { display: block; color: var(--c-inkSoft); }

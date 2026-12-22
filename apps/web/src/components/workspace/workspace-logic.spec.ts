@@ -82,10 +82,11 @@ describe('Workspace storage, actions, and types', () => {
     fetchSpy.mockRejectedValueOnce(new Error('offline'));
     expect(await fetchServerDefenders()).toBeNull();
 
-    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify([{ id: 'r1' }]), { status: 200 }));
-    expect(await fetchServerReports('org-1', 'acme')).toHaveLength(1);
+    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ items: [{ id: 'r1' }], nextCursor: 'c1', total: 2 }), { status: 200 }));
+    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ items: [{ id: 'r2' }], nextCursor: null, total: 2 }), { status: 200 }));
+    expect(await fetchServerReports('org-1')).toMatchObject({ items: [{ id: 'r1' }, { id: 'r2' }], total: 2 });
     fetchSpy.mockRejectedValueOnce(new Error('offline'));
-    expect(await fetchServerReports()).toBeNull();
+    expect(await fetchServerReports('org-1')).toBeNull();
 
     // Discussions, remediation, retest, revoke, patchCvss, githubConfig
     fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify([{ id: 'm1' }]), { status: 200 }));
@@ -95,9 +96,9 @@ describe('Workspace storage, actions, and types', () => {
     expect(await fetchServerDiscussions('REP-1')).toBeNull();
 
     fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ success: true, message: { id: 'm2' } }), { status: 200 }));
-    expect((await postServerDiscussion('REP-1', { content: 'hi' }))?.id).toBe('m2');
+    expect((await postServerDiscussion('REP-1', { content: 'hi', lane: 'RESEARCHER_ORG', recipientSetVersion: 1 }))?.id).toBe('m2');
     fetchSpy.mockRejectedValueOnce(new Error('err'));
-    await expect(postServerDiscussion('REP-1', { content: 'hi' })).rejects.toThrow('err');
+    await expect(postServerDiscussion('REP-1', { content: 'hi', lane: 'RESEARCHER_ORG', recipientSetVersion: 1 })).rejects.toThrow('err');
 
     fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ status: 'DEPLOYED' }), { status: 200 }));
     expect((await fetchServerRemediation('REP-1'))?.status).toBe('DEPLOYED');

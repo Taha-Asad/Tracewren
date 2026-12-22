@@ -7,9 +7,11 @@ import { RecoveryKey } from "@/components/art/RecoveryKey";
 import { SealClosing } from "@/components/art/SealClosing";
 import { SealDone } from "@/components/art/SealDone";
 import { SealOpen } from "@/components/art/SealOpen";
+import { TrayEmpty } from "@/components/art/TrayEmpty";
 import { Note, Pairs, StatePanel } from "@/components/ui/Bits";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
+import { withNext } from "@/lib/next-path";
 import { PROBLEM_KINDS } from "@/lib/report-words";
 import { TurnstileWidget } from "./TurnstileWidget";
 import { downloadJson, SEVERITY_DEFAULT_VECTORS, useSubmission, type SeverityChoice } from "./use-submission";
@@ -23,8 +25,8 @@ const STAGES = {
 
 export function ProgramMissing() {
   return (
-    <StatePanel as="h1" art={<EmptyDrawer width={360} />} title="Program not found." actions={<ButtonLink href="/programs">Search programs</ButtonLink>}>
-      It is private, or the address is wrong. A private program is only visible to people it invited.
+    <StatePanel as="h1" art={<EmptyDrawer width={360} />} title="Program not found." actions={<><ButtonLink href="/programs">Search programs</ButtonLink><ButtonLink kind="quiet" href="/auth/login">Sign in</ButtonLink></>}>
+      It is private, or the address is wrong. If a private program invited you, sign in with that account.
     </StatePanel>
   );
 }
@@ -35,7 +37,16 @@ export function ReportForm({ slug }: { slug: string }) {
 
   if (s.loading) return <p role="status" className="u-panel">Opening the report form</p>;
   if (!program) return <ProgramMissing />;
+  const here = `/programs/${encodeURIComponent(program.slug)}/report`;
   const team = program.organization?.name || program.name;
+
+  if (program.submissionsPaused && !s.submittedId) {
+    return (
+      <StatePanel as="h1" art={<TrayEmpty width={340} />} title={`${team} is not taking new reports right now.`} actions={<><ButtonLink href={`/programs/${encodeURIComponent(program.slug)}`}>Rules and scope</ButtonLink><ButtonLink kind="quiet" href="/programs">Search programs</ButtonLink></>}>
+        They paused it. Reports already sent are still being handled.{program.contactEmail ? ` If it cannot wait, write to ${program.contactEmail}, without details of the problem.` : ""}
+      </StatePanel>
+    );
+  }
 
   if (s.submitting) {
     const { title, text, part, Art } = STAGES[s.stage];
@@ -59,11 +70,11 @@ export function ReportForm({ slug }: { slug: string }) {
             <Pairs rows={[["Report", <span key="i" className="u-mono">{s.submittedId}</span>], ["Sent to", team]]} />
             <div className="u-row">
               {s.recoveryFile && <Button size="lg" icon="download" onClick={() => downloadJson(s.recoveryFile!)}>Download it again</Button>}
-              <ButtonLink size="lg" kind={guest ? "quiet" : "primary"} href={guest ? "/report/restore" : "/hunter/reports"}>{guest ? "Open my report" : "See my reports"}</ButtonLink>
+              <ButtonLink size="lg" kind={guest ? "quiet" : "primary"} href={guest ? "/report/restore" : s.reportPath}>{guest ? "Open my report" : "Open the report"}</ButtonLink>
             </div>
           </div>
         </section>
-        <p className="u-body u-soft" style={{ marginTop: 28 }}>You do not need to keep this page open.</p>
+        <p className="u-body u-soft" style={{ marginTop: 28 }}>Have a screenshot or a log? Open the report to add files. You do not need to keep this page open.</p>
       </>
     );
   }
@@ -98,7 +109,7 @@ export function ReportForm({ slug }: { slug: string }) {
         {!signedIn && (
           <PasswordInput
             label="Recovery passphrase"
-            description={s.hasPendingRetry ? "Locked while we retry, so your recovery file still matches." : "At least 8 characters. It opens the recovery file you get after sending."}
+            description={s.hasPendingRetry ? "Locked while we retry, so your recovery file still matches." : "At least 12 characters. It opens the recovery file you get after sending."}
             disabled={s.hasPendingRetry}
             required
             value={s.recoveryPassphrase}
@@ -122,7 +133,7 @@ export function ReportForm({ slug }: { slug: string }) {
           <p>BugBountyTracker is not on this list. We store it and cannot read it.</p>
         </section>
         <section className={styles.see}><h2 style={{ fontSize: "var(--type-ui)" }}>What we can see</h2><p className="u-sm u-soft">The program, the affected system, the kind of problem, your suggested severity, and dates.</p></section>
-        {!signedIn && <section className={styles.see}><h2 style={{ fontSize: "var(--type-ui)" }}>Reporting often?</h2><p className="u-sm u-soft">An account keeps your reports in one list. <Link href="/auth/login">Sign in</Link> or <Link href="/auth/register">create one</Link> before you start.</p></section>}
+        {!signedIn && <section className={styles.see}><h2 style={{ fontSize: "var(--type-ui)" }}>Reporting often?</h2><p className="u-sm u-soft">An account keeps your reports in one list. <Link href={withNext("/auth/login", here)}>Sign in</Link> or <Link href={withNext("/auth/register", here)}>create one</Link> before you start.</p></section>}
       </aside>
     </div>
   );

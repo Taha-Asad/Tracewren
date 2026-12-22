@@ -36,12 +36,11 @@ function Rows({ title, hint, reports, now, onOpen }: { title: string; hint?: str
         {reports.map((r, i) => {
           const clock = nextClock(r, now);
           const step = nextStep(r, now);
-          const score = r.cvssScored === false ? null : r.cvss;
-          return (
+                    return (
             <a key={r.uuid ?? r.id} className={styles.row} href={routeHref({ report: r.id })} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onOpen(r.id); }}>
               <span className="u-mono">{r.id}</span>
-              <span><b>{titles[i].text ?? (titles[i].state === "unreadable" ? "Not sealed to your key" : titles[i].state === "opening" ? "Opening" : "Sealed report")}</b><small>{r.programSlug}, from {r.reporter}</small></span>
-              <Severity level={severityOf(score)} score={score} />
+              <span><b>{titles[i].text ?? (titles[i].state === "unreadable" ? "Not sealed to your key" : titles[i].state === "opening" ? "Opening" : "Sealed report")}</b><small>{r.programName || r.programSlug}, from {r.reporter}</small></span>
+              <Severity level={severityOf(r.cvss)} score={r.cvss} suggested={!r.cvssAssessed && r.cvss !== null} />
               <MiniTrack {...trackOf(r.state)} />
               <span className={styles.due} data-late={clock?.overdue ? "" : undefined} data-soon={clock?.dueSoon ? "" : undefined}>{r.capacityDeadlinePaused ? "Paused, storage is full" : clock?.text ?? "None"}</span>
               <span>{step.mover === "nobody" ? stateWords(r.state) : step.text}</span>
@@ -60,7 +59,7 @@ export function QueueView({ data, onOpen }: { data: WorkspaceData; onOpen: (id: 
   const [level, setLevel] = useState<string | null>(null);
 
   const filtered = useMemo(
-    () => data.reports.filter((r) => (!program || r.programSlug === program) && (!level || severityOf(r.cvssScored === false ? null : r.cvss) === level)),
+    () => data.reports.filter((r) => (!program || r.programSlug === program) && (!level || severityOf(r.cvss) === level)),
     [data.reports, program, level],
   );
   const all = splitQueue(data.reports, now);
@@ -69,7 +68,7 @@ export function QueueView({ data, onOpen }: { data: WorkspaceData; onOpen: (id: 
 
   if (!data.loaded) return <p role="status" className="u-panel">Opening your reports</p>;
   if (data.reportsFailed) {
-    return <StatePanel as="h1" art={<Unplugged width={360} />} title="Your reports could not be loaded." actions={<Button onClick={() => void data.refresh()}>Try again</Button>}>Nothing is lost. We will also keep trying every few seconds.</StatePanel>;
+    return <StatePanel as="h1" art={<Unplugged width={360} />} title="Your reports could not be loaded." actions={<Button onClick={() => void data.refresh()}>Try again</Button>}>Nothing is lost. We will also keep trying every minute.</StatePanel>;
   }
   if (data.reports.length === 0) {
     return (
@@ -91,6 +90,7 @@ export function QueueView({ data, onOpen }: { data: WorkspaceData; onOpen: (id: 
       </div>
       {show !== "closed" && <><Rows title="Your move" reports={team} now={now} onOpen={onOpen} /><Rows title="Waiting on the researcher" reports={researcher} now={now} onOpen={onOpen} /></>}
       {show !== "open" && <Rows title="Closed" reports={closed} now={now} onOpen={onOpen} />}
+      {data.reportsTotal > data.reports.length && <p className="u-sm u-soft">Showing the newest {data.reports.length} of {data.reportsTotal} reports. Search finds the older ones by number or system.</p>}
       {nothing && <StatePanel art={<TrayEmpty width={300} />} title="No reports match." actions={(program || level) && <Button kind="quiet" onClick={() => { setProgram(null); setLevel(null); }}>Clear filters</Button>} />}
     </>
   );

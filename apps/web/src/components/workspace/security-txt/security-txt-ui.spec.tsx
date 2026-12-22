@@ -170,10 +170,22 @@ describe("SecurityTxtVerificationCard (public program page)", () => {
 });
 
 describe("ProgramAcknowledgments (security.txt Acknowledgments target)", () => {
-  it("renders the #acknowledgments anchor with an honest empty state", () => {
-    renderWithMantine(<ProgramAcknowledgments organizationName="Acme" />);
+  it("renders the #acknowledgments anchor with an honest empty state", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("[]", { status: 200 }));
+    renderWithMantine(<ProgramAcknowledgments slug="acme" organizationName="Acme" />);
     const section = screen.getByTestId("program-acknowledgments");
     expect(section).toHaveAttribute("id", "acknowledgments");
-    expect(section).toHaveTextContent("No one has been listed yet.");
+    await waitFor(() => expect(section).toHaveTextContent("No one has been listed yet."));
+  });
+
+  it("lists the people a program agreed to thank, and says when the list is missing", async () => {
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(JSON.stringify([{ name: "nightowl", acknowledgedAt: "2026-12-20T00:00:00Z" }]), { status: 200 }));
+    const view = renderWithMantine(<ProgramAcknowledgments slug="acme" organizationName="Acme" />);
+    expect(await screen.findByText("nightowl")).toBeInTheDocument();
+    expect(String(spy.mock.calls[0][0])).toBe("/api/v1/public/programs/acme/acknowledgments");
+    view.unmount();
+    spy.mockResolvedValueOnce(new Response("{}", { status: 500 }));
+    renderWithMantine(<ProgramAcknowledgments slug="acme" organizationName="Acme" />);
+    expect(await screen.findByText("The list could not be loaded.")).toBeInTheDocument();
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Modal, TextInput } from "@mantine/core";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { stateWords } from "@/lib/report-words";
@@ -19,13 +19,20 @@ const PAGES: Hit[] = [
 function Results({ data, onGo }: { data: WorkspaceData; onGo: (href: string) => void }) {
   const [query, setQuery] = useState("");
   const [at, setAt] = useState(0);
+  const { reportsTotal, reports: { length: held }, findReport } = data;
+  const wide = query.trim();
+  useEffect(() => {
+    if (held >= reportsTotal || wide.length < 3) return;
+    const wait = setTimeout(() => void findReport(wide), 300);
+    return () => clearTimeout(wait);
+  }, [wide, held, reportsTotal, findReport]);
   const titles = useSealed(data.reports.map((r) => r.title));
   const q = query.trim().toLowerCase();
 
   const all = useMemo<Hit[]>(() => [
     ...data.reports.map((r, i): Hit => {
       const label = titles[i]?.text || "Sealed report";
-      return { group: "Reports", icon: "file", label, note: `${r.id}, ${stateWords(r.state).toLowerCase()}`, href: routeHref({ report: r.id }), words: `${r.id} ${label} ${r.programSlug} ${stateWords(r.state)}`.toLowerCase() };
+      return { group: "Reports", icon: "file", label, note: `${r.id}, ${stateWords(r.state).toLowerCase()}`, href: routeHref({ report: r.id }), words: `${r.id} ${label} ${r.programSlug} ${r.targetAsset ?? ""} ${stateWords(r.state)}`.toLowerCase() };
     }),
     ...data.programs.map((p): Hit => ({ group: "Programs", icon: "globe", label: p.name, note: "", href: routeHref({ view: "programs" }), words: `${p.name} ${p.slug} ${p.inScope.join(" ")}`.toLowerCase() })),
     ...data.people.map((p): Hit => ({ group: "People", icon: "user", label: p.name, note: p.programName, href: routeHref({ view: "people" }), words: `${p.name} ${p.email}`.toLowerCase() })),

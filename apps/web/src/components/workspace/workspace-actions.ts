@@ -1,4 +1,4 @@
-import { ProgramItem } from "./types";
+import type { ProgramItem, ProgramRole } from "./types";
 import { mapServerProgram } from "./storage";
 import { orgRequest, readApiError, verifyStepUp } from "@/lib/api-client";
 
@@ -165,4 +165,27 @@ export async function assignReportDefenderApi(
   });
   if (!res.ok) throw new Error(await readApiError(res, "The report was not reassigned"));
   return res.json();
+}
+
+export interface ProgramChange {
+  name?: string;
+  visibility?: "PUBLIC" | "INVITE_ONLY";
+  policyMarkdown?: string;
+  /** Empty removes the address. */
+  contactEmail?: string;
+  inScope?: string[];
+  outOfScope?: string[];
+  paused?: boolean;
+}
+
+/** G-11: changes or pauses a program after a fresh TOTP step-up. */
+export async function updateProgramApi(params: { organizationId: string; programId: string; change: ProgramChange; totpCode: string }): Promise<void> {
+  await verifyStepUp(params.totpCode);
+  await orgRequest(params.organizationId, `/api/v1/programs/${encodeURIComponent(params.programId)}`, { method: "PATCH", body: params.change }, "The program was not changed");
+}
+
+/** G-12 / FR-1.3c (3): changes a member's role after a fresh TOTP step-up. */
+export async function changeRoleApi(params: { organizationId: string; defenderId: string; change: { programRole?: ProgramRole; organizationRole?: "ORG_ADMIN" | "ORG_DEFENDER" }; totpCode: string }): Promise<void> {
+  await verifyStepUp(params.totpCode);
+  await orgRequest(params.organizationId, `/api/v1/defenders/${encodeURIComponent(params.defenderId)}/role`, { method: "PATCH", body: params.change }, "The role was not changed");
 }

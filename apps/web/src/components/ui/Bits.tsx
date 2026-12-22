@@ -9,13 +9,14 @@ export function severityOf(score?: number | null): SeverityName {
   return score >= 9 ? "Critical" : score >= 7 ? "High" : score >= 4 ? "Medium" : "Low";
 }
 
-export function Severity({ level, score }: { level: SeverityName; score?: number | null }) {
+/** `suggested` marks a level that so far is only the researcher's own opinion. */
+export function Severity({ level, score, suggested }: { level: SeverityName; score?: number | null; suggested?: boolean }) {
   return (
     <span className="u-sev" data-level={level}>
       <span className="u-sev-bars" aria-hidden="true">
         {[0, 1, 2, 3].map((i) => <i key={i} data-on={i < LEVEL[level] ? "" : undefined} />)}
       </span>
-      <span>{level !== "Unscored" && score ? `${score.toFixed(1)}  ` : ""}{level}</span>
+      <span>{level !== "Unscored" && score ? `${score.toFixed(1)}  ` : ""}{level}{suggested && <small>Suggested</small>}</span>
     </span>
   );
 }
@@ -42,13 +43,14 @@ export function Pairs({ rows }: { rows: Array<[ReactNode, ReactNode]> }) {
 }
 
 /** Empty, error and end states: a picture, the plain facts, and always a way forward. */
-export function StatePanel({ art, title, children, actions, as: Heading = "h2" }: { art: ReactNode; title: ReactNode; children?: ReactNode; actions?: ReactNode; as?: "h1" | "h2" }) {
+export function StatePanel({ art, title, children, more, actions, as: Heading = "h2" }: { art: ReactNode; title: ReactNode; children?: ReactNode; /** Anything longer than a sentence, below it. */ more?: ReactNode; actions?: ReactNode; as?: "h1" | "h2" }) {
   return (
     <section className="u-state u-enter">
       {art}
       <div className="u-state-words">
         <Heading style={{ fontSize: "var(--type-h2)" }}>{title}</Heading>
         {children && <p>{children}</p>}
+        {more}
         {actions && <div className="u-state-actions">{actions}</div>}
       </div>
     </section>

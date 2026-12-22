@@ -14,6 +14,9 @@ import { registerResearcher } from "@/lib/account-api";
 import { saveEncryptedKey } from "@/lib/key-vault";
 import { downloadTextFile } from "@/lib/settings-api";
 import { setCachedAuthUser } from "@/lib/auth-session-cache";
+import { ConsentCheck } from "@/components/legal/ConsentCheck";
+import { consentFields, needsConsent, useLegalVersions } from "@/lib/legal";
+import { useNextPath, useQueryValue, withNext } from "@/lib/next-path";
 
 const STEPS = ["Your account", "Encryption key"];
 
@@ -21,7 +24,13 @@ const STEPS = ["Your account", "Encryption key"];
 export default function RegisterPage() {
   const [step, setStep] = useState<1 | 2>(1);
   const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
+  const next = useNextPath();
+  // An invitation is tied to one address, so its link fills it in.
+  const invited = useQueryValue("email") ?? "";
+  const legal = useLegalVersions();
+  const [agreed, setAgreed] = useState(false);
+  const [typedEmail, setEmail] = useState<string | null>(null);
+  const email = typedEmail ?? invited;
   const [password, setPassword] = useState("");
   const [keyPassphrase, setKeyPassphrase] = useState("");
   const [keyConfirm, setKeyConfirm] = useState("");
@@ -33,6 +42,7 @@ export default function RegisterPage() {
     e.preventDefault();
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Enter a valid email address.");
     if (password.length < 12) return setError("Use at least 12 characters for the password.");
+    if (needsConsent(legal) && !agreed) return setError("Read and accept the documents to continue.");
     setError(null);
     setStep(2);
   };
@@ -45,7 +55,7 @@ export default function RegisterPage() {
     setBusy(true);
     setError(null);
     try {
-      const out = await registerResearcher({ email, password, fullName, keyPassphrase });
+      const out = await registerResearcher({ email, password, fullName, keyPassphrase, consent: consentFields(legal) });
       downloadTextFile(`bugbountytracker-key-${out.fingerprint.slice(0, 16)}.asc`, out.privateKeyArmored);
       setCachedAuthUser(out.user);
       // Keep the locked key in this browser too, so replies open here without the file.
@@ -60,15 +70,15 @@ export default function RegisterPage() {
 
   if (created) {
     return (
-      <AuthFrame title="Account created" subtitle="Your key file was downloaded to this device." art={<RecoveryKey width={430} />} caption="We cannot recover the key file. Keep a second copy." footer={<Link href="/auth/login">Go to sign in</Link>}>
+      <AuthFrame title="Account created" subtitle="Your key file was downloaded to this device." art={<RecoveryKey width={430} />} caption="We cannot recover the key file. Keep a second copy." footer={<Link href="/hunter/reports">Your reports</Link>}>
         <Note kind="wait" title="Keep the file and its passphrase somewhere safe.">Replies to your reports are sealed to this key.</Note>
         <Pairs rows={[["Key fingerprint", <span key="f" className="u-mono">{created.fingerprint.match(/.{1,4}/g)?.join(" ")}</span>]]} />
-        <ButtonLink href="/programs" size="lg">Find a program</ButtonLink>
+        <ButtonLink href={next ?? "/programs"} size="lg">{next ? "Continue" : "Find a program"}</ButtonLink>
       </AuthFrame>
     );
   }
 
-  const footer = <span className="u-row" style={{ gap: 8 }}>Already have one? <Link href="/auth/login">Sign in</Link></span>;
+  const footer = <span className="u-row" style={{ gap: 8 }}>Already have one? <Link href={withNext("/auth/login", next)}>Sign in</Link></span>;
   const problem = error && <Note kind="bad" title={error} />;
 
   if (step === 1) {
@@ -81,6 +91,7 @@ export default function RegisterPage() {
             <TextInput label="Name or handle (optional)" value={fullName} onChange={(e) => setFullName(e.currentTarget.value)} autoComplete="nickname" maxLength={80} />
             <TextInput label="Email" type="email" value={email} onChange={(e) => setEmail(e.currentTarget.value)} autoComplete="email" required />
             <PasswordInput label="Password" description="At least 12 characters. A short sentence works well." value={password} onChange={(e) => setPassword(e.currentTarget.value)} autoComplete="new-password" required />
+            <ConsentCheck versions={legal} checked={agreed} onChange={setAgreed} />
             <Button type="submit" size="lg">Continue</Button>
             <ButtonLink href="/programs" size="lg" kind="quiet">Report without an account</ButtonLink>
           </Stack>

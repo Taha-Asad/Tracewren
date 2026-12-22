@@ -117,7 +117,7 @@ export function CreateProgramModal({ opened, onClose, organizationId, onCreated 
           <Textarea label="Safe harbor and rules (optional)" description="Shown on the public program page. Leave empty for the standard terms."
             autosize minRows={2} value={policy} disabled={submitting} onChange={(e) => setPolicy(e.currentTarget.value)} />
           <StepUpCodeInput value={code} onChange={setCode} disabled={submitting}
-            description="Creating a program is an owner action and needs a fresh authenticator code." />
+            description="You become its first defender, so you can read its reports. Add teammates under People." />
           {error && <Note kind="bad" title="The program was not created">{error}</Note>}
           <div className="u-row">
             <Button kind="plain" onClick={close} disabled={submitting}>Cancel</Button>

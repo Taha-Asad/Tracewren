@@ -48,6 +48,9 @@ export const REOPENABLE_TERMINAL_STATES = new Set<ReportState>([
   ReportState.REJECTED_SPAM,
 ]);
 
+/** Nothing more happens in these states unless somebody reopens the report. */
+export const CLOSED_REPORT_STATES = new Set<ReportState>([...REOPENABLE_TERMINAL_STATES, ReportState.WITHDRAWN]);
+
 export interface TransitionValidationContext {
   reportId: string;
   fromState: ReportState;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { PasswordInput, TextInput } from "@mantine/core";
+import { PasswordInput, Textarea, TextInput } from "@mantine/core";
 import { Authenticator } from "@/components/art/Authenticator";
 import { AuthenticatorWrong } from "@/components/art/AuthenticatorWrong";
 import { DomainRecord } from "@/components/art/DomainRecord";
@@ -136,7 +136,7 @@ export function PersonalKeyStep({ flow }: StepProps) {
   }
   return (
     <Step title="Make the key that opens reports." text="It is created in this browser and never leaves it unprotected. Pick a passphrase you do not use anywhere else." art={<SealClosing width={440} />} problem={personalKeyError} actions={<><Button size="lg" icon="download" onClick={() => void handleGeneratePersonalKey()}>Create my key</Button><Back flow={flow} to={3} /></>}>
-      <PasswordInput label="Key passphrase" description="At least 8 characters. Four or more unrelated words is ideal." required value={personalPassphrase} onChange={(e) => setPersonalPassphrase(e.currentTarget.value)} autoComplete="new-password" />
+      <PasswordInput label="Key passphrase" description="At least 12 characters. Four or more unrelated words is ideal." required value={personalPassphrase} onChange={(e) => setPersonalPassphrase(e.currentTarget.value)} autoComplete="new-password" />
       <PasswordInput label="Repeat key passphrase" required value={confirmPersonalPassphrase} onChange={(e) => setConfirmPersonalPassphrase(e.currentTarget.value)} autoComplete="new-password" />
     </Step>
   );
@@ -169,7 +169,7 @@ export function RecoveryKeyStep({ flow }: StepProps) {
         <PasswordInput label="Type the recovery passphrase again" required value={testPassphrase} onChange={(e) => setTestPassphrase(e.currentTarget.value)} autoComplete="off" />
       ) : (
         <>
-          <PasswordInput label="Recovery passphrase" description="At least 8 characters, and not your key passphrase." required value={recoveryPassphrase} onChange={(e) => setRecoveryPassphrase(e.currentTarget.value)} autoComplete="new-password" />
+          <PasswordInput label="Recovery passphrase" description="At least 12 characters, and not your key passphrase." required value={recoveryPassphrase} onChange={(e) => setRecoveryPassphrase(e.currentTarget.value)} autoComplete="new-password" />
           <PasswordInput label="Repeat recovery passphrase" required value={confirmRecoveryPassphrase} onChange={(e) => setConfirmRecoveryPassphrase(e.currentTarget.value)} autoComplete="new-password" />
         </>
       )}
@@ -188,7 +188,8 @@ export function PeopleStep({ flow }: StepProps) {
 }
 
 export function OpenStep({ flow }: StepProps) {
-  const { orgName, orgSlug, domainInput, domainVerified, mfaVerified, personalKeyGenerated, recoveryChallengePassed, activating, activationError, activatedSuccess, handleSignAndActivate } = flow;
+  const { orgName, orgSlug, domainInput, domainVerified, mfaVerified, personalKeyGenerated, recoveryChallengePassed, activating, activationError, activatedSuccess, handleSignAndActivate, programDetails, setProgramDetails, user } = flow;
+  const edit = (field: keyof typeof programDetails) => (e: { currentTarget: { value: string } }) => { const { value } = e.currentTarget; setProgramDetails((d) => ({ ...d, [field]: value })); };
   const facts: Array<[boolean, string]> = [
     [true, `${orgName} has the address /programs/${orgSlug}`],
     [mfaVerified, "Two-step sign-in is on"],
@@ -204,6 +205,16 @@ export function OpenStep({ flow }: StepProps) {
       problem={activationError}
       actions={<><Button size="lg" disabled={activating || activatedSuccess} onClick={() => void handleSignAndActivate()}>{activating ? "Opening" : "Open my program"}</Button><Back flow={flow} to={6} disabled={activating || activatedSuccess} /></>}
     >
+      {!activatedSuccess && (
+        <div className={styles.words}>
+          <strong>What researchers will see</strong>
+          <TextInput label="Program name" placeholder={orgName} value={programDetails.name} onChange={edit("name")} maxLength={120} disabled={activating} />
+          <TextInput label="Contact email (optional)" description="For questions about the rules. Public." type="email" placeholder={user?.email} value={programDetails.contactEmail} onChange={edit("contactEmail")} disabled={activating} />
+          <Textarea label="They may test" description="One address or app per line." autosize minRows={2} placeholder={domainInput ? `app.${domainInput}` : undefined} value={programDetails.inScope} onChange={edit("inScope")} disabled={activating} />
+          <Textarea label="They must leave alone (optional)" description="One per line." autosize minRows={2} value={programDetails.outOfScope} onChange={edit("outOfScope")} disabled={activating} />
+          <p className="u-sm">You can change all of this later, under Programs.</p>
+        </div>
+      )}
       <ul className={styles.done}>
         {facts.map(([ok, text]) => <li key={text}><Icon name={ok ? "check" : "clock"} weight={2} />{text}{!ok && <span className="u-soft u-sm">Not done in this session</span>}</li>)}
       </ul>

@@ -1,6 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma, ReportState } from '@prisma/client';
-import { computeReportDisplayId } from './display-id.js';
 import { reportLifecycleFields } from './report-lifecycle-fields.js';
 import { slaSeverityForScore } from './sla-policy.js';
 
@@ -68,21 +67,11 @@ export async function listReports(tx: Prisma.TransactionClient, organizationId: 
   const total = await tx.report.count({ where });
   const page = rows.slice(0, take);
   const last = page.at(-1);
-  const used = new Set(page.map((r) => r.displayId).filter(Boolean) as string[]);
   return {
-    items: page.map((r) => toListItem(r, displayIdFor(r, organizationId, used))),
+    items: page.map((r) => toListItem(r, r.displayId ?? `REP-${r.id.slice(0, 8)}`)),
     nextCursor: rows.length > take && last ? Buffer.from(`${last.createdAt.toISOString()}|${last.id}`).toString('base64url') : null,
     total,
   };
-}
-
-function displayIdFor(r: { displayId: string | null; program?: { name: string; slug: string } | null }, organizationId: string, used: Set<string>): string {
-  if (r.displayId) return r.displayId;
-  let seq = 1;
-  let id = computeReportDisplayId(r.program?.name || r.program?.slug, organizationId, seq);
-  while (used.has(id)) id = computeReportDisplayId(r.program?.name || r.program?.slug, organizationId, ++seq);
-  used.add(id);
-  return id;
 }
 
 const STATUS: Partial<Record<ReportState, string>> = {
@@ -127,6 +116,7 @@ function toListItem(r: Row, id: string): Record<string, unknown> {
     targetAsset: r.assetScope,
     operationalLabel: r.operationalLabel,
     programSlug: r.program?.slug || 'security',
+    programName: r.program?.name ?? null,
     reporter: r.reporterLabel || (r.hunter ? r.hunter.fullName || r.hunter.email : 'Anonymous Researcher'),
     acknowledgment: r.acknowledgment ?? null,
     createdAt: r.createdAt.toISOString(),

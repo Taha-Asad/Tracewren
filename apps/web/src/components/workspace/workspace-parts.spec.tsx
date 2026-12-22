@@ -9,7 +9,7 @@ import { KeySessionProvider, useKeySession, useSealed } from "./key-session";
 import { nextStep, queueHeadline, splitQueue } from "./queue";
 import { sealConfiguration } from "./report/FixDrawer";
 import { sendReportMessage } from "./report/report-actions";
-import { loadMarks, noticesFor, saveMarks } from "./shell/notices";
+import { deadlinesFor } from "./shell/deadlines";
 import type { ReportItem } from "./types";
 import { HistoryView } from "./views/HistoryView";
 
@@ -56,23 +56,11 @@ describe("addresses", () => {
   });
 });
 
-describe("notices", () => {
+describe("deadlines", () => {
   it("lists missed deadlines first and never carries a report title", () => {
-    const list = noticesFor([report({ id: "B", uuid: "b", title: "SECRET" }), report({ id: "A", uuid: "a", slaTriageDue: "2026-12-21T00:00:00Z", title: "SECRET" })], NOW);
-    expect(list[0]).toMatchObject({ kind: "late", reportId: "A" });
+    const list = deadlinesFor([report({ id: "B", uuid: "b", title: "SECRET", slaTriageDue: "2026-12-22T14:00:00Z" }), report({ id: "A", uuid: "a", slaTriageDue: "2026-12-21T00:00:00Z", title: "SECRET" }), report({ id: "C" })], NOW);
+    expect(list.map((d) => [d.reportId, d.late])).toEqual([["A", true], ["B", false]]);
     expect(JSON.stringify(list)).not.toContain("SECRET");
-  });
-
-  it("keeps marks per person and workspace, and ignores damaged storage", () => {
-    const list = noticesFor([report({})], NOW);
-    saveMarks("o1", "u1", { [list[0].id]: "archived", gone: "read" }, list);
-    expect(loadMarks("o1", "u1")).toEqual({ [list[0].id]: "archived" });
-    expect(loadMarks("o1", "u2")).toEqual({});
-    expect(loadMarks("o2", "u1")).toEqual({});
-    window.localStorage.setItem("bbt_notices_o1_u1", "{bad");
-    expect(loadMarks("o1", "u1")).toEqual({});
-    window.localStorage.setItem("bbt_notices_o1_u1", '{"a":"hacked"}');
-    expect(loadMarks("o1", "u1")).toEqual({});
   });
 });
 
@@ -130,33 +118,33 @@ describe("key session (FR-3.6)", () => {
 
 describe("sealing", () => {
   it("does not send a researcher message when the researcher has no key", async () => {
-    const f = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => (String(url).includes("pgp-key") ? new Response("RING") : json({ programId: "p1", guestPublicKey: null })));
+    const f = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => (String(url).endsWith("/u-1/keyring") ? new Response("RING") : json({ programId: "p1", guestPublicKey: null })));
     vi.spyOn(openpgp, "parseProgramKeyringArmor").mockReturnValue({ publicKeys: ["K"], recipientSetVersion: 2 } as never);
-    await expect(sendReportMessage({ report: report({}), organizationId: "o1", userId: "u1", lane: "RESEARCHER_ORG", text: "hello" })).rejects.toThrow("It was not sent");
+    await expect(sendReportMessage({ report: report({}), organizationId: "o1", lane: "RESEARCHER_ORG", text: "hello" })).rejects.toThrow("It was not sent");
     expect(f.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
   });
 
   it("refuses to seal a configuration without keys, or over the limit", async () => {
     const f = vi.spyOn(globalThis, "fetch").mockResolvedValue(json({}, 503));
-    await expect(sealConfiguration(report({}), " ", "")).rejects.toThrow("Paste the configuration");
-    await expect(sealConfiguration(report({}), "x".repeat(163_841), "")).rejects.toThrow("160 KiB");
+    await expect(sealConfiguration(report({}), "o1", " ", "")).rejects.toThrow("Paste the configuration");
+    await expect(sealConfiguration(report({}), "o1", "x".repeat(163_841), "")).rejects.toThrow("160 KiB");
     expect(f).not.toHaveBeenCalled();
-    await expect(sealConfiguration(report({}), "deny all", "")).rejects.toThrow("(503)");
+    await expect(sealConfiguration(report({}), "o1", "deny all", "")).rejects.toThrow("keys could not be loaded");
   });
 });
 
 describe("CommitList (FR-6.2c)", () => {
-  const commit = (n: number) => ({ sha: String(n).padStart(40, "a"), shortSha: `s${n}`, message: `Change ${n}`, fullMessage: "", authorName: "Dana", committedAt: "2026-12-20T10:00:00Z", gpgVerified: false });
+  const commit = (n: number) => ({ sha: String(n).padStart(40, "a"), shortSha: `s${n}`, message: `Change ${n}`, fullMessage: "", authorName: "Dana", committedAt: "2026-12-20T10:00:00Z" });
   const show = (props: Partial<Parameters<typeof CommitList>[0]> = {}) => {
     const onSha = vi.fn();
-    renderWithMantine(<CommitList repo="acme/api" onRepo={vi.fn()} branch="main" onBranch={vi.fn()} sha="" onSha={onSha} token="" onToken={vi.fn()} {...props} />);
+    renderWithMantine(<CommitList organizationId="o1" report={report({ createdAt: "2026-12-21T00:00:00Z" })} connected="acme/api" repo="acme/api" onRepo={vi.fn()} branch="main" onBranch={vi.fn()} sha="" onSha={onSha} token="" onToken={vi.fn()} {...props} />);
     return onSha;
   };
 
   it("loads older pages, and will not offer a commit whose retest failed", async () => {
-    const f = vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
-      const { page } = JSON.parse(String(init?.body));
-      return json({ ok: true, commits: page === 1 ? Array.from({ length: 30 }, (_, i) => commit(i)) : [commit(30)] });
+    const f = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+      const page = new URL(String(url), "http://x").searchParams.get("page");
+      return json(page === "1" ? { commits: Array.from({ length: 30 }, (_, i) => commit(i)), hasMore: true } : { commits: [commit(30)], hasMore: false });
     });
     const onSha = show({ tried: [commit(0).sha] });
     expect((await screen.findByRole("radio", { name: /Change 0 .*Already tried|Change 0Dana.*Already tried/ }) as HTMLInputElement).disabled).toBe(true);
@@ -165,11 +153,12 @@ describe("CommitList (FR-6.2c)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show older commits" }));
     expect(await screen.findByRole("radio", { name: /Change 30/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Show older commits" })).toBeNull();
-    expect(JSON.parse(String(f.mock.calls[1][1]?.body))).toMatchObject({ repo: "acme/api", branch: "main", page: 2 });
+    expect(String(f.mock.calls[1][0])).toBe("/api/v1/organizations/o1/github/commits?reportId=u-1&branch=main&page=2");
+    expect(screen.getAllByText(/Written before the report arrived/).length).toBeGreaterThan(0);
   });
 
   it("still lets a commit be pasted when the list cannot be loaded", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(json({ ok: false, error: "Repository not found." }, 404));
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(json({ message: "Repository not found." }, 404));
     const onSha = show();
     expect(await screen.findByText(/Repository not found/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/^Commit/), { target: { value: ` ${"b".repeat(40)} ` } });

@@ -3,6 +3,8 @@ import { ActorType } from '@prisma/client';
 import { AuditService } from '../audit/audit.service.js';
 import { CapacityDeadlinePausedException } from '../database/capacity-pause.js';
 import { PrismaService } from '../database/prisma.service.js';
+import { notifyUsers } from '../notifications/inbox.js';
+import { publicTargets } from '../public-programs.helper.js';
 import { KeysService } from '../keys/keys.service.js';
 import type { HunterReportActionDto } from '../reports/dto/guest-mutation.dto.js';
 import { RESEARCHER_REPORT_SELECT, assertResearcherPayload, runResearcherAction } from '../reports/researcher-actions.js';
@@ -83,6 +85,11 @@ export class ResearcherService {
     return program;
   }
 
+  async getReportKeyring(userId: string, rawSessionToken: string, reportId: string): Promise<string> {
+    const ctx = await this.context(userId, rawSessionToken, reportId);
+    return this.keys.getReportKeyringArmor(ctx.organizationId, reportId);
+  }
+
   async getKeyring(userId: string, slug: string): Promise<string> {
     const program = await this.getProgram(userId, slug);
     return this.keys.getInvitedProgramKeyringArmor(program.organizationId, program.id);
@@ -120,6 +127,7 @@ export class ResearcherService {
         contactEmail: p.contactEmail,
         submissionsPaused: p.submissionsPausedAt !== null,
         recipientSetVersion: p.recipientSetVersion,
+        targets: publicTargets(),
         createdAt: p.createdAt.toISOString(),
         organization: p.organization,
       };
@@ -129,7 +137,7 @@ export class ResearcherService {
   /** Public credit asked for by the researcher, decided by the team (G-25). */
   async decideCredit(organizationId: string, organizationSlug: string, userId: string, reportId: string, publish: boolean) {
     return this.prisma.withTenantContext(organizationId, async (tx) => {
-      const row = await tx.programAcknowledgment.findFirst({ where: { reportId, organizationId }, select: { id: true, status: true, displayName: true } });
+      const row = await tx.programAcknowledgment.findFirst({ where: { reportId, organizationId }, select: { id: true, status: true, displayName: true, report: { select: { hunterId: true, displayId: true, operationalLabel: true } } } });
       if (!row) throw new NotFoundException('The researcher has not asked for a public thank you.');
       const status = publish ? 'PUBLISHED' : 'DECLINED';
       if (row.status === status) throw new ConflictException(`This request is already ${status.toLowerCase()}.`);
@@ -146,6 +154,12 @@ export class ResearcherService {
           targetEntityId: row.id,
         },
         tx,
+      );
+      // The researcher with an account hears the answer; a guest sees it on their report page.
+      await notifyUsers(
+        tx,
+        { organizationId, reportId, eventType: publish ? 'CREDIT_PUBLISHED' : 'CREDIT_DECLINED', displayId: row.report.displayId, operationalLabel: row.report.operationalLabel },
+        [row.report.hunterId],
       );
       return { success: true, displayName: row.displayName, status };
     });

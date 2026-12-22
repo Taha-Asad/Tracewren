@@ -9,7 +9,7 @@ import { generateOpenPgpV6Keypair, runRecoveryKeyDecryptionChallenge } from "@/l
 import { saveEncryptedKey } from "@/lib/key-vault";
 import { domainChallenge } from "@/lib/domain-challenge";
 import { BRAND } from "@/lib/brand";
-import type { UserProfile, Membership } from "./onboarding-shared";
+import { scopeLines, type Membership, type ProgramDetails, type UserProfile } from "./onboarding-shared";
 
 /**
  * State, effects and handlers of the onboarding flow, moved verbatim out of app/onboarding/page.tsx
@@ -71,6 +71,8 @@ export function useOnboardingFlow() {
   const [defendersConfirmed, setDefendersConfirmed] = useState(false);
 
   // Step 7: Sign & Activate
+  /** What researchers will see (G-15). Asked on the last step, so it is saved together with opening the program. */
+  const [programDetails, setProgramDetails] = useState<ProgramDetails>({ name: "", contactEmail: "", inScope: "", outOfScope: "" });
   const [activating, setActivating] = useState(false);
   const [activationError, setActivationError] = useState<string | null>(null);
   const [activatedSuccess, setActivatedSuccess] = useState(false);
@@ -316,8 +318,8 @@ export function useOnboardingFlow() {
   // Step 4: Personal Local Key (RFC 9580 v6 Curve25519 + Argon2id S2K + UserKey Registration)
   const handleGeneratePersonalKey = async () => {
     setPersonalKeyError(null);
-    if (!personalPassphrase || personalPassphrase.length < 8) {
-      setPersonalKeyError("Use at least 8 characters.");
+    if (!personalPassphrase || personalPassphrase.length < 12) {
+      setPersonalKeyError("Use at least 12 characters.");
       return;
     }
     if (personalPassphrase !== confirmPersonalPassphrase) {
@@ -394,8 +396,8 @@ export function useOnboardingFlow() {
   // Step 5: Master Recovery Key (RFC 9580 v6 Curve25519 + Real Cryptographic Decryption Challenge)
   const handleDownloadRecoveryKey = async () => {
     setRecoveryError(null);
-    if (!recoveryPassphrase || recoveryPassphrase.length < 8) {
-      setRecoveryError("Use at least 8 characters.");
+    if (!recoveryPassphrase || recoveryPassphrase.length < 12) {
+      setRecoveryError("Use at least 12 characters.");
       return;
     }
     if (recoveryPassphrase !== confirmRecoveryPassphrase) {
@@ -475,6 +477,8 @@ export function useOnboardingFlow() {
   const handleSignAndActivate = async () => {
     if (!activeOrg) return;
     setActivationError(null);
+    const contact = programDetails.contactEmail.trim();
+    if (contact && !/^\S+@\S+\.\S+$/.test(contact)) return setActivationError("The contact address is not a valid email.");
     setActivating(true);
 
     try {
@@ -485,6 +489,10 @@ export function useOnboardingFlow() {
         body: JSON.stringify({
           organizationId: activeOrg.organizationId,
           domain: domainInput.trim() || undefined,
+          ...(programDetails.name.trim() ? { programName: programDetails.name.trim() } : {}),
+          ...(programDetails.contactEmail.trim() ? { contactEmail: programDetails.contactEmail.trim() } : {}),
+          ...(programDetails.inScope.trim() ? { inScope: scopeLines(programDetails.inScope) } : {}),
+          ...(programDetails.outOfScope.trim() ? { outOfScope: scopeLines(programDetails.outOfScope) } : {}),
           ...(recoveryPublicKeyArmored ? { recoveryPublicKey: recoveryPublicKeyArmored } : {}),
           ...(!mfaVerified && mfaSecret && mfaCode.replace(/\s+/g, "").length === 6
             ? {
@@ -587,6 +595,8 @@ export function useOnboardingFlow() {
     setRecoveryError,
     defendersConfirmed,
     setDefendersConfirmed,
+    programDetails,
+    setProgramDetails,
     activating,
     setActivating,
     activationError,

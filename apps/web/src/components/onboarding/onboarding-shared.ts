@@ -18,3 +18,8 @@ export interface Membership {
   domainVerified: boolean;
   onboardingCompletedAt?: string | null;
 }
+
+/** The first program as typed on the last step. Scope lists have one entry per line. */
+export interface ProgramDetails { name: string; contactEmail: string; inScope: string; outOfScope: string }
+
+export const scopeLines = (text: string) => [...new Set(text.split("\n").map((line) => line.trim()).filter(Boolean))];

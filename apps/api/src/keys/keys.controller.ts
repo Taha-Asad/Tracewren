@@ -64,6 +64,14 @@ export class KeysController {
     return this.keysService.getProgramPublicKeyringArmor(slug);
   }
 
+  /** The keys a team member seals a message, note or file to. Works for private programs too. */
+  @UseGuards(SessionAuthGuard, TenantScopeGuard)
+  @Get('reports/:id/keyring')
+  @Header('Content-Type', 'text/plain; charset=utf-8')
+  getReportKeyring(@Param('id', new ParseUUIDPipe()) id: string, @CurrentOrganization('id') orgId: string) {
+    return this.keysService.getReportKeyringArmor(orgId, id);
+  }
+
   @UseGuards(SessionAuthGuard, TenantScopeGuard)
   @Get('reports/:id/secure')
   getRecipientScopedReport(

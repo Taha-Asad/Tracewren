@@ -4,23 +4,24 @@ import { useEffect, useState } from "react";
 import { Drawer, Textarea } from "@mantine/core";
 import { Note, Pairs } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
+import { loadReportKeyring } from "@/lib/keyring";
 import { computeUtf8Sha256Hex, encryptForRecipients } from "@/lib/openpgp-v6";
 import { CommitList, REPO_RE } from "../github/CommitList";
 import { fetchServerGithubConfig } from "../storage";
 import type { ReportItem } from "../types";
 import { executeGitHubCommitVerification, type GitHubCommitData } from "../workspace-actions";
-import { programKeys, proposeFix } from "./report-actions";
+import { proposeFix, serverId } from "./report-actions";
 import styles from "./report.module.css";
 
 const PLAIN_LIMIT = 163_840; // FR-6.3: 160 KiB before sealing
 const SEALED_LIMIT = 262_144; // FR-6.3: 256 KiB after sealing
 const SHA_RE = /^[0-9a-f]{40}$/i;
 
-export async function sealConfiguration(report: ReportItem, text: string, notes: string) {
+export async function sealConfiguration(report: ReportItem, organizationId: string, text: string, notes: string) {
   const plaintext = text.trim();
   if (!plaintext) throw new Error("Paste the configuration that fixes the problem.");
   if (new TextEncoder().encode(plaintext).length > PLAIN_LIMIT) throw new Error("The configuration is larger than 160 KiB. Paste only the part that changed.");
-  const { publicKeys } = await programKeys(report.programSlug);
+  const { publicKeys } = await loadReportKeyring(organizationId, serverId(report));
   // The fingerprint is of the plain text, so a reader can check what they opened (FR-6.3).
   const configHash = await computeUtf8Sha256Hex(plaintext);
   const sealed = await encryptForRecipients({ plaintext, recipientPublicKeysArmored: publicKeys });
@@ -33,7 +34,7 @@ function FixForm({ report, organizationId, tried, onDone }: { report: ReportItem
   const [kind, setKind] = useState<"commit" | "config">("commit");
   const [repo, setRepo] = useState("");
   const [branch, setBranch] = useState("main");
-  const [settled, setSettled] = useState(false);
+  const [connected, setConnected] = useState<string | null>(null);
   const [sha, setSha] = useState("");
   const [token, setToken] = useState("");
   const [checked, setChecked] = useState<GitHubCommitData | null>(null);
@@ -48,7 +49,7 @@ function FixForm({ report, organizationId, tried, onDone }: { report: ReportItem
       if (!live) return;
       if (cfg?.selectedRepo) setRepo(cfg.selectedRepo);
       if (cfg?.selectedBranch) setBranch(cfg.selectedBranch);
-      setSettled(true);
+      setConnected(cfg?.hasToken && cfg.selectedRepo ? cfg.selectedRepo : "");
     });
     return () => { live = false; };
   }, [organizationId]);
@@ -60,7 +61,7 @@ function FixForm({ report, organizationId, tried, onDone }: { report: ReportItem
     setError(null);
     try {
       if (kind === "config") {
-        await proposeFix(report, await sealConfiguration(report, config, notes));
+        await proposeFix(report, await sealConfiguration(report, organizationId, config, notes));
         return onDone();
       }
       if (!checked) {
@@ -83,7 +84,7 @@ function FixForm({ report, organizationId, tried, onDone }: { report: ReportItem
     <div className={styles.stack}>
       <div className="u-seg" style={{ justifySelf: "start" }}><button type="button" aria-pressed={kind === "commit"} onClick={() => { setKind("commit"); setError(null); }}>A commit</button><button type="button" aria-pressed={kind === "config"} onClick={() => { setKind("config"); setError(null); }}>A configuration</button></div>
       {kind === "commit" ? (
-        settled ? <CommitList repo={repo} onRepo={change(setRepo)} branch={branch} onBranch={change(setBranch)} sha={sha} onSha={change(setSha)} token={token} onToken={change(setToken)} tried={tried} /> : <p role="status">Opening your repository settings</p>
+        connected !== null ? <CommitList organizationId={organizationId} report={report} connected={connected} repo={repo} onRepo={change(setRepo)} branch={branch} onBranch={change(setBranch)} sha={sha} onSha={change(setSha)} token={token} onToken={change(setToken)} tried={tried} /> : <p role="status">Opening your repository settings</p>
       ) : (
         <>
           <Textarea label="The configuration that fixes it" description="A firewall rule, a policy or a server setting. Sealed on this device, up to 160 KiB." autosize minRows={8} maxRows={18} value={config} onChange={(e) => setConfig(e.currentTarget.value)} spellCheck={false} />

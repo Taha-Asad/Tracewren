@@ -1,4 +1,5 @@
-import { encryptForRecipients, parseProgramKeyringArmor } from "@/lib/openpgp-v6";
+import { loadReportKeyring } from "@/lib/keyring";
+import { encryptForRecipients } from "@/lib/openpgp-v6";
 import { encryptReportNote } from "@/lib/report-crypto";
 import { fetchDiscussionEncryptionTargets, fetchServerRemediation, postServerDiscussion, postServerRemediation, transitionServerReportState } from "../storage";
 import type { DiscussionMessageItem, ReportItem } from "../types";
@@ -16,6 +17,9 @@ export interface Remediation {
   configHash?: string | null;
   configArtifactCiphertext?: string | null;
   remediationNotesCiphertext?: string | null;
+  createdAt?: string | null;
+  /** Every attempt so far, newest first, on the newest attempt only. */
+  attempts?: Remediation[];
 }
 
 export type FixEvidence =
@@ -31,33 +35,23 @@ export interface InternalVerificationAttestation {
   verifierAuthoredFix: boolean;
 }
 
-function serverId(report: ReportItem): string {
+export function serverId(report: ReportItem): string {
   if (!report.uuid) throw new Error("This report has not been saved on the server yet.");
   return report.uuid;
 }
 
-/** The program's current public keys. Fails closed: with no keys nothing is encrypted or sent. */
-export async function programKeys(programSlug: string): Promise<{ publicKeys: string[]; recipientSetVersion: number }> {
-  if (!programSlug) throw new Error("This report's program is unknown, so its keys cannot be loaded.");
-  const res = await fetch(`/api/v1/programs/${encodeURIComponent(programSlug)}/pgp-key.asc`, { credentials: "include" });
-  if (!res.ok) throw new Error(`The program's encryption keys could not be loaded (${res.status}).`);
-  const keyring = parseProgramKeyringArmor(await res.text());
-  if (!keyring.publicKeys.length || !keyring.recipientSetVersion) throw new Error("The program's encryption keyring is incomplete.");
-  return { publicKeys: keyring.publicKeys, recipientSetVersion: keyring.recipientSetVersion };
-}
-
 /** FR-5.2: seals a message for its lane. The researcher lane needs the researcher's key and fails without it. */
-export async function sendReportMessage(p: { report: ReportItem; organizationId: string; userId: string; lane: DiscussionMessageItem["lane"]; text: string }): Promise<DiscussionMessageItem> {
+export async function sendReportMessage(p: { report: ReportItem; organizationId: string; lane: DiscussionMessageItem["lane"]; text: string }): Promise<DiscussionMessageItem> {
   const id = serverId(p.report);
   const targets = await fetchDiscussionEncryptionTargets(id, p.organizationId);
-  const keyring = await programKeys(p.report.programSlug);
+  const keyring = await loadReportKeyring(p.organizationId, id);
   const recipients = [...keyring.publicKeys];
   if (p.lane === "RESEARCHER_ORG") {
     if (!targets.guestPublicKey) throw new Error("This report has no researcher key on file, so the researcher could not read your message. It was not sent.");
     recipients.push(targets.guestPublicKey);
   }
   const sealed = await encryptForRecipients({ plaintext: p.text.trim(), recipientPublicKeysArmored: recipients });
-  return postServerDiscussion(id, { content: sealed.armored, recipientSetVersion: keyring.recipientSetVersion, lane: p.lane, userId: p.userId });
+  return postServerDiscussion(id, { content: sealed.armored, recipientSetVersion: keyring.recipientSetVersion, lane: p.lane });
 }
 
 /** FR-6.1a: numbers a new attempt on the accepted report, then moves it to FIX_PROPOSED. */
@@ -84,7 +78,7 @@ export async function askForRetest(report: ReportItem, fix: Remediation, where: 
 export async function cancelFix(report: ReportItem, organizationId: string, reason: string): Promise<void> {
   const id = serverId(report);
   if (!reason.trim()) throw new Error("Say why the fix is cancelled.");
-  const note = await encryptReportNote({ reportId: id, organizationId, programSlug: report.programSlug, audience: "internal", plaintext: reason });
+  const note = await encryptReportNote({ reportId: id, organizationId, audience: "internal", plaintext: reason });
   await transitionServerReportState(id, "ACCEPTED", { auditJustificationCiphertext: note.armored });
 }
 
@@ -93,7 +87,7 @@ export async function recordInternalVerification(report: ReportItem, organizatio
   const id = serverId(report);
   const fix = await fetchServerRemediation(id);
   if (!fix || fix.status !== "DEPLOYED" || typeof fix.id !== "string") throw new Error("No live fix is waiting to be tested on this report.");
-  const [targets, keyring] = await Promise.all([fetchDiscussionEncryptionTargets(id, organizationId), programKeys(report.programSlug)]);
+  const [targets, keyring] = await Promise.all([fetchDiscussionEncryptionTargets(id, organizationId), loadReportKeyring(organizationId, id)]);
   const plaintext = [
     `Outcome: ${att.outcome}`,
     `Verified by: ${att.testerName}`,
