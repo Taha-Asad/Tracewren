@@ -151,7 +151,10 @@ export function useOnboardingFlow() {
         }
         setLoading(false);
       } catch {
-        window.location.replace("/auth/login");
+        if (!cancelled) {
+          setLoadError("Could not reach the server. Check your connection and try again.");
+          setLoading(false);
+        }
       }
     }
 

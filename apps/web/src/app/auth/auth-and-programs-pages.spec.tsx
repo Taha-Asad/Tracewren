@@ -156,6 +156,43 @@ describe("Auth pages, OAuth/AuthShell & Public Programs pages DOM coverage", () 
     unmount();
   });
 
+  it("routes an ORG_OWNER with an already-live workspace to /workspace even if another workspace is unfinished", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          success: true,
+          user: { id: "u1", email: "owner@acme.com", fullName: "Owner" },
+          memberships: [
+            {
+              organizationId: "org-live",
+              organizationName: "Live Org",
+              organizationSlug: "live-org",
+              role: "ORG_OWNER",
+              onboardingCompletedAt: "2026-12-20T00:00:00.000Z",
+            },
+            {
+              organizationId: "org-draft",
+              organizationName: "Draft Org",
+              organizationSlug: "draft-org",
+              role: "ORG_OWNER",
+              onboardingCompletedAt: null,
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+    const { container, unmount } = renderWithMantine(<LoginPage />);
+    const emailInput = container.querySelector<HTMLInputElement>('input[type="email"]')!;
+    const passInput = container.querySelector<HTMLInputElement>('input[type="password"]')!;
+    fireEvent.change(emailInput, { target: { value: "owner@acme.com" } });
+    fireEvent.change(passInput, { target: { value: "StrongPassword#2026!" } });
+    fireEvent.submit(container.querySelector("form")!);
+    await waitFor(() => expect(container.textContent).toContain("Opening your workspace"));
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    unmount();
+  });
+
   it("covers NewWorkspacePage 3-step registration flow, validation, QR, and submission", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     const verifySpy = vi.spyOn(totpVerifyModule, "verifyTotpClient");

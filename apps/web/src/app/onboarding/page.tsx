@@ -24,10 +24,19 @@ function OnboardingContent() {
   if (loadError) {
     return (
       <div className={styles.page}>
+        <header className={styles.top}>
+          <BrandLogo />
+          <div className={styles.side}>
+            <ThemeToggle />
+            <ButtonLink href="/workspace" kind="plain">Leave setup</ButtonLink>
+          </div>
+        </header>
         <main className={styles.sheet}>
-          <Note kind="bad" title="Setup could not load">{loadError}</Note>
-          <div style={{ marginTop: 16 }}>
-            <Button type="button" onClick={retryLoad}>Try again</Button>
+          <div className={styles.body}>
+            <Note kind="bad" title="Setup could not load">{loadError}</Note>
+            <div className="u-row">
+              <Button type="button" onClick={retryLoad}>Try again</Button>
+            </div>
           </div>
         </main>
       </div>

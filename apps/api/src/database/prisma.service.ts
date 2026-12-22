@@ -16,6 +16,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
 
   constructor() {
     super({
+      transactionOptions: { ...INTERACTIVE_TX_OPTIONS },
       log:
         process.env.NODE_ENV === 'development'
           ? [

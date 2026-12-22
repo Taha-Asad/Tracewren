@@ -113,8 +113,12 @@ describe('PrismaExceptionFilter', () => {
     expect(json).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 500 }));
   });
 
-  it('passes extended interactive transaction timeouts in withTenantContext and withUserContext', async () => {
+  it('passes extended interactive transaction timeouts by default and in context helpers', async () => {
     const { PrismaService, INTERACTIVE_TX_OPTIONS } = await import('./prisma.service.js');
+    const realService = new PrismaService();
+    const clientTxOpts = (realService as any)._engineConfig?.transactionOptions;
+    expect(clientTxOpts).toEqual(expect.objectContaining(INTERACTIVE_TX_OPTIONS));
+
     const service = Object.create(PrismaService.prototype) as InstanceType<typeof PrismaService>;
     const tx = { $executeRaw: vi.fn().mockResolvedValue(1) };
     const txSpy = vi.fn(async (cb: (client: typeof tx) => Promise<unknown>) => cb(tx));

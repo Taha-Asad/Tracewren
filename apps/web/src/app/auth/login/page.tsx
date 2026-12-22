@@ -92,9 +92,16 @@ export default function LoginPage() {
       const memberships = Array.isArray(loginData.memberships)
         ? (loginData.memberships as Array<{ role?: string; organizationSlug?: string; onboardingCompletedAt?: string | null }>)
         : [];
-      const pendingOwnerOrg = memberships.find(
-        (m) => m.role === "ORG_OWNER" && m.onboardingCompletedAt === null && typeof m.organizationSlug === "string" && m.organizationSlug.length > 0,
-      );
+      const hasCompletedOrg = memberships.some((m) => Boolean(m.onboardingCompletedAt));
+      const pendingOwnerOrg = !hasCompletedOrg
+        ? memberships.find(
+            (m) =>
+              m.role === "ORG_OWNER" &&
+              m.onboardingCompletedAt === null &&
+              typeof m.organizationSlug === "string" &&
+              m.organizationSlug.length > 0,
+          )
+        : undefined;
       const destination = next
         ? next
         : memberships.length === 0
