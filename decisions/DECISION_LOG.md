@@ -134,6 +134,10 @@
   - The server resolves the signed-in researcher's newest active key itself (never from the request), requires it as a recipient of title and payload after the conflict-of-interest check, and stores it in `reports.guest_public_key` (the report's researcher key column used by every Class B write) plus `reports.submitter_key_id`. Deviation: the column name says "guest"; renaming is a contract migration left for later. If the researcher later replaces the key, Class B writes still use the snapshot until the FR-3.8b Path 2 re-wrap exists.
 - **DEC-033 [CONFIRMED-PENDING-AUDIT] Slack-compatible team notifications (BR-5.3)**
   - Source is the BRD (BR-5.3, Team plan); the frozen SRS has no requirement, so scope is the narrowest safe version: owner-only with TOTP step-up, only `https://hooks.slack.com/services/...` URLs (no SSRF to other hosts), stored as an AES-256-GCM envelope with its own AAD, one outbox row per event (new report, status change, deadline breach or timeout), Class A text only, redirects refused, 5 s timeout. Generic webhooks, other providers and per-event toggles are not built.
+- **DEC-034 [CONFIRMED-PENDING-AUDIT] Pick a fix from recent commits (SRS FR-6.2c, 2026-12-22)**
+  - Taha approved adding the list to the SRS. Listing commits is a convenience: the selected SHA still goes through FR-6.2a and FR-6.2b. Results are not stored or logged because private commit messages can be sensitive. Not implemented yet.
+- **DEC-035 [CONFIRMED-PENDING-AUDIT] In-app notification inbox with archive and delete (SRS FR-5.6, 2026-12-22)**
+  - Taha approved adding archive and delete to the SRS. State is per user and never touches reports, the audit ledger or the outbox. The 24-hour purge delay is a proposed value. It needs a new tenant table and an FR-5.4 purge target; `notification_outbox` is email/Slack delivery and must not be reused as the inbox. Not implemented yet.
 
 ---
 
