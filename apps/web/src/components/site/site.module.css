@@ -43,4 +43,4 @@
 .content { flex: 1; padding-block: clamp(28px, 4vw, 48px) clamp(48px, 6vw, 80px); }
 .plainPage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); align-items: center; gap: 40px; min-height: 70vh; }
 .plainPage > div { display: grid; justify-items: start; gap: 18px; }
-@media (max-width: 860px) { .plainPage { grid-template-columns: 1fr; } .plainPage > :global(.art) { order: -1; max-width: 340px; } }
+@media (max-width: 860px) { .plainPage { grid-template-columns: minmax(0, 1fr); } .plainPage > :global(.art) { order: -1; max-width: min(340px, 100%); } }

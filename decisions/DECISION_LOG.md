@@ -135,9 +135,19 @@
 - **DEC-033 [CONFIRMED-PENDING-AUDIT] Slack-compatible team notifications (BR-5.3)**
   - Source is the BRD (BR-5.3, Team plan); the frozen SRS has no requirement, so scope is the narrowest safe version: owner-only with TOTP step-up, only `https://hooks.slack.com/services/...` URLs (no SSRF to other hosts), stored as an AES-256-GCM envelope with its own AAD, one outbox row per event (new report, status change, deadline breach or timeout), Class A text only, redirects refused, 5 s timeout. Generic webhooks, other providers and per-event toggles are not built.
 - **DEC-034 [CONFIRMED-PENDING-AUDIT] Pick a fix from recent commits (SRS FR-6.2c, 2026-12-22)**
-  - Taha approved adding the list to the SRS. Listing commits is a convenience: the selected SHA still goes through FR-6.2a and FR-6.2b. Results are not stored or logged because private commit messages can be sensitive. Not implemented yet.
+  - Taha approved adding the list to the SRS. Listing commits is a convenience: the selected SHA still goes through FR-6.2a and FR-6.2b. Results are not stored or logged because private commit messages can be sensitive. Implemented on `ww/claude/studio-v7-ui`; 30 per page stays a proposed value.
 - **DEC-035 [CONFIRMED-PENDING-AUDIT] In-app notification inbox with archive and delete (SRS FR-5.6, 2026-12-22)**
-  - Taha approved adding archive and delete to the SRS. State is per user and never touches reports, the audit ledger or the outbox. The 24-hour purge delay is a proposed value. It needs a new tenant table and an FR-5.4 purge target; `notification_outbox` is email/Slack delivery and must not be reused as the inbox. Not implemented yet.
+  - Taha approved adding archive and delete to the SRS. State is per user and never touches reports, the audit ledger or the outbox. The 24-hour purge delay is a proposed value. It needs a new tenant table and an FR-5.4 purge target; `notification_outbox` is email/Slack delivery and must not be reused as the inbox. Implemented on `ww/claude/studio-v7-ui`; 24 hours stays a proposed value.
+- **DEC-036 [CONFIRMED-PENDING-AUDIT] Recovery codes and two-step sign-in for everyone (FR-1.3c, FR-3.8a, 2026-12-22)**
+  - Any account can enrol an authenticator, because revoking a lost key needs a fresh code. Enrolment gives ten one-time recovery codes, stored hashed. A code can sign in once or authorise moving the authenticator to a new phone.
+- **DEC-037 [CONFIRMED-PENDING-AUDIT] Researchers act on their own report (FR-1.2b, FR-5.2, FR-7.2, 2026-12-22)**
+  - Researchers use separate `v1/hunter/reports/:id` routes that check they submitted the report. The tenant guard for team routes was not loosened. Colleagues stay unnamed to the researcher.
+- **DEC-038 [CONFIRMED-PENDING-AUDIT] Stored report numbers (2026-12-22)**
+  - A database trigger gives each report a number per workspace, unique by constraint. Existing reports are numbered by the migration. Before, numbers were derived on read and could repeat.
+- **DEC-039 [CONFIRMED-PENDING-AUDIT] A program always keeps one reader (FR-3.7, 2026-12-22)**
+  - Removing the last defender with an active key is refused with `409`, because new reports would have no team recipient. The creator of a program becomes its first lead triager.
+- **DEC-040 [CONFIRMED-PENDING-AUDIT] Live updates by server-sent events (2026-12-22)**
+  - `GET /api/v1/live` sends only a hint that something changed, never report content. Pages then load the data through the normal routes with normal checks, and also refresh every 60 seconds.
 
 ---
 

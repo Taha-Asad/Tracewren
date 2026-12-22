@@ -11,13 +11,16 @@ function SafeLink(props: React.AnchorHTMLAttributes<HTMLAnchorElement>) {
   return <a href={props.href} target="_blank" rel="noopener noreferrer nofollow">{props.children}</a>;
 }
 
+/** The page already has its title, so a heading in somebody's text starts one level below it. */
+const headings = Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`h${n}`, `h${n + 1}`])) as Record<'h1' | 'h2' | 'h3' | 'h4' | 'h5', 'h2' | 'h3' | 'h4' | 'h5' | 'h6'>;
+
 /**
  * Renders decrypted Markdown through the FR-8.1 pipeline (unified / remark-parse / rehype-sanitize).
  * No raw HTML is ever passed to the DOM: output is built from the sanitized AST as React elements.
  */
 export function SafeMarkdown({ content, className }: { content: string; className?: string }) {
   const rendered = useMemo(
-    () => toJsxRuntime(markdownToSafeHast(content), { Fragment, jsx, jsxs, components: { a: SafeLink } }),
+    () => toJsxRuntime(markdownToSafeHast(content), { Fragment, jsx, jsxs, components: { ...headings, a: SafeLink } }),
     [content],
   );
   return (

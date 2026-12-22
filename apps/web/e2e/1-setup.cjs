@@ -1,0 +1,62 @@
+const { save, state, sql, person, totp, code, check, done, eq, D } = require('./lib.cjs');
+const PASS = 'correct horse battery', KEY = 'my key passphrase one';
+async function register(p, email) {
+  await p.fill('Password', PASS); await p.page.getByRole('checkbox', { name: /Terms of Use/ }).check(); await p.click('Continue');
+  await p.fill('Key passphrase', KEY); await p.fill('Confirm key passphrase', KEY); await p.click('Create account');
+  await p.see('Account created', { timeout: 30000 });
+}
+(async () => {
+  const o = await person('owner', { fresh: true });
+  await check('G-05/16', 'owner signs up: 12-character password, consent to the published documents, TOTP', async () => {
+    await o.go('/workspace/new'); await o.fill('Company or team', 'Northstar'); await o.fill('Program address', 'northstar'); await o.fill(/Your domain/, 'northstar.test'); await o.click('Continue');
+    await o.fill('Full name (optional)', 'Olive Owner'); await o.fill('Work email', 'owner@northstar.test'); await o.fill('Password', 'short-pass'); await o.fill('Repeat password', 'short-pass'); await o.click('Continue');
+    await o.see('Use at least 12 characters for the password.');
+    await o.fill('Password', PASS); await o.fill('Repeat password', PASS); await o.page.getByLabel(/may publish disclosure rules/).check(); await o.click('Continue');
+    await o.see('Read and accept the documents to continue.');
+    await o.page.getByLabel(/I have read and accept/).check(); await o.click('Continue');
+    const secret = (await o.page.locator('code').first().innerText()).replace(/\s/g, ''); save({ owner: { email: 'owner@northstar.test', secret }, PASS, KEY });
+    await o.fill('Six-digit code', totp(secret)); await o.click('Create workspace'); await o.page.waitForURL(/onboarding/, { timeout: 20000 });
+    eq(sql(`select string_agg(document::text||':'||version, ',' order by document::text) from user_consents c join users u on u.id=c.user_id where u.email='owner@northstar.test'`), 'PRIVACY:test-1,TERMS:test-1');
+  });
+  await check('G-15', 'setup asks for the program name, contact and scope, and stores them', async () => {
+    sql(`update organizations set domain_verified=true where slug='northstar'`); // needs a real DNS record
+    await o.go('/onboarding?slug=northstar&step=4');
+    await o.fill('Key passphrase', KEY); await o.fill('Repeat key passphrase', KEY); await o.click('Create my key'); await o.see('Save the recovery key.', { timeout: 40000 });
+    await o.fill('Recovery passphrase', 'recovery phrase number two'); await o.fill('Repeat recovery passphrase', 'recovery phrase number two'); await o.click('Download recovery key');
+    await o.page.getByLabel('Type the recovery passphrase again').fill('recovery phrase number two', { timeout: 40000 }); await o.click('Test the key');
+    await o.page.getByText('You can open reports. Who else should?').waitFor({ timeout: 40000 }); await o.click('Continue');
+    await o.fill('Program name', 'Northstar Disclosure'); await o.fill('Contact email (optional)', 'security@northstar.test'); await o.fill('They may test', 'app.northstar.test\napi.northstar.test'); await o.fill(/leave alone/, 'status.northstar.test');
+    await o.shot('onboarding-open'); await o.click('Open my program'); await o.page.waitForURL(/\/workspace$/, { timeout: 20000 });
+    eq(sql(`select name||'|'||contact_email||'|'||array_to_string(in_scope_assets,',')||'|'||array_to_string(out_of_scope_assets,',') from programs where slug='northstar'`), 'Northstar Disclosure|security@northstar.test|app.northstar.test,api.northstar.test|status.northstar.test');
+  });
+  const v = await person('visitor', { fresh: true });
+  await check('G-23', 'public program page shows contact, targets from the server and scope', async () => {
+    await v.go('/programs/northstar'); await v.see('security@northstar.test'); await v.see('Reply in 48 hours, fix in 14 days'); await v.see('status.northstar.test'); await v.see(/No one has been listed yet/); await v.shot('public-program');
+  });
+  await check('G-05', 'published Terms are readable and linked in the footer', async () => { await v.page.getByRole('contentinfo').getByRole('link', { name: 'Terms of Use' }).click(); await v.see('Version test-1'); });
+  await check('private', 'owner opens an invitation-only program', async () => {
+    await o.go('/workspace?view=programs'); await o.click('New program'); await o.fill('Program name', 'Quiet lab'); await o.fill('Program address', 'quiet-lab'); await o.fill(/^In scope/, 'lab.northstar.test');
+    const vis = o.page.getByRole('combobox', { name: /Visibility|Who can find it/ }); await vis.click(); await o.shot('new-program'); await o.page.getByRole('option', { name: /invit/i }).click();
+    await o.fill('Authenticator code', code('owner')); await o.click('Create program'); await o.see('Quiet lab is open.');
+    eq(sql(`select visibility from programs where slug='quiet-lab'`), 'INVITE_ONLY');
+  });
+  const invite = async (email, role, program) => {
+    await o.go('/workspace?view=people'); await o.click(/Add someone/);
+    await o.fill('Email', email); await o.pick('Role', role); await o.pick('Program', program); await o.fill('Authenticator code', code('owner')); await o.page.getByRole('dialog').getByRole('button', { name: /Add to program|Invite researcher/ }).click();
+    const url = await o.page.getByLabel('Invitation link').inputValue(); await o.shot(`invited-${role.source ?? role}`); return url;
+  };
+  await check('G-02', 'a teammate without an account joins from the invitation link', async () => {
+    const url = await invite('dana@northstar.test', /^Triager/, 'Northstar Disclosure');
+    const d = await person('defender', { fresh: true }); await d.go(url); await d.see('Join Northstar.'); await d.shot('invite'); await d.link('Create an account'); await d.page.waitForURL(/register/);
+    eq(await d.page.getByLabel('Email').inputValue(), 'dana@northstar.test'); await d.fill('Name or handle (optional)', 'Dana Defender'); await register(d); await d.link('Continue');
+    await d.click('Accept the invitation'); await d.page.waitForURL(/\/workspace/); await d.see('No reports yet.'); save({ defender: { email: 'dana@northstar.test' } });
+    await d.go(url); await d.see('This invitation was already used.');
+  });
+  await check('G-27', 'an invited researcher joins the private program; others cannot see it', async () => {
+    const url = await invite('alex@research.test', /Researcher/, 'Quiet lab');
+    await v.go('/programs/quiet-lab'); await v.see('Program not found.');
+    const r = await person('researcher', { fresh: true }); await r.go(url); await r.see('Quiet lab invited you.'); await r.link('Create an account'); await r.page.waitForURL(/register/);
+    await register(r); await r.link('Continue'); await r.click('Accept the invitation'); await r.page.waitForURL(/programs\/quiet-lab$/); await r.see('A private program'); await r.see('lab.northstar.test'); await r.shot('private-program');
+  });
+  await done();
+})();

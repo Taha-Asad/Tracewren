@@ -36,7 +36,7 @@ function Rows({ title, hint, reports, now, onOpen }: { title: string; hint?: str
         {reports.map((r, i) => {
           const clock = nextClock(r, now);
           const step = nextStep(r, now);
-                    return (
+          return (
             <a key={r.uuid ?? r.id} className={styles.row} href={routeHref({ report: r.id })} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onOpen(r.id); }}>
               <span className="u-mono">{r.id}</span>
               <span><b>{titles[i].text ?? (titles[i].state === "unreadable" ? "Not sealed to your key" : titles[i].state === "opening" ? "Opening" : "Sealed report")}</b><small>{r.programName || r.programSlug}, from {r.reporter}</small></span>

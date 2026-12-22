@@ -71,7 +71,7 @@ describe('FR-8.1 unified / remark-parse / rehype-sanitize pipeline', () => {
       'Reference: [OWASP](https://owasp.org)',
     ].join('\n');
     const { container } = render(<SafeMarkdown content={md} />);
-    expect(container.querySelector('h1')?.textContent).toBe('SQL Injection PoC');
+    expect(container.querySelector('h2')?.textContent).toBe('SQL Injection PoC');
     expect(container.querySelector('strong')?.textContent).toBe('critical');
     expect(container.querySelector('em')?.textContent).toBe('auth');
     expect(container.querySelector('blockquote')?.textContent).toContain('Confirmed on staging.');

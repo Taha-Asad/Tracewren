@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DeviceSettings } from "@/components/settings/DeviceSettings";
 import { GithubSettings } from "@/components/settings/GithubSettings";
 import { KeysSettings } from "@/components/settings/KeysSettings";
@@ -46,6 +46,14 @@ function Sections({ org, user }: { org: Membership | null; user: UserProfile }) 
     return () => { live = false; window.removeEventListener("hashchange", read); };
   }, [inWorkspace]);
 
+  // On a phone the sections are one sliding row: keep the open one in sight.
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const row = nav.current;
+    const link = row?.querySelector<HTMLElement>(`a[href="#${here}"]`);
+    if (row && link && row.scrollWidth > row.clientWidth) row.scrollLeft += link.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - link.offsetWidth) / 2;
+  }, [here]);
+
   const isOwner = org?.role === "ORG_OWNER";
   const canView = isOwner || org?.role === "ORG_ADMIN";
   const id = org?.organizationId ?? "";
@@ -53,7 +61,7 @@ function Sections({ org, user }: { org: Membership | null; user: UserProfile }) 
     <>
       <h1 style={{ fontSize: "var(--type-h1)", marginBottom: "var(--space-6)" }}>Settings</h1>
       <div className={styles.layout}>
-        <nav className={styles.side} aria-label="Settings">
+        <nav ref={nav} className={styles.side} aria-label="Settings">
           {groups.map((g) => [<h2 key={g.title}>{g.title}</h2>, ...g.items.map(([i, label]) => <a key={i} href={`#${i}`} aria-current={here === i ? "page" : undefined}>{label}</a>)])}
         </nav>
         {here === "keys" && <SettingsSection id="keys" title="Your keys" description="These open the reports sealed to you, and every reply to them. Only the public half is on our server."><KeysSettings userName={user.fullName || user.email} userEmail={user.email} mfaEnabled={mfa} onRewrapNeeded={() => setStale((n) => n + 1)} /></SettingsSection>}

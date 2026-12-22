@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "test:cov": "vitest run --coverage"
+    "test:cov": "vitest run --coverage",
+    "test:browser": "bash e2e/run.sh"
   },
   "dependencies": {
     "@mantine/carousel": "^9.8.0",

@@ -30,6 +30,7 @@ interface NavbarUser {
 export function Navbar({ open = false }: { open?: boolean }) {
   const [menuOpened, { toggle, close }] = useDisclosure(false);
   const [authUser, setAuthUser] = useState<NavbarUser | null>(null);
+  const [inTeam, setInTeam] = useState(true);
   const [moved, setMoved] = useState(false);
   const pathname = usePathname();
 
@@ -55,6 +56,7 @@ export function Navbar({ open = false }: { open?: boolean }) {
         if (data?.user) {
           setAuthUser(data.user);
           setCachedAuthUser(data.user);
+          setInTeam(!Array.isArray(data.memberships) || data.memberships.length > 0);
         } else {
           setAuthUser(null);
           clearCachedAuthUser();
@@ -78,6 +80,8 @@ export function Navbar({ open = false }: { open?: boolean }) {
     window.location.href = "/";
   };
 
+  /** Researchers without a workspace go to the reports they sent. */
+  const home = inTeam ? { href: "/workspace", label: "Open workspace" } : { href: "/hunter/reports", label: "Your reports" };
   const links = NAV_LINKS.map((link) => (
     <Link key={link.href} href={link.href} onClick={close} aria-current={pathname === link.href ? "page" : undefined}>
       {link.label}
@@ -98,7 +102,7 @@ export function Navbar({ open = false }: { open?: boolean }) {
             {authUser ? (
               <>
                 <button type="button" className={styles.wideOnly} onClick={handleLogout}>Sign out</button>
-                <Link href="/workspace" className={`${styles.cta} ${styles.wideOnly}`}>Open workspace</Link>
+                <Link href={home.href} className={`${styles.cta} ${styles.wideOnly}`}>{home.label}</Link>
               </>
             ) : (
               <>
@@ -119,7 +123,7 @@ export function Navbar({ open = false }: { open?: boolean }) {
           {authUser ? (
             <>
               <button type="button" onClick={handleLogout}>Sign out</button>
-              <Link href="/workspace" className={styles.menuCta} onClick={close}>Open workspace</Link>
+              <Link href={home.href} className={styles.menuCta} onClick={close}>{home.label}</Link>
             </>
           ) : (
             <>

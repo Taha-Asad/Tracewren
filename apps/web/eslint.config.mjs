@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "coverage/**",
+    "e2e/**",
     "next-env.d.ts",
     "vitest.config.ts",
     "vitest.setup.ts",
