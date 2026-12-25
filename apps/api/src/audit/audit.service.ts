@@ -38,6 +38,8 @@ export interface AppendAuditEventInput {
   } | null;
   evidencePayloadSha256?: string | null;
   justificationSeipdv2Sha256?: string | null;
+  /** Not part of the entry: a member whose open page gets no signal about it. */
+  quietForUserId?: string | null;
   timestamp?: Date;
 }
 
@@ -316,7 +318,7 @@ export class AuditService {
         lastTenantHash: tenantRowHash,
       },
     });
-    queueLiveSignal(tx, { kind: 'REPORT', organizationId: input.organizationId, reportId: input.reportId ?? null });
+    queueLiveSignal(tx, { kind: 'REPORT', organizationId: input.organizationId, reportId: input.reportId ?? null, exceptUserId: input.quietForUserId });
 
     this.logger.debug(`Appended audit event [${input.action}] seq=${tenantSeqNo} for org [${input.organizationSlug}]`);
     return {
@@ -339,12 +341,21 @@ export class AuditService {
     return this.prisma.withTenantContext(organizationId, fn);
   }
 
-  /** Lists tenant-scoped audit events (omits internal commitmentSaltsJson) inside RLS tenant context. */
-  async listAuditEvents(organizationId: string, limit = 50, reportId?: string) {
+  /**
+   * Lists tenant-scoped audit events (omits internal commitmentSaltsJson) inside RLS tenant context.
+   * DEC-048: a member who sent a report and holds no key on it is that report's researcher. Its entries are all left out
+   * for them, so the history does not show what the team keeps from them; they follow the report on the researcher's page.
+   */
+  async listAuditEvents(organizationId: string, viewerUserId: string, limit = 50, reportId?: string) {
     const safeLimit = Math.min(Math.max(limit, 1), 100);
-    const rows = await this.runWithTenant(organizationId, (tx) =>
-      tx.auditEvent.findMany({
-        where: { organizationId, ...(reportId ? { reportId } : {}) },
+    const rows = await this.runWithTenant(organizationId, async (tx) => {
+      const own = await tx.report.findMany({ where: { organizationId, hunterId: viewerUserId, recipients: { none: { userId: viewerUserId } } }, select: { id: true } });
+      return tx.auditEvent.findMany({
+        where: {
+          organizationId,
+          ...(reportId ? { reportId } : {}),
+          ...(own.length ? { AND: [{ OR: [{ reportId: null }, { reportId: { notIn: own.map((r) => r.id) } }] }] } : {}),
+        },
         orderBy: { tenantSeqNo: 'desc' },
         take: safeLimit,
         select: {
@@ -365,8 +376,8 @@ export class AuditService {
           timestamp: true,
           actorUser: { select: { fullName: true, email: true } },
         },
-      }),
-    );
+      });
+    });
 
     // G-22: the history names the team member who acted. A researcher's account name is not shown.
     return rows.map(({ actorUser, ...row }) => ({

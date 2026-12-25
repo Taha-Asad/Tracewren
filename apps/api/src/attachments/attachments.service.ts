@@ -20,7 +20,7 @@ import {
   MAX_ATTACHMENTS_PER_REPORT,
   TeamReserveAttachmentDto,
 } from './dto/attachment.dto.js';
-import { assertRecipientsFitArea, isResearcherVisible, sameLimit, type FileArea } from './file-areas.js';
+import { activeTeamKeys, assertRecipientsFitArea, isResearcherVisible, sameLimit, type FileArea } from './file-areas.js';
 
 /**
  * FR-1.2b / FR-3.5b: only someone who can read a report may add to it. Attachments are Class B ciphertext
@@ -48,7 +48,7 @@ async function assertCanWriteReportAttachments(
       assignedDefenderId: true,
       state: true,
       organization: { select: { slug: true } },
-      recipients: { select: { userId: true, keyFingerprint: true } },
+      recipients: { select: { userId: true } },
     },
   });
   if (!report) {
@@ -69,7 +69,7 @@ async function assertCanWriteReportAttachments(
 interface WritableReport {
   /** Holds a key on the report, as opposed to having sent it. */
   onTeam: boolean;
-  recipients: Array<{ keyFingerprint: string }>;
+  recipients: Array<{ userId: string | null }>;
   hunterId: string | null;
   guestPublicKey: string | null;
   programId: string;
@@ -245,7 +245,8 @@ export class AttachmentsService {
       // The area was fixed when the slot was reserved. A slot reserved before DEC-048 has none.
       const area = reservation.area ?? (report.onTeam ? 'TEAM_SHARED' : 'RESEARCHER');
       if ((area === 'RESEARCHER') === report.onTeam) throw new ForbiddenException('This upload was reserved by the other side of the report.');
-      assertRecipientsFitArea(area, dto.encryptedFileKeyPacket, report.guestPublicKey, report.recipients.map((r) => r.keyFingerprint));
+      const teamKeys = isResearcherVisible(area) ? [] : (await activeTeamKeys(tx as unknown as Prisma.TransactionClient, organizationId, report.programId)).keys();
+      assertRecipientsFitArea(area, { keyPacket: dto.encryptedFileKeyPacket, name: dto.originalFilenameCiphertext }, report.guestPublicKey, teamKeys);
 
       // FR-3.5b: Confirm the encrypted blob actually exists in R2 with exact reserved byte size
       await verifyR2ObjectUploaded({
@@ -298,6 +299,8 @@ export class AttachmentsService {
           targetEntityType: 'ATTACHMENT',
           targetEntityId: attachment.id,
           evidencePayloadSha256: attachment.ciphertextSha256,
+          // Whoever sent the report is not even told that something changed.
+          quietForUserId: isResearcherVisible(area) || report.recipients.some((r) => r.userId === report.hunterId) ? null : report.hunterId,
         },
         tx as unknown as Prisma.TransactionClient,
       );

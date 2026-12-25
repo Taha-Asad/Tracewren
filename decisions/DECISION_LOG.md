@@ -178,6 +178,12 @@
     - A file is opened with a link made at that moment. Before, the link came with the list and stopped working after five minutes.
     - Setup has eight steps; the seventh connects GitHub and may be left for later. Unfinished setup, and a missing GitHub connection, are shown on workspace pages. Finishing or leaving setup opens the workspace it was for.
     - Exception: someone who reports to their own team with the same key can open team files, because that key is also a team key.
+    - Corrected after audit #184 (CHANGES_REQUIRED on handoff #212):
+        - F1: which keys are the team's comes from the database (active keys of the program's active defenders), on upload and on re-sealing. A re-seal that names any other key, or a key without its owner, is refused.
+        - F2: the limit of 5 counts the files already bound to the attempt. When a commit or another configuration takes a configuration's place, its proof files are released: they stay with the report as team files.
+        - F3: the sealed file name follows the same rule as the file key, and may not hide a recipient.
+        - F4: a member who sent a report and holds no key on it, whatever their role, finds none of that report's entries in the workspace history and gets no live signal for a hidden file. Workspace-wide totals (entry numbers, entries checked, storage used) still move, without saying why.
+    - Known limit: the other internal texts of a report (configuration, notes, justifications, internal messages) are never sent to the researcher, but the server does not check whose keys they are sealed to.
 
 ---
 

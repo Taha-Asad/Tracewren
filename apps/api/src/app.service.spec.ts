@@ -41,7 +41,7 @@ function createMockPrisma() {
       findMany: vi.fn(),
       create: vi.fn(),
     },
-    attachment: { updateMany: vi.fn().mockResolvedValue({ count: 1 }), findMany: vi.fn().mockResolvedValue([{ ciphertextSha256: 'd'.repeat(64) }]) },
+    attachment: { count: vi.fn().mockResolvedValue(1), updateMany: vi.fn().mockResolvedValue({ count: 1 }), findMany: vi.fn().mockResolvedValue([{ ciphertextSha256: 'd'.repeat(64) }]) },
     remediationRecord: {
       findFirst: vi.fn(),
       findMany: vi.fn().mockResolvedValue([]),

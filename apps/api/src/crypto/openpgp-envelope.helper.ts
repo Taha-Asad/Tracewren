@@ -165,6 +165,8 @@ export function parseOpenPgpV6KeyPacket(armor: string): { recipientFingerprints:
  */
 export function parseOpenPgpV6EncryptedMessage(armor: string): {
   recipientFingerprints: string[];
+  /** Recipients whose key is not named, so nobody can tell who they are. */
+  anonymousRecipients: number;
   seipdv2BodySha256: string;
   fullMessageSha256: string;
 } {
@@ -175,6 +177,7 @@ export function parseOpenPgpV6EncryptedMessage(armor: string): {
   const packets = parseOpenPgpPackets(bytes);
 
   const recipientFingerprints: string[] = [];
+  let anonymousRecipients = 0;
   let seipdv2Body: Buffer | null = null;
 
   for (const pkt of packets) {
@@ -188,6 +191,8 @@ export function parseOpenPgpV6EncryptedMessage(armor: string): {
         recipientFingerprints.push(pkt.body.subarray(3, 35).toString('hex').toLowerCase());
       } else if (keyInfoLen !== 0) {
         throw new BadRequestException('Malformed RFC 9580 v6 PKESK recipient key identifier.');
+      } else {
+        anonymousRecipients += 1;
       }
     } else if (pkt.tag === 18) {
       // RFC 9580 §5.13.2 SEIPDv2: [0]=2 (AEAD)
@@ -210,6 +215,7 @@ export function parseOpenPgpV6EncryptedMessage(armor: string): {
 
   return {
     recipientFingerprints,
+    anonymousRecipients,
     seipdv2BodySha256: createHash('sha256').update(seipdv2Body).digest('hex'),
     fullMessageSha256: createHash('sha256').update(armor, 'utf8').digest('hex'),
   };

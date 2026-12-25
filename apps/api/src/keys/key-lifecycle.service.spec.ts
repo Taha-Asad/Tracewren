@@ -17,7 +17,11 @@ describe('KeyLifecycleService (FR-3.7 Defender Offboarding & Re-wrap, FR-3.8 Rec
 
   beforeEach(() => {
     prisma = {
-      programDefender: { findFirst: vi.fn(), update: vi.fn(), count: vi.fn(async () => 1) },
+      programDefender: {
+        findFirst: vi.fn(), update: vi.fn(), count: vi.fn(async () => 1),
+        // What the database holds: one active defender with one active key.
+        findMany: vi.fn(async () => [{ userId: activeUserId, user: { keys: [{ fingerprint: 'B'.repeat(64) }] } }]),
+      },
       program: { findFirst: vi.fn(), update: vi.fn() },
       report: { findMany: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
       reportRecipient: { deleteMany: vi.fn(), createMany: vi.fn() },
@@ -119,7 +123,6 @@ describe('KeyLifecycleService (FR-3.7 Defender Offboarding & Re-wrap, FR-3.8 Rec
     prisma.program.findFirst.mockResolvedValue({
       id: progId,
       recipientSetVersion: 3,
-      defenders: [{ userId: activeUserId }],
     });
 
     // Stale version -> 409
@@ -199,7 +202,7 @@ describe('KeyLifecycleService (FR-3.7 Defender Offboarding & Re-wrap, FR-3.8 Rec
       retests: [{ id: retestId, verificationNotesCiphertext: PGP('old retest') }],
       transitionJustifications: [{ id: justId }],
     });
-    prisma.program.findFirst.mockResolvedValue({ id: progId, recipientSetVersion: 3, defenders: [{ userId: activeUserId }] });
+    prisma.program.findFirst.mockResolvedValue({ id: progId, recipientSetVersion: 3 });
     const base = {
       targetRecipientSetVersion: 3,
       titleCiphertext: PGP('T'),
@@ -213,6 +216,12 @@ describe('KeyLifecycleService (FR-3.7 Defender Offboarding & Re-wrap, FR-3.8 Rec
       rewrappedJustifications: [{ id: justId, justificationCiphertext: PGP('new justification') }],
     };
     const call = (dto: Record<string, unknown>) => service.rewrapReportKeys(orgId, reportId, activeUserId, 'ORG_OWNER', dto as any);
+
+    // Audit #184 F1: only a key the database knows as this defender's counts, whatever the request says.
+    const entry = base.recipients[0];
+    for (const forged of [{ ...entry, userId: null }, { ...entry, userId: undefined }, { ...entry, keyFingerprint: 'c'.repeat(64) }, { ...entry, userId: offboardedUserId }]) {
+      await expect(call({ ...base, recipients: [entry, forged] })).rejects.toThrow(/not an active key/);
+    }
 
     // Leaving any existing ciphertext behind would keep it readable by the old key set.
     await expect(call({ ...base, rejectionReasonCiphertext: undefined })).rejects.toThrow(ConflictException);

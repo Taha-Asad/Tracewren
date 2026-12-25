@@ -85,6 +85,9 @@ export async function saveRemediationRecord(
       data: { remediationRecordId },
     });
     if (bound.count !== proofIds.length) throw new ConflictException('A proof file is missing or already belongs to another fix. Add it again.');
+    // Counted after the attempt's own row was written, which holds back a second request until this one is done.
+    const total = await tx.attachment.count({ where: { reportId: report.id, remediationRecordId } });
+    if (total > MAX_FIX_PROOFS) throw new BadRequestException(`A fix can carry up to ${MAX_FIX_PROOFS} proof files.`);
     const rows = await tx.attachment.findMany({ where: { id: { in: proofIds } }, select: { ciphertextSha256: true } });
     return rows.map((r) => r.ciphertextSha256).sort();
   };
@@ -182,6 +185,10 @@ export async function saveRemediationRecord(
         ...(deploying ? { deploymentEnv, deployedVersion, deployedAt: new Date() } : {}),
       },
     });
+    // Proof belongs to one configuration. When a commit or another configuration takes its place, the old files stay with
+    // the report as team files, but no longer count as proof of this attempt.
+    const replaced = active.evidenceType !== 'CODE_COMMIT' && !keepsConfig && (isCode || newConfig);
+    if (replaced) await tx.attachment.updateMany({ where: { reportId: report.id, remediationRecordId: active.id }, data: { remediationRecordId: null } });
     if (!isCode && proofIds.length > 0) proofSha256 = await bindProofFiles(record.id);
     action = deploying ? 'REMEDIATION_DEPLOYED' : 'REMEDIATION_UPDATED';
   } else {
