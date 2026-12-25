@@ -457,6 +457,7 @@ model UploadReservation {
   r2ObjectKey          String                  @unique @map("r2_object_key")
   exactCiphertextBytes BigInt                  @map("exact_ciphertext_bytes")
   ciphertextSha256     String                  @map("ciphertext_sha256")
+  area                 String? // RESEARCHER, TEAM_SHARED, TEAM_ONLY or FIX_PROOF (DEC-048)
   status               UploadReservationStatus @default(RESERVED)
   claimId              String?                 @map("claim_id") @db.Uuid // 2-min lease for 3-phase cron
   claimExpiresAt       DateTime?               @map("claim_expires_at") @db.Timestamptz(3)
@@ -485,12 +486,16 @@ model Attachment {
   fileBytes                  BigInt   @map("file_bytes")
   ciphertextSha256           String   @map("ciphertext_sha256")
   encryptedFileKeyPacket     String   @map("encrypted_file_key_packet") // OpenPGP PKESK wrapping K_file
+  area                       String? // As on the reservation; null is older and shared with the researcher (DEC-048)
+  remediationRecordId        String?  @map("remediation_record_id") @db.Uuid // The configuration fix this file proves
   createdAt                  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  report      Report             @relation(fields: [reportId], references: [id], onDelete: Cascade)
-  reservation UploadReservation? @relation(fields: [reservationId], references: [id], onDelete: SetNull)
+  report            Report             @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  reservation       UploadReservation? @relation(fields: [reservationId], references: [id], onDelete: SetNull)
+  remediationRecord RemediationRecord? @relation(fields: [remediationRecordId], references: [id], onDelete: SetNull)
 
   @@index([reportId])
+  @@index([remediationRecordId])
   @@map("attachments")
   @@schema("bbt_core")
 }
@@ -702,6 +707,7 @@ model RemediationRecord {
 
   report  Report           @relation(fields: [reportId], references: [id], onDelete: Cascade)
   retests RetestEvidence[]
+  proofs  Attachment[]
 
   @@unique([reportId, attemptNo])
   @@index([reportId])

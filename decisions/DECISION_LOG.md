@@ -171,6 +171,13 @@
     - Listing, checking and linking a commit take the repository from the report's program and the token from Settings. A repository name or token in the request is refused (400). Listing and checking are for recipients of the report. The fix stores where it was checked (`remediation_records.repo_name`).
     - Without a GitHub connection a program can still be created, but only configurations can be linked. A program without its own repository (made at sign-up or before this) uses the one in Settings. If Settings moves to another owner, commits are refused until the program's repository is chosen again.
     - The website route `/api/github/verify-commit`, which accepted any repository and token, is removed. The repository is not shown on public program pages.
+- **DEC-048 [PENDING-AUDIT] Files have areas, a configuration fix needs proof, and setup asks for GitHub (SRS FR-1.4, FR-3.5b, FR-6.3, 2026-12-26)**
+    - Asked for by Taha. The fix form starts with commits only. "It was a configuration change" is a separate choice, and it needs 1 to 5 proof files. They stay with the report, bound to the attempt (`attachments.remediation_record_id`), and are never sealed to or listed for the researcher. Attempts linked before this have no proof and say so.
+    - `attachments.area` is RESEARCHER, TEAM_SHARED, TEAM_ONLY or FIX_PROOF. It is fixed when the upload slot is reserved; a researcher cannot choose it. The researcher's lists use an allow-list, so an area added later stays hidden. Re-sealing keeps team files closed to the researcher, checked by the browser and the server. Null means an older file; those were always shared. The migration sorts older files by their audit event.
+    - The server cannot read a proof file, so it proves only that one was attached, by whom and when, not what it shows.
+    - A file is opened with a link made at that moment. Before, the link came with the list and stopped working after five minutes.
+    - Setup has eight steps; the seventh connects GitHub and may be left for later. Unfinished setup, and a missing GitHub connection, are shown on workspace pages. Finishing or leaving setup opens the workspace it was for.
+    - Exception: someone who reports to their own team with the same key can open team files, because that key is also a team key.
 
 ---
 

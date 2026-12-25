@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { ActorType, MembershipRole, Prisma } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service.js';
+import { assertRecipientsFitArea, isResearcherVisible } from '../attachments/file-areas.js';
 import { AuditService } from '../audit/audit.service.js';
 import { computeOpenPgpV6FingerprintFromArmor } from './keys.service.js';
 import { RewrapReportDto, RotateRecoveryKeyDto } from './dto/key-lifecycle.dto.js';
@@ -251,7 +252,8 @@ export class KeyLifecycleService {
           rejectionReasonCiphertext: true,
           riskRationaleCiphertext: true,
           messages: { select: { id: true } },
-          attachments: { select: { id: true } },
+          guestPublicKey: true,
+          attachments: { select: { id: true, area: true } },
           cvssHistory: { select: { id: true, internalNotesCiphertext: true } },
           remediations: { select: { id: true, configArtifactCiphertext: true, remediationNotesCiphertext: true } },
           retests: { select: { id: true, verificationNotesCiphertext: true } },
@@ -336,6 +338,9 @@ export class KeyLifecycleService {
       }
       for (const att of rewrappedAttachments) {
         if (!armored(att.originalFilenameCiphertext)) throw new BadRequestException(`Attachment ${att.id} filename must be an OpenPGP message.`);
+        // DEC-048: re-sealing must not hand the researcher a file that was kept for the team.
+        const { area } = report.attachments.find((row) => row.id === att.id)!;
+        if (!isResearcherVisible(area)) assertRecipientsFitArea(area, att.encryptedFileKeyPacket, report.guestPublicKey, dto.recipients.map((r) => r.keyFingerprint));
       }
       for (const cvss of rewrappedCvssHistory) {
         if (!armored(cvss.explanationCiphertext)) throw new BadRequestException(`CVSS history ${cvss.id} must be an OpenPGP message.`);

@@ -23,7 +23,7 @@ export function ClaimAddress() {
           <input id="claim-address" name="address" value={value} onChange={(e) => setValue(slugOf(e.target.value))} placeholder="northstar" autoComplete="off" spellCheck={false} />
           <Button type="submit" size="lg" kind="deep">Start</Button>
         </form>
-        <p className="u-sm">Seven steps. You need access to your domain’s DNS and an authenticator app.</p>
+        <p className="u-sm">Eight steps. You need access to your domain’s DNS and an authenticator app.</p>
         <p className="u-sm">
           Found a problem in someone else’s system? <Link className="touch-link" href="/programs">Report it privately</Link>
         </p>

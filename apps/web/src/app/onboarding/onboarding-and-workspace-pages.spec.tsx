@@ -26,7 +26,7 @@ vi.mock("@/lib/openpgp-v6", () => ({
   ),
 }));
 
-describe("OnboardingPage full 7-step DOM & error coverage", () => {
+describe("OnboardingPage full 8-step DOM & error coverage", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     window.localStorage.clear();
@@ -164,7 +164,7 @@ describe("OnboardingPage full 7-step DOM & error coverage", () => {
     noSlugView.unmount();
   });
 
-  it("walks continuously from Step 1 through Step 7 covering all validations, copies, errors, and activation", async () => {
+  it("walks continuously from Step 1 through Step 8 covering all validations, copies, errors, and activation", async () => {
     const verifySpy = vi.spyOn(totpVerifyModule, "verifyTotpClient");
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     let verifyDomainAttempts = 0;
@@ -295,14 +295,19 @@ describe("OnboardingPage full 7-step DOM & error coverage", () => {
     type(/Type the recovery passphrase again/, "MasterRecovery123!");
     press("Test the key");
 
-    // Step 6 and 7: activation fails once, then opens the workspace
+    // Step 6, 7 (GitHub, left for later) and 8: activation fails once, then opens the workspace
     await heading("You can open reports. Who else should?");
     press("Back");
     await heading("The recovery key works.");
     press("Continue");
     await heading("You can open reports. Who else should?");
     press("Continue");
+    await heading("Connect your main GitHub account.");
+    expect(await screen.findByLabelText(/^Repository/)).toBeTruthy();
+    press("Do this later");
     await heading("Ready to open your program.");
+    // Setup opens the workspace it was for, not the one that was open before.
+    expect(window.localStorage.getItem("bbt_active_org_u1")).toBe("11111111-1111-4111-8111-111111111111");
     type(/^Program name/, "Acme Disclosure");
     type(/^Contact email/, "not-an-email");
     press("Open my program");

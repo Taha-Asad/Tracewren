@@ -84,7 +84,7 @@ export function CommitList({ organizationId, report, connected, branch, onBranch
   }, []);
 
   if (!connected) {
-    return <Note kind="info" title="No GitHub account is connected.">An owner can connect one in <a href="/settings#github">Settings</a>. Commits are only accepted from the repository of this report&apos;s program. A change without a commit can be linked as a configuration.</Note>;
+    return <Note kind="info" title="No GitHub account is connected.">An owner can connect one in <a href="/settings#github">Settings</a>. Commits are only accepted from the repository of this report&apos;s program. Without it, nobody can check that a commit is real, so none can be linked.</Note>;
   }
   return (
     <div className={styles.commits}>

@@ -20,7 +20,7 @@ interface Inventory {
   recoveryPublicKey: string;
   defenderKeys: Array<{ userId: string; fingerprint: string; publicKeyArmor: string }>;
   messages: Array<{ id: string; lane: "RESEARCHER_ORG" | "REVIEWER_INTERNAL"; encryptedBody: string }>;
-  attachments: Array<{ id: string; originalFilenameCiphertext: string; encryptedFileKeyPacket: string }>;
+  attachments: Array<{ id: string; area?: string | null; originalFilenameCiphertext: string; encryptedFileKeyPacket: string }>;
   cvssHistory: Array<{ id: string; explanationCiphertext: string; internalNotesCiphertext: string | null }>;
   remediations: Array<{ id: string; configArtifactCiphertext: string | null; remediationNotesCiphertext: string | null }>;
   retests: Array<{ id: string; verificationNotesCiphertext: string | null }>;
@@ -72,11 +72,15 @@ export async function rewrapOneReport(organizationId: string, reportId: string, 
       }),
     ),
     rewrappedAttachments: await Promise.all(
-      inv.attachments.map(async (a) => ({
-        id: a.id,
-        originalFilenameCiphertext: (await text(a.originalFilenameCiphertext, classB)).armored,
-        encryptedFileKeyPacket: await rewrapper.rewrapSessionKeyPacket(a.encryptedFileKeyPacket, classB),
-      })),
+      inv.attachments.map(async (a) => {
+        // DEC-048: a file kept for the team is never sealed to the researcher. An area unknown here counts as kept.
+        const to = !a.area || a.area === "RESEARCHER" || a.area === "TEAM_SHARED" ? classB : classC;
+        return {
+          id: a.id,
+          originalFilenameCiphertext: (await text(a.originalFilenameCiphertext, to)).armored,
+          encryptedFileKeyPacket: await rewrapper.rewrapSessionKeyPacket(a.encryptedFileKeyPacket, to),
+        };
+      }),
     ),
     rewrappedCvssHistory: await Promise.all(
       inv.cvssHistory.map(async (c) => ({

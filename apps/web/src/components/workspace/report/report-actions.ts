@@ -28,7 +28,7 @@ export interface Remediation {
 
 export type FixEvidence =
   | { commitSha: string; targetBranch?: string }
-  | { evidenceType: "CONFIG_INFRASTRUCTURE"; configHash: string; configArtifactCiphertext: string; remediationNotesCiphertext?: string };
+  | { evidenceType: "CONFIG_INFRASTRUCTURE"; configHash: string; configArtifactCiphertext: string; remediationNotesCiphertext?: string; proofAttachmentIds: string[] };
 
 export interface InternalVerificationAttestation {
   outcome: "PASS" | "FAIL";

@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Textarea, TextInput } from "@mantine/core";
 import { Figure } from "@/components/figures/Figure";
 import { SealedFiles } from "@/components/files/SealedFiles";
+import { isFromResearcher } from "@/lib/attachments-client";
 import { SafeMarkdown } from "@/components/SafeMarkdown";
 import { Note, Pairs, Severity, severityOf, StatePanel } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
@@ -195,7 +196,13 @@ export function ReportCase({ c, unlock, access }: ReportCaseProps) {
           {closed && !verified && <Note kind="info" title={`${stateWords(report.state)}.`}>{report.rejectionReasonCiphertext ? <Words sealed={rejection} /> : report.state === "WITHDRAWN" ? "You withdrew this report." : "If you think this is wrong, tell the team in the conversation."}</Note>}
           {report.state === "RETEST_PENDING" && <RetestCard key={report.remediations?.[0]?.id} c={c} unlocked={key.unlocked} />}
           <Conversation c={c} unlocked={key.unlocked} />
-          <SealedFiles list={c.listFiles} add={closed ? undefined : c.addFile} version={report.updatedAt} onLocked={focusUnlock} />
+          <SealedFiles
+            list={c.listFiles} version={report.updatedAt} onLocked={focusUnlock}
+            groups={[
+              { id: "mine", title: "Your proof files", readers: "You and the team can open these.", match: isFromResearcher, empty: "You have not added any files.", add: closed ? undefined : [{ label: "Add a file", run: c.addFile }] },
+              { id: "team", title: "Files from the team", match: (f) => !isFromResearcher(f) },
+            ]}
+          />
           {body.state === "plain" && body.text && <section className={`u-panel ${styles.stack}`}><h2 style={{ fontSize: "var(--type-h3)" }}>What you reported</h2><SafeMarkdown content={readableReportBody(body.text)} /></section>}
           <Scores report={report} />
         </div>

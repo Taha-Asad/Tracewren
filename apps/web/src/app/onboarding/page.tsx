@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
-import { DomainStep, OpenStep, PeopleStep, PersonalKeyStep, RecoveryKeyStep, TwoStepStep, WorkspaceStep } from "@/components/onboarding/OnboardingSteps";
+import { DomainStep, GithubStep, OpenStep, PeopleStep, PersonalKeyStep, RecoveryKeyStep, TwoStepStep, WorkspaceStep } from "@/components/onboarding/OnboardingSteps";
 import { SETUP_STEPS } from "@/components/onboarding/onboarding-shared";
 import styles from "@/components/onboarding/onboarding.module.css";
 import { useOnboardingFlow } from "@/components/onboarding/use-onboarding-flow";
@@ -12,7 +12,7 @@ import { Note } from "@/components/ui/Bits";
 import { Icon } from "@/components/ui/Icon";
 import { Loading } from "@/components/ui/Loading";
 
-const SCREENS = [WorkspaceStep, TwoStepStep, DomainStep, PersonalKeyStep, RecoveryKeyStep, PeopleStep, OpenStep];
+const SCREENS = [WorkspaceStep, TwoStepStep, DomainStep, PersonalKeyStep, RecoveryKeyStep, PeopleStep, GithubStep, OpenStep];
 
 const Opening = () => <div className={styles.page}><Loading>Opening setup</Loading></div>;
 

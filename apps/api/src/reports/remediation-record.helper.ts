@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, UnprocessableEntityException } 
 import { ActorType, Prisma, RemediationStatus, ReportState } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import type { AuditService } from '../audit/audit.service.js';
+import { MAX_FIX_PROOFS } from '../attachments/file-areas.js';
 import { validateRemediationEvidence } from '../remediation.helper.js';
 import type { CommitProof } from './commit-proof.js';
 import { remediationEvidence } from './researcher-actions.js';
@@ -21,6 +22,7 @@ export interface RemediationWriteInput {
   remediationNotesCiphertext?: string;
   deploymentEnv?: string;
   deployedVersion?: string;
+  proofAttachmentIds?: string[];
 }
 
 interface ReportForRemediation {
@@ -71,6 +73,24 @@ export async function saveRemediationRecord(
     return proof;
   };
 
+  /** DEC-048: nobody outside can check a configuration, so a new one is only stored together with its proof files. */
+  const proofIds = [...new Set(body.proofAttachmentIds ?? [])];
+  const needProofFiles = () => {
+    if (proofIds.length === 0) throw new BadRequestException('Add at least one file that proves the configuration change.');
+    if (proofIds.length > MAX_FIX_PROOFS) throw new BadRequestException(`A fix can carry up to ${MAX_FIX_PROOFS} proof files.`);
+  };
+  const bindProofFiles = async (remediationRecordId: string): Promise<string[]> => {
+    const bound = await tx.attachment.updateMany({
+      where: { id: { in: proofIds }, reportId: report.id, area: 'FIX_PROOF', remediationRecordId: null },
+      data: { remediationRecordId },
+    });
+    if (bound.count !== proofIds.length) throw new ConflictException('A proof file is missing or already belongs to another fix. Add it again.');
+    const rows = await tx.attachment.findMany({ where: { id: { in: proofIds } }, select: { ciphertextSha256: true } });
+    return rows.map((r) => r.ciphertextSha256).sort();
+  };
+  if (isCode && proofIds.length > 0) throw new BadRequestException('Proof files belong to a configuration change. A commit is checked with GitHub.');
+
+  let proofSha256: string[] = [];
   let attemptNo: number;
   let action: string;
   let record;
@@ -83,6 +103,7 @@ export async function saveRemediationRecord(
       throw new ConflictException(`The next remediation attempt is #${attemptNo}.`);
     }
     const checked = isCode ? proven() : null;
+    if (!isCode) needProofFiles();
     await tx.remediationRecord.updateMany({
       where: { reportId: report.id, status: { in: OPEN_STATUSES } },
       data: { status: RemediationStatus.SUPERSEDED },
@@ -103,6 +124,7 @@ export async function saveRemediationRecord(
         remediationNotesCiphertext: body.remediationNotesCiphertext || null,
       },
     });
+    if (!isCode) proofSha256 = await bindProofFiles(record.id);
     await tx.report.update({ where: { id: report.id }, data: { remediationAttemptNo: attemptNo } });
     action = 'REMEDIATION_PROPOSED';
   } else if (report.state === ReportState.FIX_PROPOSED) {
@@ -132,6 +154,9 @@ export async function saveRemediationRecord(
     // snapshot); naming it replaces the evidence, validated as above.
     const keepsConfig = body.evidenceType === undefined && active.evidenceType !== 'CODE_COMMIT' && !commitSha;
     const checked = isCode && !keepsConfig && (active.evidenceType !== 'CODE_COMMIT' || needsCommitProof(body, active)) ? proven() : null;
+    // Restating the configuration the attempt already holds needs no new proof; any other one does.
+    const newConfig = !isCode && configHash !== active.configHash;
+    if (newConfig) needProofFiles();
     const evidence = keepsConfig
         ? {
             evidenceType: active.evidenceType,
@@ -157,6 +182,7 @@ export async function saveRemediationRecord(
         ...(deploying ? { deploymentEnv, deployedVersion, deployedAt: new Date() } : {}),
       },
     });
+    if (!isCode && proofIds.length > 0) proofSha256 = await bindProofFiles(record.id);
     action = deploying ? 'REMEDIATION_DEPLOYED' : 'REMEDIATION_UPDATED';
   } else {
     throw new ConflictException('Remediation can only be recorded while a report is ACCEPTED or FIX_PROPOSED (FR-6.1).');
@@ -178,7 +204,7 @@ export async function saveRemediationRecord(
       deployedVersion: record.deployedVersion,
       evidence: remediationEvidence(record),
       evidencePayloadSha256: createHash('sha256')
-        .update(JSON.stringify({ evidenceType: record.evidenceType, commitSha: record.commitSha, configHash: record.configHash }))
+        .update(JSON.stringify({ evidenceType: record.evidenceType, commitSha: record.commitSha, configHash: record.configHash, ...(proofSha256.length ? { proofSha256 } : {}) }))
         .digest('hex'),
     },
     tx,

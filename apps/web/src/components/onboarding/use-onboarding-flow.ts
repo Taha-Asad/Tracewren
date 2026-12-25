@@ -27,7 +27,7 @@ export function useOnboardingFlow() {
   const [, setMemberships] = useState<Membership[]>([]);
   const [activeOrg, setActiveOrg] = useState<Membership | null>(null);
 
-  // Active step (1 to 7) & max unlocked step
+  // Active step (1 to 8) & max unlocked step
   const [activeStep, setActiveStep] = useState<number>(1);
   const [maxUnlockedStep, setMaxUnlockedStep] = useState<number>(1);
 
@@ -72,7 +72,10 @@ export function useOnboardingFlow() {
   // Step 6: Program Defenders
   const [defendersConfirmed, setDefendersConfirmed] = useState(false);
 
-  // Step 7: Sign & Activate
+  // Step 7: GitHub. Saved by its own form, and it may be left for later.
+  const [githubConnected, setGithubConnected] = useState(false);
+
+  // Step 8: Sign & Activate
   /** What researchers will see (G-15). Asked on the last step, so it is saved together with opening the program. */
   const [programDetails, setProgramDetails] = useState<ProgramDetails>({ name: "", contactEmail: "", inScope: "", outOfScope: "" });
   const [activating, setActivating] = useState(false);
@@ -111,6 +114,8 @@ export function useOnboardingFlow() {
 
         if (current) {
           setActiveOrg(current);
+          // Leaving or finishing setup opens this workspace, also when the person was in another one before.
+          if (data.user?.id) window.localStorage.setItem(`bbt_active_org_${data.user.id}`, current.organizationId);
           setOrgName(current.organizationName);
           setOrgSlug(current.organizationSlug);
           if (current.domain) {
@@ -135,13 +140,13 @@ export function useOnboardingFlow() {
             ? 2
             : !current.domainVerified
             ? 3
-            : 7;
+            : 8;
           setMaxUnlockedStep((prev) => Math.max(prev, highestUnlocked));
 
           const stepParam = searchParams.get("step");
           if (stepParam) {
             const parsed = parseInt(stepParam, 10);
-            if (!isNaN(parsed) && parsed >= 1 && parsed <= 7) {
+            if (!isNaN(parsed) && parsed >= 1 && parsed <= 8) {
               setActiveStep(Math.min(parsed, highestUnlocked));
             }
           } else {
@@ -232,6 +237,8 @@ export function useOnboardingFlow() {
       case 6:
         return defendersConfirmed;
       case 7:
+        return githubConnected;
+      case 8:
         return activatedSuccess;
       default:
         return false;
@@ -489,7 +496,7 @@ export function useOnboardingFlow() {
     setActiveStep(7);
   };
 
-  // Step 7: Sign & Activate
+  // Step 8: Sign & Activate
   const handleSignAndActivate = async () => {
     if (!activeOrg) return;
     setActivationError(null);
@@ -619,6 +626,8 @@ export function useOnboardingFlow() {
     setDefendersConfirmed,
     programDetails,
     setProgramDetails,
+    githubConnected,
+    setGithubConnected,
     activating,
     setActivating,
     activationError,

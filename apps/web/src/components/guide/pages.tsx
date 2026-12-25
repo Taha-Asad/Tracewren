@@ -51,7 +51,7 @@ export const PAGES: GuidePage[] = [
     art: <><At x={240} y={120} s={1.05}><Sights r={86} /></At><At x={240} y={120} s={0.9}><Beetle caught at={0.1} /></At></>,
   },
   {
-    title: "Open your program", part: "For teams", anchor: "teams", text: "Setup takes seven steps. Have your domain’s DNS and an authenticator app at hand.",
+    title: "Open your program", part: "For teams", anchor: "teams", text: "Setup takes eight steps. Have your domain’s DNS and an authenticator app at hand.",
     points: ["Prove that the domain is yours.", "Make your key and choose a passphrase.", "List exactly what may be tested."], link: { label: "Start a program", href: "/workspace/new" },
     art: <><At x={120} y={64}><Tiles rows={[1, 3, 4, 4]} /></At><At x={330} y={140} s={1.3}><Padlock at={0.1} /></At></>,
   },

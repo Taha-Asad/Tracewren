@@ -724,14 +724,15 @@ describe('Live runtime role (bbt_app_runtime, FORCE RLS): login, session guard a
       })
       .expect(400);
 
-    // (c) Browser-style plaintext configHash + OpenPGP v6 ciphertext succeeds (201)
+    // (c) Browser-style plaintext configHash + OpenPGP v6 ciphertext with a proof file succeeds (201)
+    const proofFile = await superDb.attachment.create({ data: { reportId: repPrimary.id, r2ObjectKey: 'proof-cfg', originalFilenameCiphertext: 'n', fileBytes: 1n, ciphertextSha256: 'd'.repeat(64), encryptedFileKeyPacket: 'k', area: 'FIX_PROOF' } });
     const validRemRes = await request(app.getHttpServer())
       .post(`/api/v1/reports/${repPrimary.id}/remediation`)
       .set('Authorization', `Bearer ${token}`)
       .set('x-organization-id', ORG_A)
       .send({
         evidenceType: 'CONFIG_INFRASTRUCTURE',
-        configHash: plaintextHash,
+        configHash: plaintextHash, proofAttachmentIds: [proofFile.id],
         configArtifactCiphertext: encryptedConfig,
       })
       .expect(201);

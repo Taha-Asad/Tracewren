@@ -12,6 +12,7 @@ import type { WorkspaceData } from "../use-workspace";
 import { deadlinesFor } from "./deadlines";
 import type { Place } from "./nav";
 import { SearchPalette } from "./SearchPalette";
+import { SetupNotice } from "./SetupNotice";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { UnlockDialog } from "./UnlockDialog";
@@ -66,7 +67,7 @@ export function WorkspaceShell({ here, report, user, memberships, org, data, onS
       <aside className={styles.column} aria-label="Sidebar">{side}</aside>
       <div className={styles.body}>
         <TopBar here={here} report={report} orgName={org.organizationName} unread={inbox.unread} onMenu={() => setMenu(true)} onSearch={() => setSearch(true)} onBell={() => setBell(true)} onFollow={follow} />
-        <main id="content" tabIndex={-1} className={styles.main}>{children}</main>
+        <main id="content" tabIndex={-1} className={styles.main}><SetupNotice org={org} inSettings={here === "settings"} onFollow={follow} />{children}</main>
       </div>
 
       <Drawer opened={menu} onClose={() => setMenu(false)} position="left" size={300} withCloseButton={false} padding={0} attributes={{ content: { "aria-label": "Menu" } }} classNames={{ body: styles.drawerBody }}>{menu && side}</Drawer>

@@ -78,7 +78,7 @@ export async function getRewrapInventory(prisma: PrismaService, organizationId: 
         hunterId: true,
         recipients: { where: { userId }, select: { id: true } },
         messages: { select: { id: true, lane: true, encryptedBody: true }, orderBy: { createdAt: 'asc' } },
-        attachments: { select: { id: true, originalFilenameCiphertext: true, encryptedFileKeyPacket: true } },
+        attachments: { select: { id: true, area: true, originalFilenameCiphertext: true, encryptedFileKeyPacket: true } },
         cvssHistory: { select: { id: true, explanationCiphertext: true, internalNotesCiphertext: true } },
         remediations: { select: { id: true, configArtifactCiphertext: true, remediationNotesCiphertext: true } },
         retests: { select: { id: true, verificationNotesCiphertext: true } },

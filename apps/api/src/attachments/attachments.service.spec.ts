@@ -25,7 +25,7 @@ describe('FR-3.5b/c R2 SigV4 Presigner & AttachmentsService', () => {
 
     prisma = {
       // Default: the caller holds a REPORT_RECIPIENT binding on the report (required to add attachments).
-      report: { findFirst: vi.fn().mockResolvedValue({ id: reportId, hunterId: null, recipients: [{ id: 'binding-1' }] }) },
+      report: { findFirst: vi.fn().mockResolvedValue({ id: reportId, hunterId: null, recipients: [{ userId, keyFingerprint: 'f'.repeat(64) }] }) },
       attachment: { count: vi.fn(), create: vi.fn() },
       uploadReservation: { create: vi.fn(), findFirst: vi.fn(), updateMany: vi.fn() },
       $executeRaw: vi.fn().mockResolvedValue(1),
@@ -202,7 +202,7 @@ describe('FR-3.5b/c R2 SigV4 Presigner & AttachmentsService', () => {
       await expect(service.listAttachments(orgId, reportId, userId, role)).rejects.toThrow(ForbiddenException);
     }
 
-    const mockReportBound = { ...mockReportUnbound, recipients: [{ id: 'rec-1' }] };
+    const mockReportBound = { ...mockReportUnbound, recipients: [{ userId, keyFingerprint: 'f'.repeat(64) }] };
     prisma.report.findFirst.mockResolvedValueOnce(mockReportBound);
     const ownerList = await service.listAttachments(orgId, reportId, userId, 'ORG_OWNER');
     expect(ownerList[0].downloadUrl).toContain('X-Amz-Signature=');
@@ -224,7 +224,7 @@ describe('FR-3.5b/c R2 SigV4 Presigner & AttachmentsService', () => {
     prisma.attachment.count.mockResolvedValue(0);
     prisma.uploadReservation.create.mockResolvedValue({ id: 'r1', r2ObjectKey: 'k', expiresAt: new Date() });
 
-    await service.reserveUpload(orgId, reportId, 'u1', 'ORG_ADMIN', dto);
+    await service.reserveUpload(orgId, reportId, userId, 'ORG_ADMIN', dto);
     const [clusterSql, tenantSql] = prisma.$executeRaw.mock.calls.map((c: any[]) => (c[0] as string[]).join('?'));
     expect(clusterSql).toContain('cluster_storage_state');
     expect(tenantSql).toContain('storage_quota_bytes');
@@ -232,12 +232,12 @@ describe('FR-3.5b/c R2 SigV4 Presigner & AttachmentsService', () => {
     prisma.$executeRaw.mockReset();
     prisma.uploadReservation.create.mockClear();
     prisma.$executeRaw.mockResolvedValueOnce(0);
-    await expect(service.reserveUpload(orgId, reportId, 'u1', 'ORG_ADMIN', dto)).rejects.toMatchObject({
+    await expect(service.reserveUpload(orgId, reportId, userId, 'ORG_ADMIN', dto)).rejects.toMatchObject({
       status: 413,
       errorCode: 'CLUSTER_R2_CAPACITY_EXCEEDED',
     });
     prisma.$executeRaw.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
-    await expect(service.reserveUpload(orgId, reportId, 'u1', 'ORG_ADMIN', dto)).rejects.toMatchObject({
+    await expect(service.reserveUpload(orgId, reportId, userId, 'ORG_ADMIN', dto)).rejects.toMatchObject({
       status: 413,
       errorCode: 'TENANT_R2_QUOTA_EXCEEDED',
     });
@@ -263,8 +263,11 @@ describe('FR-3.5b/c R2 SigV4 Presigner & AttachmentsService', () => {
     expect(prisma.$executeRaw).not.toHaveBeenCalled();
     expect(prisma.uploadReservation.create).not.toHaveBeenCalled();
     expect(prisma.uploadReservation.findFirst).not.toHaveBeenCalled();
-    // The binding lookup is scoped to the caller.
-    expect(prisma.report.findFirst.mock.calls[0][0].select.recipients.where).toEqual({ userId });
+    // Someone else's binding does not count for the caller.
+    prisma.report.findFirst.mockResolvedValueOnce({ ...unbound, recipients: [{ userId: 'someone-on-the-team', keyFingerprint: 'e'.repeat(64) }] });
+    await expect(service.reserveUpload(orgId, reportId, userId, 'ORG_OWNER', dto)).rejects.toThrow(ForbiddenException);
+    prisma.report.findFirst.mockResolvedValueOnce({ ...unbound, recipients: [{ userId: 'someone-on-the-team' }], attachments: [] });
+    await expect(service.listAttachments(orgId, reportId, userId, 'ORG_OWNER')).rejects.toThrow(ForbiddenException);
 
     // Another tenant's report id is simply not found.
     prisma.report.findFirst.mockResolvedValueOnce(null);
@@ -275,7 +278,40 @@ describe('FR-3.5b/c R2 SigV4 Presigner & AttachmentsService', () => {
     prisma.uploadReservation.create.mockResolvedValue({ id: reservationId, r2ObjectKey: 'k', expiresAt: new Date(Date.now() + 600_000) });
     prisma.report.findFirst.mockResolvedValueOnce({ id: reportId, hunterId: userId, recipients: [] });
     await expect(service.reserveUpload(orgId, reportId, userId, 'ORG_DEFENDER', dto)).resolves.toMatchObject({ reservationId });
-    prisma.report.findFirst.mockResolvedValueOnce({ id: reportId, hunterId: null, recipients: [{ id: 'b' }] });
+    prisma.report.findFirst.mockResolvedValueOnce({ id: reportId, hunterId: null, recipients: [{ userId, keyFingerprint: 'f'.repeat(64) }] });
     await expect(service.reserveUpload(orgId, reportId, userId, 'ORG_DEFENDER', dto)).resolves.toMatchObject({ reservationId });
+  });
+
+  it('DEC-048: team files are hidden from whoever sent the report, by every route, and older files stay visible', async () => {
+    const file = (id: string, area: string | null) => ({ id, reportId, area, remediationRecordId: area === 'FIX_PROOF' ? 'rem-1' : null, r2ObjectKey: id, fileBytes: 1n, ciphertextSha256: 'a', originalFilenameCiphertext: 'n', encryptedFileKeyPacket: 'k', createdAt: new Date() });
+    const report = { id: reportId, hunterId: 'hunter', guestActorId: null, recipients: [{ userId }], attachments: [file('old', null), file('mine', 'RESEARCHER'), file('sent', 'TEAM_SHARED'), file('note', 'TEAM_ONLY'), file('proof', 'FIX_PROOF'), file('later', 'SOMETHING_NEW')] };
+    prisma.report.findFirst.mockResolvedValue(report);
+    const ids = (rows: Array<{ id: string }>) => rows.map((r) => r.id);
+    expect(ids(await service.listAttachments(orgId, reportId, userId, 'ORG_DEFENDER'))).toEqual(['old', 'mine', 'sent', 'note', 'proof', 'later']);
+    const theirs = await service.listAttachments(orgId, reportId, null, undefined, { type: 'HUNTER', userId: 'hunter' });
+    expect(ids(theirs)).toEqual(['old', 'mine', 'sent']);
+    expect(JSON.stringify(theirs)).not.toMatch(/remediationRecordId|TEAM_ONLY|FIX_PROOF/);
+    // The same person through the team's own address, with and without the read-only role
+    expect(ids(await service.listAttachments(orgId, reportId, 'hunter', 'ORG_DEFENDER'))).toEqual(['old', 'mine', 'sent']);
+    expect(ids(await service.listAttachments(orgId, reportId, 'hunter', 'ORG_READONLY'))).toEqual(['old', 'mine', 'sent']);
+  });
+
+  it('DEC-048: the area is fixed when the slot is reserved; a researcher cannot choose one', async () => {
+    const dto = { exactCiphertextBytes: 8, ciphertextSha256: 'a'.repeat(64) };
+    prisma.attachment.count.mockResolvedValue(0);
+    prisma.uploadReservation.create.mockResolvedValue({ id: reservationId, r2ObjectKey: 'k', expiresAt: new Date() });
+    const areaOf = () => prisma.uploadReservation.create.mock.calls.at(-1)[0].data.area;
+    await service.reserveUpload(orgId, reportId, userId, 'ORG_DEFENDER', { ...dto, area: 'FIX_PROOF' });
+    expect(areaOf()).toBe('FIX_PROOF');
+    await service.reserveUpload(orgId, reportId, userId, 'ORG_DEFENDER', dto);
+    expect(areaOf()).toBe('TEAM_SHARED');
+    prisma.report.findFirst.mockResolvedValue({ id: reportId, hunterId: 'hunter', recipients: [] });
+    await service.reserveUpload(orgId, reportId, null, undefined, { ...dto, area: 'TEAM_ONLY' }, { type: 'HUNTER', userId: 'hunter' });
+    expect(areaOf()).toBe('RESEARCHER');
+    expect(prisma.attachment.count).toHaveBeenLastCalledWith({ where: { reportId, OR: [{ area: null }, { area: 'RESEARCHER' }] } });
+    // The team cannot confirm a slot the researcher reserved.
+    prisma.report.findFirst.mockResolvedValue({ id: reportId, hunterId: null, recipients: [{ userId, keyFingerprint: 'f'.repeat(64) }] });
+    prisma.uploadReservation.findFirst.mockResolvedValue({ id: reservationId, area: 'RESEARCHER', status: UploadReservationStatus.RESERVED, expiresAt: new Date(Date.now() + 60_000) });
+    await expect(service.commitAttachment(orgId, reportId, userId, 'ORG_DEFENDER', { reservationId, originalFilenameCiphertext: 'x', encryptedFileKeyPacket: keyPacketFor('ab'.repeat(32)) })).rejects.toThrow(ForbiddenException);
   });
 });

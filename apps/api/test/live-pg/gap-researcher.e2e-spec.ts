@@ -174,6 +174,65 @@ describe('Researcher with an account, and guest files (live)', () => {
     expect((await as(http().get(url), other)).status).toBe(404);
   });
 
+  it('DEC-048: team files and the proof of a configuration never reach the researcher', async () => {
+    const url = `/api/v1/reports/${reportId}/attachments`, hunterUrl = `/api/v1/hunter/reports/${reportId}/attachments`;
+    const bytes = randomBytes(300), sha = createHash('sha256').update(bytes).digest('hex');
+    const put = async (area: string | undefined, ...keys: string[]) => {
+      const slot = await as(http().post(`${url}/reserve`), owner).send({ exactCiphertextBytes: 300, ciphertextSha256: sha, ...(area ? { area } : {}) });
+      expect(slot.status, JSON.stringify(slot.body)).toBe(201);
+      await fetch(slot.body.uploadUrl, { method: 'PUT', body: bytes });
+      return as(http().post(`${url}/commit`), owner).send({ reservationId: slot.body.reservationId, originalFilenameCiphertext: await seal('f.txt', ownerKey), encryptedFileKeyPacket: keyPacketFor(...keys) });
+    };
+    // Someone who only sent the report cannot name an area, and the server names no unknown one.
+    expect((await as(http().post(`${hunterUrl}/reserve`), res).send({ exactCiphertextBytes: 300, ciphertextSha256: sha, area: 'TEAM_ONLY' })).status).toBe(400);
+    expect((await as(http().post(`${url}/reserve`), owner).send({ exactCiphertextBytes: 300, ciphertextSha256: sha, area: 'RESEARCHER' })).status).toBe(400);
+    // Sealed to the wrong people, it is refused.
+    expect((await put('TEAM_ONLY', ownerKey.fingerprint, resKey.fingerprint)).status).toBe(400);
+    expect((await put('FIX_PROOF', ownerKey.fingerprint, resKey.fingerprint)).status).toBe(400);
+    expect((await put('TEAM_SHARED', ownerKey.fingerprint)).status).toBe(400);
+
+    const told = () => db.userNotification.count({ where: { userId: RES, eventType: 'FILE_ADDED' } });
+    const before = await told();
+    const only = await put('TEAM_ONLY', ownerKey.fingerprint);
+    const proof = await put('FIX_PROOF', ownerKey.fingerprint);
+    expect([only.status, proof.status]).toEqual([201, 201]);
+    expect(await told()).toBe(before);
+    const sent = await put(undefined, ownerKey.fingerprint, resKey.fingerprint);
+    expect(sent.status, JSON.stringify(sent.body)).toBe(201);
+    expect(await told()).toBe(before + 1);
+
+    const hidden = [only.body.attachment.id, proof.body.attachment.id];
+    const theirs = (await as(http().get(hunterUrl), res)).body;
+    expect(theirs).toHaveLength(2);
+    const seen = JSON.stringify([theirs, (await as(http().get(`/api/v1/hunter/reports/${reportId}`), res)).body]);
+    for (const id of hidden) expect(seen).not.toContain(id);
+    expect((await as(http().get(url), owner)).body).toHaveLength(4);
+
+    // A configuration is only stored with proof that belongs to this report and no other fix.
+    const saved = await version(reportId);
+    await db.report.update({ where: { id: reportId }, data: { state: 'ACCEPTED' } });
+    const config = await seal('deny all', ownerKey);
+    const link = (body: object) => as(http().post(`/api/v1/reports/${reportId}/remediation`), owner).set('x-organization-id', ORG).send({ evidenceType: 'CONFIG_INFRASTRUCTURE', configHash: 'c'.repeat(64), configArtifactCiphertext: config, ...body });
+    expect((await link({})).status).toBe(400);
+    expect((await link({ proofAttachmentIds: [only.body.attachment.id] })).status).toBe(409);
+    expect((await link({ proofAttachmentIds: [randomUUID()] })).status).toBe(409);
+    expect(await db.remediationRecord.count({ where: { reportId } })).toBe(0);
+    const linked = await link({ proofAttachmentIds: [proof.body.attachment.id] });
+    expect(linked.status, JSON.stringify(linked.body)).toBe(201);
+    expect((await db.attachment.findUniqueOrThrow({ where: { id: proof.body.attachment.id } })).remediationRecordId).toBe(linked.body.remediation.id);
+    expect((await link({ proofAttachmentIds: [proof.body.attachment.id] })).status).toBe(409);
+
+    // Re-sealing cannot hand them over either: the inventory says which files are the team's.
+    const inventory = await as(http().get(`/api/v1/reports/${reportId}/rewrap-inventory`), owner).set('x-organization-id', ORG);
+    expect(inventory.body.attachments.filter((a: any) => ['TEAM_ONLY', 'FIX_PROOF'].includes(a.area)).map((a: any) => a.id).sort()).toEqual([...hidden].sort());
+
+    // Leave the report as the next checks expect it.
+    await db.attachment.deleteMany({ where: { id: { in: [...hidden, sent.body.attachment.id] } } });
+    await db.remediationRecord.deleteMany({ where: { reportId } });
+    await db.report.update({ where: { id: reportId }, data: { state: 'TRIAGING', remediationAttemptNo: 0 } });
+    expect(await version(reportId)).toBe(saved);
+  });
+
   it('G-01 and G-25: retests the deployed fix, then asks for credit that only an admin can publish', async () => {
     expect((await move('ACCEPTED')).status).toBe(200);
     await connectGithub(db, ORG, 'private/app');

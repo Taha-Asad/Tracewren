@@ -84,7 +84,7 @@ export function ReportView({ reportId, tab, org, user, data, onTab, onBack }: Re
         <div id="report-panel" role="tabpanel" aria-labelledby={`tab-${here}`}>
           {here === "finding" && <FindingTab report={report} body={body} organizationId={org.organizationId} canWrite={canWrite} />}
           {here === "conversation" && <ConversationTab key={report.uuid} report={report} messages={detail.messages} failed={detail.messagesFailed} organizationId={org.organizationId} canWrite={canWrite} onSent={() => void detail.refresh()} />}
-          {here === "fixes" && (!detail.loaded ? <Loading>Opening the fixes</Loading> : detail.fixFailed ? <Note kind="bad" title="The fix could not be loaded">We keep trying every minute.</Note> : <FixesTab report={report} fix={detail.fix} events={detail.events} />)}
+          {here === "fixes" && (!detail.loaded ? <Loading>Opening the fixes</Loading> : detail.fixFailed ? <Note kind="bad" title="The fix could not be loaded">We keep trying every minute.</Note> : <FixesTab report={report} organizationId={org.organizationId} fix={detail.fix} events={detail.events} />)}
           {here === "activity" && (detail.eventsError ? <Note kind="bad" title="The history could not be loaded">{detail.eventsError}</Note> : detail.events === null ? <Loading>Opening the history</Loading> : detail.events.length === 0 ? <p className="u-panel">Nothing has been recorded for this report yet.</p> : <Chain events={detail.events} />)}
         </div>
         <aside aria-label="About this report">

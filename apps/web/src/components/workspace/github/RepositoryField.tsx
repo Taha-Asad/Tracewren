@@ -41,7 +41,7 @@ export function useRepositories(organizationId: string, active: boolean): Reposi
 export function RepositoryField({ repositories, value, onChange, disabled }: { repositories: Repositories; value: string; onChange: (repo: string) => void; disabled?: boolean }) {
   if (repositories.loading) return <LoadingLine>Loading your GitHub repositories</LoadingLine>;
   if (repositories.connected === false) {
-    return <Note kind="info" title="No GitHub account is connected.">Connect one in <a href="/settings#github">Settings</a> to choose this program&apos;s repository. Until then, a fix can only be linked as a configuration, not as a commit.</Note>;
+    return <Note kind="info" title="No GitHub account is connected.">Connect one in <a href="/settings#github">Settings</a> to choose this program&apos;s repository. Until then no commit can be checked, so only configuration changes can be linked.</Note>;
   }
   return (
     <Autocomplete

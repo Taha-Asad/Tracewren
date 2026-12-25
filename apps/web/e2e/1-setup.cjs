@@ -20,13 +20,15 @@ async function register(p, email) {
   });
   await check('G-15', 'setup asks for the program name, contact and scope, and stores them', async () => {
     sql(`update organizations set domain_verified=true where slug='northstar'`); // needs a real DNS record
+    await o.go('/workspace'); await o.see('Setup is not finished.'); await o.shot('setup-unfinished'); await o.link('Continue setup'); await o.page.waitForURL(/onboarding\?slug=northstar/);
     await o.go('/onboarding?slug=northstar&step=4');
     await o.fill('Key passphrase', KEY); await o.fill('Repeat key passphrase', KEY); await o.click('Create my key'); await o.see('Save the recovery key.', { timeout: 40000 });
     await o.fill('Recovery passphrase', 'recovery phrase number two'); await o.fill('Repeat recovery passphrase', 'recovery phrase number two'); await o.click('Download recovery key');
     await o.page.getByLabel('Type the recovery passphrase again').fill('recovery phrase number two', { timeout: 40000 }); await o.click('Test the key');
     await o.page.getByText('You can open reports. Who else should?').waitFor({ timeout: 40000 }); await o.click('Continue');
+    await o.see('Connect your main GitHub account.'); await o.page.getByLabel('Access token').waitFor(); await o.shot('onboarding-github'); for (const width of [390, 320]) { await o.page.setViewportSize({ width, height: 760 }); await o.page.waitForTimeout(350); eq(await o.page.evaluate(() => [...document.querySelectorAll('[role=dialog], main')].some((x) => x.scrollWidth > x.clientWidth + 1)), false); await o.shot('onboarding-github-' + width); } await o.page.setViewportSize({ width: 1440, height: 1000 }); await o.click('Do this later');
     await o.fill('Program name', 'Northstar Disclosure'); await o.fill('Contact email (optional)', 'security@northstar.test'); await o.fill('They may test', 'app.northstar.test\napi.northstar.test'); await o.fill(/leave alone/, 'status.northstar.test');
-    await o.shot('onboarding-open'); await o.click('Open my program'); await o.page.waitForURL(/\/workspace$/, { timeout: 20000 });
+    await o.shot('onboarding-open'); await o.click('Open my program'); await o.page.waitForURL(/\/workspace$/, { timeout: 20000 }); await o.see('Connect your GitHub account.'); await o.shot('github-missing');
     eq(sql(`select name||'|'||contact_email||'|'||array_to_string(in_scope_assets,',')||'|'||array_to_string(out_of_scope_assets,',') from programs where slug='northstar'`), 'Northstar Disclosure|security@northstar.test|app.northstar.test,api.northstar.test|status.northstar.test');
   });
   const v = await person('visitor', { fresh: true });

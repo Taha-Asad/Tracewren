@@ -5,6 +5,7 @@ import { PasswordInput, Textarea, TextInput } from "@mantine/core";
 import { Figure } from "@/components/figures/Figure";
 import frame from "@/components/auth/AuthFrame.module.css";
 import { AuthenticatorPairing } from "@/components/auth/AuthenticatorPairing";
+import { GithubSettings } from "@/components/settings/GithubSettings";
 import { Note, Pairs } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -178,8 +179,24 @@ export function PeopleStep({ flow }: StepProps) {
   );
 }
 
+/** DEC-048: one GitHub account for the workspace. Each program then names its own repository from it (DEC-047). */
+export function GithubStep({ flow }: StepProps) {
+  const { activeOrg, githubConnected, setGithubConnected } = flow;
+  return (
+    <Step
+      title={githubConnected ? "GitHub is connected." : "Connect your main GitHub account."}
+      text="When you link a fix, we ask GitHub whether that commit is really on your release branch. Without this, nobody can check a commit, so you can only link configuration changes."
+      art={<Figure name="commit" width={400} />}
+      actions={<>{githubConnected ? <Next flow={flow} to={8} /> : <Button size="lg" kind="quiet" onClick={() => { flow.setMaxUnlockedStep((prev) => Math.max(prev, 8)); flow.setActiveStep(8); }}>Do this later</Button>}<Back flow={flow} to={6} /></>}
+    >
+      <Note title="One account, many repositories.">Enter the repository you use most. Each program you add later can use its own repository from the same account.</Note>
+      {activeOrg && <GithubSettings organizationId={activeOrg.organizationId} isOwner={activeOrg.role === "ORG_OWNER"} onConnected={setGithubConnected} />}
+    </Step>
+  );
+}
+
 export function OpenStep({ flow }: StepProps) {
-  const { orgName, orgSlug, domainInput, domainVerified, mfaVerified, personalKeyGenerated, recoveryChallengePassed, activating, activationError, activatedSuccess, handleSignAndActivate, programDetails, setProgramDetails, user } = flow;
+  const { orgName, orgSlug, domainInput, domainVerified, mfaVerified, personalKeyGenerated, recoveryChallengePassed, githubConnected, activating, activationError, activatedSuccess, handleSignAndActivate, programDetails, setProgramDetails, user } = flow;
   const edit = (field: keyof typeof programDetails) => (e: { currentTarget: { value: string } }) => { const { value } = e.currentTarget; setProgramDetails((d) => ({ ...d, [field]: value })); };
   const facts: Array<[boolean, string]> = [
     [true, `${orgName} has the address /programs/${orgSlug}`],
@@ -187,6 +204,7 @@ export function OpenStep({ flow }: StepProps) {
     [domainVerified, `${domainInput || "Your domain"} is proven`],
     [personalKeyGenerated, "Your key is made and backed up"],
     [recoveryChallengePassed, "The recovery key was tested"],
+    [githubConnected, "GitHub is connected"],
   ];
   return (
     <Step
@@ -194,7 +212,7 @@ export function OpenStep({ flow }: StepProps) {
       text={activatedSuccess ? "Researchers can now report to you privately. Opening your workspace." : "After this, researchers can send you sealed reports. Sign your security.txt next, from Programs."}
       art={<Figure name="verified" width={400} />}
       problem={activationError}
-      actions={<><Button size="lg" disabled={activating || activatedSuccess} onClick={() => void handleSignAndActivate()}>{activating ? "Opening" : "Open my program"}</Button><Back flow={flow} to={6} disabled={activating || activatedSuccess} /></>}
+      actions={<><Button size="lg" disabled={activating || activatedSuccess} onClick={() => void handleSignAndActivate()}>{activating ? "Opening" : "Open my program"}</Button><Back flow={flow} to={7} disabled={activating || activatedSuccess} /></>}
     >
       {!activatedSuccess && (
         <div className={styles.words}>

@@ -41,6 +41,7 @@ function createMockPrisma() {
       findMany: vi.fn(),
       create: vi.fn(),
     },
+    attachment: { updateMany: vi.fn().mockResolvedValue({ count: 1 }), findMany: vi.fn().mockResolvedValue([{ ciphertextSha256: 'd'.repeat(64) }]) },
     remediationRecord: {
       findFirst: vi.fn(),
       findMany: vi.fn().mockResolvedValue([]),
@@ -832,17 +833,24 @@ describe('AppService (complete line coverage)', () => {
 
       prisma.report.findFirst.mockResolvedValueOnce({ id: reportUuid, state: 'ACCEPTED', remediationAttemptNo: 0, organization: org });
       prisma.remediationRecord.create.mockRejectedValueOnce(new Error('db down'));
-      await expect(service.postRemediation('COR-01', { evidenceType: 'CONFIG_INFRASTRUCTURE', configHash: 'a'.repeat(64), configArtifactCiphertext: CFG }, orgId)).rejects.toThrow(InternalServerErrorException);
+      await expect(service.postRemediation('COR-01', { evidenceType: 'CONFIG_INFRASTRUCTURE', configHash: 'a'.repeat(64), configArtifactCiphertext: CFG, proofAttachmentIds: ['p1'] }, orgId)).rejects.toThrow(InternalServerErrorException);
     });
 
     it('FR-6.3: persists CONFIG_INFRASTRUCTURE evidence with the plaintext SHA-256 and rejects bad artifacts', async () => {
       prisma.report.findFirst.mockResolvedValue({ id: reportUuid, state: 'ACCEPTED', remediationAttemptNo: 0, organization: org });
       prisma.remediationRecord.create.mockResolvedValueOnce({ id: 'rem-cfg-1', attemptNo: 1, evidenceType: 'CONFIG_INFRASTRUCTURE', configHash: 'a'.repeat(64) });
-      const ok = await service.postRemediation('COR-01', { evidenceType: 'CONFIG_INFRASTRUCTURE', configHash: 'a'.repeat(64), configArtifactCiphertext: CFG }, orgId);
+      const ok = await service.postRemediation('COR-01', { evidenceType: 'CONFIG_INFRASTRUCTURE', configHash: 'a'.repeat(64), configArtifactCiphertext: CFG, proofAttachmentIds: ['p1'] }, orgId);
       expect(ok.success).toBe(true);
       expect(prisma.remediationRecord.create).toHaveBeenCalledWith(
         expect.objectContaining({ data: expect.objectContaining({ evidenceType: 'CONFIG_INFRASTRUCTURE', commitSha: null, configHash: 'a'.repeat(64) }) }),
       );
+      // DEC-048: the proof files are bound to this attempt, only from this report's own unused proof files.
+      expect(prisma.attachment.updateMany).toHaveBeenCalledWith({ where: { id: { in: ['p1'] }, reportId: reportUuid, area: 'FIX_PROOF', remediationRecordId: null }, data: { remediationRecordId: 'rem-cfg-1' } });
+      const cfg = { evidenceType: 'CONFIG_INFRASTRUCTURE', configHash: 'a'.repeat(64), configArtifactCiphertext: CFG };
+      await expect(service.postRemediation('COR-01', cfg, orgId)).rejects.toThrow(/proves the configuration change/);
+      prisma.remediationRecord.create.mockResolvedValueOnce({ id: 'rem-cfg-2', attemptNo: 1 });
+      prisma.attachment.updateMany.mockResolvedValueOnce({ count: 0 });
+      await expect(service.postRemediation('COR-01', { ...cfg, proofAttachmentIds: ['p1'] }, orgId)).rejects.toThrow(ConflictException);
       const bad = [
         { evidenceType: 'CONFIG_INFRASTRUCTURE', configHash: 'a'.repeat(64), configArtifactCiphertext: `-----BEGIN PGP MESSAGE-----\n${'x'.repeat(262_145)}\n-----END PGP MESSAGE-----` },
         { evidenceType: 'CONFIG_INFRASTRUCTURE', configHash: 'a'.repeat(64), configArtifactCiphertext: 'allow_origins = *' },

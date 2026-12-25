@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { SealedFiles } from "@/components/files/SealedFiles";
 import { Figure } from "@/components/figures/Figure";
 import { Note, Pairs, StatePanel, Status, type StatusKind } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
@@ -10,6 +11,7 @@ import { actorWords, type AuditEvent } from "../../audit-api";
 import { useKeySession } from "../../key-session";
 import type { ReportItem } from "../../types";
 import type { Remediation } from "../report-actions";
+import { listReportFiles } from "../team-files";
 import styles from "../report.module.css";
 
 const STATUS: Record<string, string> = { PROPOSED: "Linked, not live yet", DEPLOYED: "Live, waiting for its test", VERIFIED: "Tested and fixed", FAILED: "Tested, still broken", SUPERSEDED: "Cancelled" };
@@ -39,7 +41,16 @@ function Snapshot({ fix }: { fix: Remediation }) {
   );
 }
 
-function Attempt({ fix }: { fix: Remediation }) {
+/** DEC-048: the files that prove a configuration change. The researcher never gets them. */
+function Proof({ report, organizationId, fix }: { report: ReportItem; organizationId: string; fix: Remediation }) {
+  const { askToUnlock } = useKeySession();
+  const list = useCallback(() => listReportFiles(report, organizationId),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the id of the report is used
+    [report.uuid, organizationId]);
+  return <SealedFiles bare list={list} onLocked={askToUnlock} groups={[{ id: `proof-${fix.attemptNo}`, title: "Proof of the change", readers: "Only your team can open these.", match: (f) => f.remediationRecordId === fix.id, empty: "No proof file. This fix was linked before proof was required." }]} />;
+}
+
+function Attempt({ report, organizationId, fix }: { report: ReportItem; organizationId: string; fix: Remediation }) {
   return (
     <>
       <Pairs rows={[
@@ -47,6 +58,7 @@ function Attempt({ fix }: { fix: Remediation }) {
         ["Checked", backing(fix)], ["Running in", fix.deploymentEnv || "Not live yet"], ["Version", fix.deployedVersion || "Not live yet"], ["Live since", shortTime(fix.deployedAt) ?? "Not live yet"],
       ]} />
       <Snapshot fix={fix} />
+      {!fix.commitSha && fix.configHash && <Proof report={report} organizationId={organizationId} fix={fix} />}
     </>
   );
 }
@@ -67,9 +79,9 @@ const TESTS: Record<string, { words: string; kind?: StatusKind }> = {
 /** Says what stands behind the fix, so a configuration is never taken for a checked commit. */
 const backing = (fix: Remediation) => (fix.commitSha ? (fix.verifiedBranchHeadSha || fix.githubSignatureVerified != null ? "Found on the release branch by GitHub" : "Not checked by the server") : "Not a commit, so GitHub did not check it");
 
-export function FixesTab({ report, fix, events }: { report: ReportItem; fix: Remediation | null; events: AuditEvent[] | null }) {
+export function FixesTab({ report, organizationId, fix, events }: { report: ReportItem; organizationId: string; fix: Remediation | null; events: AuditEvent[] | null }) {
   if (!fix) {
-    return <StatePanel art={<Figure name="commit" width={260} />} title="No fix is linked yet.">{report.state === "ACCEPTED" ? "Link the commit or configuration that fixes it. The researcher is only asked to test it once it is live." : "A fix can be linked after the report is accepted."}</StatePanel>;
+    return <StatePanel art={<Figure name="commit" width={260} />} title="No fix is linked yet.">{report.state === "ACCEPTED" ? "Link the commit that fixes it. The researcher is only asked to test it once it is live." : "A fix can be linked after the report is accepted."}</StatePanel>;
   }
   const attempts = [fix, ...(fix.attempts ?? []).filter((a) => a.id !== fix.id)];
   const tests = (events ?? []).filter((e) => TESTS[e.action]);
@@ -84,11 +96,11 @@ export function FixesTab({ report, fix, events }: { report: ReportItem; fix: Rem
           {attempts.map((a, i) => (
             <li key={a.id} data-state={a.status === "VERIFIED" ? "done" : i === 0 ? "now" : "past"}>
               {i === 0 ? (
-                <><header><h3>Attempt {a.attemptNo}</h3><Status kind={kindOf(a.status)}>{STATUS[a.status] ?? a.status}</Status></header><Attempt fix={a} /></>
+                <><header><h3>Attempt {a.attemptNo}</h3><Status kind={kindOf(a.status)}>{STATUS[a.status] ?? a.status}</Status></header><Attempt report={report} organizationId={organizationId} fix={a} /></>
               ) : (
                 <details>
                   <summary><b>Attempt {a.attemptNo}</b><span className="u-mono u-soft">{a.commitSha ? a.commitSha.slice(0, 7) : "Configuration"}</span><Status kind={kindOf(a.status)}>{STATUS[a.status] ?? a.status}</Status></summary>
-                  <Attempt fix={a} />
+                  <Attempt report={report} organizationId={organizationId} fix={a} />
                 </details>
               )}
             </li>
