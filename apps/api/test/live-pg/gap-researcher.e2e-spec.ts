@@ -11,7 +11,7 @@ import type { PrismaClient } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildCanonicalGuestPopMessage, type GuestMutationAction } from '../../src/crypto/guest-signature.helper.js';
 import { AuditService } from '../../src/audit/audit.service.js';
-import { bootLiveApp, fakeStore, fakeGithub, seal, sessionFor, unseal, v6Pair, type Pair } from '../setup/live-app.js';
+import { bootLiveApp, connectGithub, fakeStore, fakeGithub, seal, sessionFor, unseal, v6Pair, type Pair } from '../setup/live-app.js';
 import { keyPacketFor } from '../setup/key-packet.js';
 
 const ORG = randomUUID(), PROGRAM = randomUUID(), OWNER = randomUUID(), RES = randomUUID(), OTHER = randomUUID();
@@ -176,8 +176,9 @@ describe('Researcher with an account, and guest files (live)', () => {
 
   it('G-01 and G-25: retests the deployed fix, then asks for credit that only an admin can publish', async () => {
     expect((await move('ACCEPTED')).status).toBe(200);
+    await connectGithub(db, ORG, 'private/app');
     const fix = (body: object) => as(http().post(`/api/v1/reports/${reportId}/remediation`), owner).set('x-organization-id', ORG).send(body);
-    expect((await fix({ attemptNo: 1, commitSha: '1'.repeat(40), targetBranch: 'main', repoName: 'private/app' })).status).toBe(201);
+    expect((await fix({ attemptNo: 1, commitSha: '1'.repeat(40), targetBranch: 'main' })).status).toBe(201);
     expect((await move('FIX_PROPOSED')).status).toBe(200);
     expect((await fix({ attemptNo: 1, status: 'DEPLOYED', commitSha: '1'.repeat(40), deploymentEnv: 'Production', deployedVersion: '2.2' })).status).toBe(201);
     const remediationRecordId = (await db.remediationRecord.findFirstOrThrow({ where: { reportId } })).id;

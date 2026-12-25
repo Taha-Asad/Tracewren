@@ -13,12 +13,12 @@ import { quotaCodeFromError } from './database/quota-errors.js';
 import { OperationalLabel, Prisma, ReportState } from '@prisma/client';
 import * as crypto from 'crypto';
 import { fetchPublicPrograms, fetchPublicProgramBySlug } from './public-programs.helper.js';
+import { checkProgramRepo, loadGithubConnection, repoForFixes } from './programs/program-repo.js';
 import { proveCommit } from './reports/commit-proof.js';
 import { needsCommitProof, saveRemediationRecord } from './reports/remediation-record.helper.js';
 import { extractOpenPgpV6KeyFingerprintsFromArmor, parseOpenPgpV6EncryptedMessage } from './crypto/openpgp-envelope.helper.js';
 import { AuditService } from './audit/audit.service.js';
-import { VerifyGithubCommitInput } from './crypto/github-verify.helper.js';
-import { decryptStoredGithubPat, loadOrgGithubConfig, persistOrgGithubConfig, verifyGithubCommitWithStoredPat } from './app-github.helper.js';
+import { loadOrgGithubConfig, persistOrgGithubConfig } from './app-github.helper.js';
 import { slaTriageDueFor } from './reports/sla-policy.js';
 import { cleanScopeList } from './program-scope.js';
 import { CLOSED_REPORT_STATES } from './reports/report-fsm.js';
@@ -165,6 +165,7 @@ export class AppService {
           inScope: p.inScopeAssets ?? [],
           outOfScope: p.outOfScopeAssets ?? [],
           contactEmail: p.contactEmail ?? null,
+          repository: p.githubRepo ?? null,
           submissionsPausedAt: p.submissionsPausedAt?.toISOString() ?? null,
           createdAt: p.createdAt,
           updatedAt: p.updatedAt,
@@ -196,6 +197,11 @@ export class AppService {
 
     await this.assertOrganizationRole(userId, targetOrgId, ['ORG_OWNER', 'ORG_ADMIN']);
 
+    // A connected workspace always names a repository; without one, commits cannot be linked yet anyway.
+    const connection = await loadGithubConnection(this.prisma, targetOrgId);
+    const named = body.repository?.trim() || connection?.repo;
+    const code = named ? await checkProgramRepo(named, connection) : null;
+
     try {
       const prog = await this.runWithTenant(targetOrgId, async (tx) => {
         // FR-3.6: every program encrypts to the organization's Master Recovery Key set up during
@@ -219,6 +225,8 @@ export class AppService {
             inScopeAssets: cleanScopeList(body.inScope),
             outOfScopeAssets: cleanScopeList(body.outOfScope),
             contactEmail: body.contactEmail?.toLowerCase().trim() || null,
+            githubRepo: code?.repo ?? null,
+            githubBranch: code?.branch ?? null,
           },
         });
         // As in onboarding, whoever opens a program is its first defender (UC-05). Without one, reports would be
@@ -758,6 +766,7 @@ export class AppService {
           evidenceType: record.evidenceType,
           commitSha: record.commitSha,
           targetBranch: record.targetBranch,
+          repoName: record.repoName ?? null,
           verifiedBranchHeadSha: record.verifiedBranchHeadSha ?? null,
           githubSignatureVerified: record.githubSignatureVerified ?? null,
           deploymentEnv: record.deploymentEnv,
@@ -807,18 +816,18 @@ export class AppService {
   private async proveFixCommit(reportId: string, body: any, organizationId: string) {
     const isConfig = body.evidenceType === 'CONFIG_INFRASTRUCTURE' || body.evidenceType === 'CONFIG_SNAPSHOT';
     if (isConfig || !/^[0-9a-f]{7,40}$/i.test(body.commitSha?.trim() || '')) return null;
-    const active = await this.runWithTenant(organizationId, async (tx) => {
+    const found = await this.runWithTenant(organizationId, async (tx) => {
       const report = await this.findReportInTx(tx, reportId, organizationId);
       if (!report) throw new NotFoundException(`Report ${reportId} not found.`);
       // In any other state, or with a deployment before a proposal, the write below is refused anyway.
-      if (report.state === 'ACCEPTED') return body.status === 'DEPLOYED' ? undefined : null;
-      if (report.state !== 'FIX_PROPOSED') return undefined;
-      return tx.remediationRecord.findUnique({ where: { reportId_attemptNo: { reportId: report.id, attemptNo: report.remediationAttemptNo } } });
+      if (report.state === 'ACCEPTED') return body.status === 'DEPLOYED' ? null : { program: report.program, active: null };
+      if (report.state !== 'FIX_PROPOSED') return null;
+      const active = await tx.remediationRecord.findUnique({ where: { reportId_attemptNo: { reportId: report.id, attemptNo: report.remediationAttemptNo } } });
+      return { program: report.program, active };
     });
-    if (active === undefined || !needsCommitProof(body, active)) return null;
-    const token = body.githubToken?.trim() || (await decryptStoredGithubPat(this.prisma, organizationId));
-    const repoName = body.repoName?.trim() || (await loadOrgGithubConfig(this.prisma, this.logger, organizationId))?.selectedRepo;
-    return proveCommit({ repoName, commitSha: body.commitSha.trim(), targetBranch: body.targetBranch, token });
+    if (!found || !needsCommitProof(body, found.active)) return null;
+    const { repo, branch, token } = repoForFixes(found.program, await loadGithubConnection(this.prisma, organizationId));
+    return proveCommit({ repoName: repo, commitSha: body.commitSha.trim(), targetBranch: body.targetBranch?.trim() || branch, token });
   }
 
   async getOrgGithub(orgId: string, userId: string): Promise<any> {
@@ -835,20 +844,6 @@ export class AppService {
     // FR-6.4: only ORG_OWNER (with step-up, enforced by the route) may configure or rotate the PAT.
     await this.assertOrganizationRole(userId, orgId, ['ORG_OWNER']);
     return persistOrgGithubConfig(this.prisma, this.logger, orgId, body);
-  }
-
-  /** Decrypts the organization's stored AES-256-GCM GitHub PAT strictly server-side inside RLS tenant context. */
-  async resolveStoredGithubPat(orgId: string, userId: string): Promise<string | null> {
-    await this.assertOrganizationRole(userId, orgId, ['ORG_OWNER', 'ORG_ADMIN', 'ORG_DEFENDER']);
-    return decryptStoredGithubPat(this.prisma, orgId);
-  }
-
-  /** Verifies a GitHub commit server-side using the stored AES-256-GCM PAT (fails closed on resolver/RLS errors). */
-  async verifyOrgGithubCommit(orgId: string, userId: string, body: VerifyGithubCommitInput) {
-    // Membership is required whether or not the caller supplies their own token: the route is
-    // organization-scoped and must not act as an open GitHub proxy for non-members.
-    await this.assertOrganizationRole(userId, orgId, ['ORG_OWNER', 'ORG_ADMIN', 'ORG_DEFENDER']);
-    return verifyGithubCommitWithStoredPat(this.prisma, orgId, body);
   }
 
   private async assertOrganizationRole(userId: string, organizationId: string, roles: string[]): Promise<void> {

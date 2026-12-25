@@ -165,7 +165,12 @@
 - **DEC-046 [PENDING-AUDIT] The server checks a commit with GitHub before it stores it (SRS FR-6.2, FR-6.4, 2026-12-26)**
     - Before this, only the browser form asked GitHub; `POST /reports/:id/remediation` stored any well-formed SHA. The route now asks GitHub itself, outside a transaction, and stores the branch head and signature result. Anything but a clear yes is refused with the FR-6.4 codes and the report stays where it was. A deployment of an already checked commit is not checked again.
     - Configuration fixes (FR-6.3) still cannot be checked by GitHub. The form and the Remediation tab now say so.
-    - Known limit: any repository the person names is accepted, and its name is not stored with the fix.
+    - Known limit: any repository the person names is accepted, and its name is not stored with the fix. Closed by DEC-047.
+- **DEC-047 [PENDING-AUDIT] Each program has one GitHub repository, from the account connected in Settings (SRS FR-6.2c, FR-6.4, 2026-12-26)**
+    - Asked for by Taha. A program names its repository when it is created or edited. The server accepts it only if it belongs to the same GitHub owner as the repository in Settings and the saved token can read it. The program keeps the name GitHub returns and its release branch (`programs.github_repo`, `programs.github_branch`).
+    - Listing, checking and linking a commit take the repository from the report's program and the token from Settings. A repository name or token in the request is refused (400). Listing and checking are for recipients of the report. The fix stores where it was checked (`remediation_records.repo_name`).
+    - Without a GitHub connection a program can still be created, but only configurations can be linked. A program without its own repository (made at sign-up or before this) uses the one in Settings. If Settings moves to another owner, commits are refused until the program's repository is chosen again.
+    - The website route `/api/github/verify-commit`, which accepted any repository and token, is removed. The repository is not shown on public program pages.
 
 ---
 

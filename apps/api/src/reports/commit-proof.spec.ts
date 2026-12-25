@@ -21,7 +21,7 @@ describe('FR-6.2 commit proof', () => {
 
   it('returns what GitHub confirmed, asking with commit as base and branch as head', async () => {
     github.mockResolvedValueOnce(json(commit)).mockResolvedValueOnce(json(ahead));
-    expect(await ask()).toEqual({ commitSha: SHA, targetBranch: 'main', branchHeadSha: HEAD, signatureVerified: true });
+    expect(await ask()).toEqual({ repoName: 'acme/api', commitSha: SHA, targetBranch: 'main', branchHeadSha: HEAD, signatureVerified: true });
     expect(github.mock.calls[1][0]).toContain(`/compare/${SHA}...main`);
   });
 

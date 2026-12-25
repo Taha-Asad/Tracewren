@@ -6,10 +6,10 @@ import { Note, Pairs } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
 import { loadReportKeyring } from "@/lib/keyring";
 import { computeUtf8Sha256Hex, encryptForRecipients } from "@/lib/openpgp-v6";
-import { CommitList, REPO_RE } from "../github/CommitList";
+import { CommitList } from "../github/CommitList";
 import { fetchServerGithubConfig } from "../storage";
 import type { ReportItem } from "../types";
-import { executeGitHubCommitVerification, type GitHubCommitData } from "../workspace-actions";
+import { checkCommitApi, type GitHubCommitData } from "../workspace-actions";
 import { proposeFix, serverId } from "./report-actions";
 import styles from "./report.module.css";
 
@@ -32,11 +32,9 @@ export async function sealConfiguration(report: ReportItem, organizationId: stri
 
 function FixForm({ report, organizationId, tried, onDone }: { report: ReportItem; organizationId: string; tried: string[]; onDone: () => void }) {
   const [kind, setKind] = useState<"commit" | "config">("commit");
-  const [repo, setRepo] = useState("");
-  const [branch, setBranch] = useState("main");
-  const [connected, setConnected] = useState<string | null>(null);
+  const [branch, setBranch] = useState("");
+  const [connected, setConnected] = useState<boolean | null>(null);
   const [sha, setSha] = useState("");
-  const [token, setToken] = useState("");
   const [checked, setChecked] = useState<GitHubCommitData | null>(null);
   const [config, setConfig] = useState("");
   const [notes, setNotes] = useState("");
@@ -46,10 +44,7 @@ function FixForm({ report, organizationId, tried, onDone }: { report: ReportItem
   useEffect(() => {
     let live = true;
     void fetchServerGithubConfig(organizationId).then((cfg) => {
-      if (!live) return;
-      if (cfg?.selectedRepo) setRepo(cfg.selectedRepo);
-      if (cfg?.selectedBranch) setBranch(cfg.selectedBranch);
-      setConnected(cfg?.hasToken && cfg.selectedRepo ? cfg.selectedRepo : "");
+      if (live) setConnected(Boolean(cfg?.hasToken && cfg.selectedRepo));
     });
     return () => { live = false; };
   }, [organizationId]);
@@ -65,12 +60,10 @@ function FixForm({ report, organizationId, tried, onDone }: { report: ReportItem
         return onDone();
       }
       if (!checked) {
-        const result = await executeGitHubCommitVerification({ repoName: repo, commitSha: sha, targetBranch: branch, tokenOverride: token || undefined, organizationId });
-        if (!result.verified || !result.data) throw new Error(result.error || result.feedback);
-        setChecked(result.data);
+        setChecked(await checkCommitApi({ organizationId, reportId: serverId(report), commitSha: sha, targetBranch: branch || undefined }));
         return;
       }
-      await proposeFix(report, { commitSha: checked.sha || sha, targetBranch: branch, repoName: repo, githubToken: token || undefined });
+      await proposeFix(report, { commitSha: checked.sha || sha, targetBranch: checked.targetBranch });
       onDone();
     } catch (err) {
       setError(err instanceof Error ? err.message : "The fix was not linked.");
@@ -79,12 +72,12 @@ function FixForm({ report, organizationId, tried, onDone }: { report: ReportItem
     }
   };
 
-  const can = kind === "config" ? Boolean(config.trim()) : REPO_RE.test(repo) && SHA_RE.test(sha);
+  const can = kind === "config" ? Boolean(config.trim()) : connected === true && SHA_RE.test(sha);
   return (
     <div className={styles.stack}>
       <div className="u-seg" style={{ justifySelf: "start" }}><button type="button" aria-pressed={kind === "commit"} onClick={() => { setKind("commit"); setError(null); }}>A commit</button><button type="button" aria-pressed={kind === "config"} onClick={() => { setKind("config"); setError(null); }}>A configuration</button></div>
       {kind === "commit" ? (
-        connected !== null ? <CommitList organizationId={organizationId} report={report} connected={connected} repo={repo} onRepo={change(setRepo)} branch={branch} onBranch={change(setBranch)} sha={sha} onSha={change(setSha)} token={token} onToken={change(setToken)} tried={tried} /> : <p role="status">Opening your repository settings</p>
+        connected !== null ? <CommitList organizationId={organizationId} report={report} connected={connected} branch={branch} onBranch={change(setBranch)} sha={sha} onSha={change(setSha)} tried={tried} /> : <p role="status">Opening your repository settings</p>
       ) : (
         <>
           <Note kind="info" title="GitHub does not check this.">Use it for a change that has no commit, such as a firewall rule. It is sealed and recorded, and the retest shows whether it works. If you changed code, choose A commit.</Note>
@@ -94,7 +87,7 @@ function FixForm({ report, organizationId, tried, onDone }: { report: ReportItem
       )}
       {checked && (
         <Note kind="ok" title="GitHub has this commit on the release branch.">
-          <Pairs rows={[["Commit", <span key="s" className="u-mono">{checked.shortSha}</span>], ["Message", checked.message.split("\n")[0]], ["Author", checked.authorName], ["Signature", checked.gpgVerified ? "Signed, checked by GitHub" : "Not signed"]]} />
+          <Pairs rows={[["Repository", checked.repoUrl.replace("https://github.com/", "")], ["Commit", <span key="s" className="u-mono">{checked.shortSha}</span>], ["Message", checked.message.split("\n")[0]], ["Author", checked.authorName], ["Signature", checked.gpgVerified ? "Signed, checked by GitHub" : "Not signed"]]} />
         </Note>
       )}
       {error && <Note kind="bad" title={checked || kind === "config" ? "The fix was not linked" : "This commit did not pass the check"}>{error}</Note>}

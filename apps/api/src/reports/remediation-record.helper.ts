@@ -95,6 +95,7 @@ export async function saveRemediationRecord(
         evidenceType,
         commitSha: checked?.commitSha ?? null,
         targetBranch: checked?.targetBranch ?? null,
+        repoName: checked?.repoName ?? null,
         verifiedBranchHeadSha: checked?.branchHeadSha ?? null,
         githubSignatureVerified: checked?.signatureVerified ?? null,
         configHash,
@@ -143,7 +144,7 @@ export async function saveRemediationRecord(
             evidenceType,
             commitSha: isCode ? (checked?.commitSha ?? active.commitSha) : null,
             targetBranch: isCode ? (checked?.targetBranch ?? active.targetBranch) : null,
-            ...(checked ? { verifiedBranchHeadSha: checked.branchHeadSha, githubSignatureVerified: checked.signatureVerified } : isCode ? {} : { verifiedBranchHeadSha: null, githubSignatureVerified: null }),
+            ...(checked ? { repoName: checked.repoName, verifiedBranchHeadSha: checked.branchHeadSha, githubSignatureVerified: checked.signatureVerified } : isCode ? {} : { repoName: null, verifiedBranchHeadSha: null, githubSignatureVerified: null }),
             configHash: isCode ? null : configHash,
             configArtifactCiphertext: isCode ? null : configArtifactCiphertext,
           };

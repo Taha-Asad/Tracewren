@@ -43,7 +43,7 @@ function Attempt({ fix }: { fix: Remediation }) {
   return (
     <>
       <Pairs rows={[
-        ...(fix.commitSha ? ([["Commit", <span key="c" className="u-mono u-break">{fix.commitSha}</span>], ["Branch", fix.targetBranch || "Not recorded"]] as Array<[string, React.ReactNode]>) : ([["Configuration", <span key="h" className="u-mono u-break">{fix.configHash ? `Fingerprint ${fix.configHash.slice(0, 16)}` : "Not recorded"}</span>]] as Array<[string, React.ReactNode]>)),
+        ...(fix.commitSha ? ([["Commit", <span key="c" className="u-mono u-break">{fix.commitSha}</span>], ...(fix.repoName ? [["Repository", fix.repoName]] : []), ["Branch", fix.targetBranch || "Not recorded"]] as Array<[string, React.ReactNode]>) : ([["Configuration", <span key="h" className="u-mono u-break">{fix.configHash ? `Fingerprint ${fix.configHash.slice(0, 16)}` : "Not recorded"}</span>]] as Array<[string, React.ReactNode]>)),
         ["Checked", backing(fix)], ["Running in", fix.deploymentEnv || "Not live yet"], ["Version", fix.deployedVersion || "Not live yet"], ["Live since", shortTime(fix.deployedAt) ?? "Not live yet"],
       ]} />
       <Snapshot fix={fix} />

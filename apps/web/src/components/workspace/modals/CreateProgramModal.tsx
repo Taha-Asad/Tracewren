@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Modal, Select, Stack, Textarea, TextInput } from "@mantine/core";
 import { Note } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
+import { REPO_RE, RepositoryField, useRepositories } from "../github/RepositoryField";
 import { createProgramApi } from "../workspace-actions";
 import { StepUpCodeInput } from "../StepUpCodeInput";
 import type { ProgramItem } from "../types";
@@ -33,12 +34,17 @@ export function CreateProgramModal({ opened, onClose, organizationId, onCreated 
   const [inScope, setInScope] = useState("");
   const [outOfScope, setOutOfScope] = useState("");
   const [policy, setPolicy] = useState("");
+  const [typedRepo, setTypedRepo] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const repositories = useRepositories(organizationId, opened);
+  // Starts at the repository from Settings until somebody chooses another one.
+  const repository = typedRepo ?? repositories.defaultRepository ?? "";
+
   const reset = () => {
-    setName(""); setSlug(""); setVisibility("PUBLIC"); setInScope(""); setOutOfScope(""); setPolicy(""); setCode(""); setError(null);
+    setName(""); setSlug(""); setVisibility("PUBLIC"); setInScope(""); setOutOfScope(""); setPolicy(""); setTypedRepo(null); setCode(""); setError(null);
   };
   const close = () => {
     if (submitting) return;
@@ -57,6 +63,10 @@ export function CreateProgramModal({ opened, onClose, organizationId, onCreated 
       setError("List at least one in-scope asset so researchers know what they may test.");
       return;
     }
+    if (repositories.connected !== false && !REPO_RE.test(repository.trim())) {
+      setError("Choose the repository its fixes come from.");
+      return;
+    }
     setSubmitting(true);
     try {
       const program = await createProgramApi({
@@ -66,6 +76,7 @@ export function CreateProgramModal({ opened, onClose, organizationId, onCreated 
         inScope: lines(inScope),
         outOfScope: lines(outOfScope),
         safeHarborPolicy: policy.trim(),
+        ...(repositories.connected !== false ? { repository: repository.trim() } : {}),
         organizationId,
         totpCode: code,
       });
@@ -100,6 +111,7 @@ export function CreateProgramModal({ opened, onClose, organizationId, onCreated 
             disabled={submitting}
             onChange={(e) => setSlug(e.currentTarget.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
           />
+          <RepositoryField repositories={repositories} value={repository} onChange={setTypedRepo} disabled={submitting} />
           <Select
             label="Visibility"
             data={[
@@ -121,7 +133,7 @@ export function CreateProgramModal({ opened, onClose, organizationId, onCreated 
           {error && <Note kind="bad" title="The program was not created">{error}</Note>}
           <div className="u-row">
             <Button kind="plain" onClick={close} disabled={submitting}>Cancel</Button>
-            <Button type="submit" disabled={submitting}>Create program</Button>
+            <Button type="submit" disabled={submitting || repositories.loading}>Create program</Button>
           </div>
         </Stack>
       </form>

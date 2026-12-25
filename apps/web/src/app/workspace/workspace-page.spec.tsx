@@ -264,19 +264,7 @@ function buildFetchMock(opts?: {
       );
     }
 
-    if (url.includes("/github") && url.includes("/v1/organizations/")) {
-      return new Response(
-        JSON.stringify({
-          connected: true,
-          user: { login: "alice", name: "Alice", avatarUrl: "", htmlUrl: "", publicRepos: 1, totalPrivateRepos: 0, orgs: [] },
-          selectedRepo: "real-corp/api",
-          selectedBranch: "release",
-        }),
-        { status: 200 },
-      );
-    }
-
-    if (url.includes("/api/github/verify-commit")) {
+    if (url.includes("/github/verify-commit")) {
       return new Response(
         JSON.stringify({
           verified: true,
@@ -290,10 +278,23 @@ function buildFetchMock(opts?: {
             gpgVerified: true,
             gpgReason: "valid",
             htmlUrl: "https://github.com/real-corp/api/commit/c4f92d8",
-            repo: "real-corp/api",
-            targetBranch: "main",
+            repoUrl: "https://github.com/real-corp/api",
+            targetBranch: "release",
             comparisonStatus: "identical",
           },
+        }),
+        { status: 200 },
+      );
+    }
+
+    if (url.includes("/github") && url.includes("/v1/organizations/")) {
+      return new Response(
+        JSON.stringify({
+          connected: true,
+          hasToken: true,
+          user: { login: "alice", name: "Alice", avatarUrl: "", htmlUrl: "", publicRepos: 1, totalPrivateRepos: 0, orgs: [] },
+          selectedRepo: "real-corp/api",
+          selectedBranch: "release",
         }),
         { status: 200 },
       );
@@ -309,7 +310,7 @@ const writes = (f: FetchMock) =>
   f.mock.calls
     .filter(([, init]) => init?.method && init.method !== "GET")
     .map(([url, init]) => ({ call: `${init!.method} ${String(url)}`, body: JSON.parse(String(init!.body ?? "{}")) }))
-    .filter(({ call }) => call.includes("/api/v1/"));
+    .filter(({ call }) => call.includes("/api/v1/") && !call.endsWith("/verify-commit")); // Asking GitHub changes nothing.
 const click = async (name: string | RegExp) => fireEvent.click(await screen.findByRole("button", { name }));
 
 describe("Workspace page", () => {

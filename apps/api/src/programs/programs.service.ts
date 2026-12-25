@@ -1,11 +1,12 @@
-import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ActorType, MembershipRole, ProgramDefenderRole, type Prisma } from '@prisma/client';
-import { decryptStoredGithubPat } from '../app-github.helper.js';
 import { AuditService } from '../audit/audit.service.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { cleanScopeList } from '../program-scope.js';
+import { askAboutCommit } from '../reports/commit-proof.js';
 import { listGithubCommits } from './github-commits.js';
-import type { ChangeRoleDto, UpdateProgramDto } from './programs.dto.js';
+import { checkProgramRepo, listAccountRepos, loadGithubConnection, repoForFixes } from './program-repo.js';
+import type { ChangeRoleDto, CheckCommitDto, UpdateProgramDto } from './programs.dto.js';
 
 interface Caller {
   userId: string;
@@ -30,6 +31,7 @@ export class ProgramsService {
   /** Edits, pauses or resumes a program (G-11). The address (slug) never changes, because links point at it. */
   async update(caller: Caller, programId: string, dto: UpdateProgramDto) {
     this.assertAdmin(caller);
+    const code = dto.repository === undefined ? null : await checkProgramRepo(dto.repository, await loadGithubConnection(this.prisma, caller.organizationId));
     return this.prisma.withTenantContext(caller.organizationId, async (tx) => {
       const before = await tx.program.findFirst({ where: { id: programId, organizationId: caller.organizationId } });
       if (!before) throw new NotFoundException('That program does not exist.');
@@ -40,6 +42,7 @@ export class ProgramsService {
         ...(dto.inScope !== undefined ? { inScopeAssets: cleanScopeList(dto.inScope) } : {}),
         ...(dto.outOfScope !== undefined ? { outOfScopeAssets: cleanScopeList(dto.outOfScope) } : {}),
         ...(dto.contactEmail !== undefined ? { contactEmail: dto.contactEmail.toLowerCase().trim() || null } : {}),
+        ...(code ? { githubRepo: code.repo, githubBranch: code.branch } : {}),
       };
       const pausing = dto.paused === true && !before.submissionsPausedAt;
       const resuming = dto.paused === false && before.submissionsPausedAt !== null;
@@ -62,6 +65,7 @@ export class ProgramsService {
           inScope: after.inScopeAssets,
           outOfScope: after.outOfScopeAssets,
           contactEmail: after.contactEmail,
+          repository: after.githubRepo,
           submissionsPausedAt: after.submissionsPausedAt?.toISOString() ?? null,
         },
       };
@@ -98,25 +102,37 @@ export class ProgramsService {
     });
   }
 
-  /**
-   * FR-6.2c: recent commits of the connected repository, for a recipient of the report being fixed. The token is
-   * decrypted here and used outside any database transaction; it is never returned or logged.
-   */
-  async commits(caller: Caller, query: { reportId: string; branch?: string; page?: number }) {
-    const context = await this.prisma.withTenantContext(caller.organizationId, async (tx) => {
+  /** Where the fix of a report is checked: its program's repository, for a recipient of that report only. */
+  private async sourceFor(caller: Caller, reportId: string) {
+    const program = await this.prisma.withTenantContext(caller.organizationId, async (tx) => {
       const report = await tx.report.findFirst({
-        where: { id: query.reportId, organizationId: caller.organizationId },
-        select: { recipients: { where: { userId: caller.userId }, select: { id: true }, take: 1 } },
+        where: { id: reportId, organizationId: caller.organizationId },
+        select: { program: { select: { githubRepo: true, githubBranch: true } }, recipients: { where: { userId: caller.userId }, select: { id: true }, take: 1 } },
       });
-      if (!report || report.recipients.length === 0) throw new ForbiddenException('Only a recipient of this report can list commits for its fix.');
-      const rows = await tx.$queryRaw<Array<{ selected_repo: string | null; selected_branch: string | null }>>`
-        SELECT selected_repo, selected_branch FROM bbt_core.organization_github_configs WHERE organization_id = ${caller.organizationId}::uuid LIMIT 1`;
-      return rows[0] ?? null;
+      if (!report || report.recipients.length === 0) throw new ForbiddenException('Only a recipient of this report can look up commits for its fix.');
+      return report.program;
     });
-    if (!context?.selected_repo) throw new ConflictException('No GitHub repository is connected. An owner can connect one in Settings.');
-    const token = await decryptStoredGithubPat(this.prisma, caller.organizationId);
-    if (!token) throw new HttpException('The saved GitHub token is missing. An owner can add it again in Settings.', HttpStatus.CONFLICT);
-    return listGithubCommits({ repo: context.selected_repo, branch: query.branch || context.selected_branch || 'main', page: query.page ?? 1, token });
+    return repoForFixes(program, await loadGithubConnection(this.prisma, caller.organizationId));
+  }
+
+  /** FR-6.2c: recent commits to choose from. The token is used outside any transaction, and never returned or logged. */
+  async commits(caller: Caller, query: { reportId: string; branch?: string; page?: number }) {
+    const { repo, branch, token } = await this.sourceFor(caller, query.reportId);
+    return listGithubCommits({ repo, branch: query.branch || branch, page: query.page ?? 1, token });
+  }
+
+  /** FR-6.2a and FR-6.2b: shows what GitHub knows about a commit before it is linked. Linking it asks again. */
+  async checkCommit(caller: Caller, dto: CheckCommitDto) {
+    const { repo, branch, token } = await this.sourceFor(caller, dto.reportId);
+    return askAboutCommit({ repoName: repo, commitSha: dto.commitSha, targetBranch: dto.targetBranch?.trim() || branch, token });
+  }
+
+  /** DEC-047: the repositories a program can be tied to. Names only; the token stays here. */
+  async repositories(caller: Caller) {
+    this.assertAdmin(caller);
+    const connection = await loadGithubConnection(this.prisma, caller.organizationId);
+    if (!connection) return { connected: false, account: null, defaultRepository: null, repositories: [] };
+    return { connected: true, account: connection.account, defaultRepository: connection.repo, repositories: await listAccountRepos(connection) };
   }
 
   private record(tx: Prisma.TransactionClient, caller: Caller, action: string, targetEntityType: string, targetEntityId: string) {

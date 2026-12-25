@@ -44,6 +44,9 @@ describe('Team gaps (live)', () => {
       const one = /\/commits\/([0-9a-f]{40})$/.exec(url.pathname)?.[1];
       if (one) return { body: { sha: one, commit: { message: 'Fix' } } };
       if (url.pathname.includes('/compare/')) return { body: { status: 'identical' } };
+      if (url.pathname === '/user/repos') return { body: [{ full_name: 'team/web' }, { full_name: 'elsewhere/x' }] };
+      const repo = /^\/repos\/([^/]+\/[^/]+)$/.exec(url.pathname)?.[1];
+      if (repo) return repo === 'team/hidden' ? { status: 404, body: {} } : { body: { full_name: repo, default_branch: 'trunk' } };
       const n = url.searchParams.get('page') === '1' ? 30 : 2;
       return {
         body: Array.from({ length: n }, (_, i) => ({
@@ -217,6 +220,38 @@ describe('Team gaps (live)', () => {
     expect([bad.status, JSON.stringify(bad.body).includes('secret')]).toEqual([409, false]);
   });
 
+  it('DEC-047: a program names a repository of the connected account, and its fixes come from there only', async () => {
+    const list = (token: string) => as(http().get(`/api/v1/organizations/${ORG}/github/repositories`), token);
+    expect((await list(def)).status).toBe(403);
+    const repos = await list(owner);
+    expect(repos.body).toEqual({ connected: true, account: 'team', defaultRepository: 'team/app', repositories: ['team/app', 'team/web'] });
+
+    const patch = (repository: string, token = owner) => as(http().patch(`/api/v1/programs/${PROGRAM}`), token).send({ repository });
+    expect((await patch('team/web', def)).status).toBe(403);
+    for (const bad of ['elsewhere/x', 'team/hidden', 'team']) expect((await patch(bad)).status, bad).toBe(422);
+    const saved = await patch('team/web');
+    expect([saved.status, saved.body.program?.repository]).toEqual([200, 'team/web']);
+    expect(await db.program.findUniqueOrThrow({ where: { id: PROGRAM } })).toMatchObject({ githubRepo: 'team/web', githubBranch: 'trunk' });
+
+    const url = `/api/v1/organizations/${ORG}/github`;
+    expect((await as(http().get(`${url}/commits?reportId=${REPORT}`), def)).body).toMatchObject({ repo: 'team/web', branch: 'trunk' });
+    const check = (body: object, token = def) => as(http().post(`${url}/verify-commit`), token).send({ reportId: REPORT, commitSha: 'b'.repeat(40), ...body });
+    expect((await check({})).body).toMatchObject({ verified: true, data: { repoUrl: 'https://github.com/team/web', targetBranch: 'trunk' } });
+    expect((await check({}, owner)).status).toBe(403); // the owner is not a recipient of this report
+    for (const extra of [{ repoName: 'team/app' }, { githubToken: 'ghp_mine' }]) expect((await check(extra)).status).toBe(400);
+    const forged = await as(http().post(`/api/v1/reports/${REPORT}/remediation`), owner).send({ attemptNo: 1, commitSha: 'b'.repeat(40), repoName: 'elsewhere/x' });
+    expect(forged.status).toBe(400);
+
+    const create = (body: object) => as(http().post('/api/v1/programs'), owner).send({ organizationId: ORG, name: 'Second', slug: 'team-second', inScope: ['x.team.test'], ...body });
+    expect((await create({ repository: 'elsewhere/x' })).status).toBe(422);
+    expect((await create({ repository: 'team/web' })).status).toBe(201);
+    expect((await create({ slug: 'team-third' })).status).toBe(201);
+    const made = await db.program.findMany({ where: { slug: { in: ['team-second', 'team-third'] } }, orderBy: { slug: 'asc' } });
+    expect(made.map((p) => [p.githubRepo, p.githubBranch])).toEqual([['team/web', 'trunk'], ['team/app', 'main']]);
+    // Where the code lives is for the team only.
+    expect(JSON.stringify((await http().get('/api/v1/public/programs/team-main')).body)).not.toMatch(/team\/web|github/i);
+  });
+
   it('G-11, G-23: an admin edits and pauses a program; the public page and the report form follow', async () => {
     const patch = (token: string, body: object) => as(http().patch(`/api/v1/programs/${PROGRAM}`), token).send(body);
     expect((await patch(def, { name: 'Nope' })).status).toBe(403);
@@ -296,10 +331,12 @@ describe('Team gaps (live)', () => {
     await move('TRIAGING');
     await move('ACCEPTED');
     expect((await as(http().get(url), owner)).status).toBe(409); // not closed yet
-    await fix({ attemptNo: 1, commitSha: 'b'.repeat(40), targetBranch: 'main', repoName: 'team/app' });
+    await fix({ attemptNo: 1, commitSha: 'b'.repeat(40), targetBranch: 'main' });
     await move('FIX_PROPOSED');
     await fix({ attemptNo: 1, status: 'DEPLOYED', commitSha: 'b'.repeat(40), deploymentEnv: 'Production', deployedVersion: '3.0' });
-    const remediationRecordId = (await db.remediationRecord.findFirstOrThrow({ where: { reportId: REPORT } })).id;
+    const linked = await db.remediationRecord.findFirstOrThrow({ where: { reportId: REPORT } });
+    expect([linked.repoName, linked.targetBranch]).toEqual(['team/web', 'main']);
+    const remediationRecordId = linked.id;
     await move('RETEST_PENDING', { remediationRecordId });
     await move('VERIFIED_INTERNAL', { remediationRecordId, verificationNotesCiphertext: notes, verifierAuthoredFix: false });
 

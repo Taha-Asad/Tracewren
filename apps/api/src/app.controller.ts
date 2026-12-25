@@ -13,7 +13,6 @@ import {
   PostDiscussionDto,
   PostRemediationDto,
   SaveOrgGithubDto,
-  VerifyOrgGithubCommitDto,
 } from './app-mutations.dto.js';
 
 import { buildServiceSecurityTxt } from './security-txt/service-security-txt.js';
@@ -124,15 +123,6 @@ export class AppController {
   @RequireStepUpMfa()
   async saveOrgGithub(@Param('id') orgId: string, @CurrentUser('id') userId: string, @Body() body: SaveOrgGithubDto) {
     return this.appService.saveOrgGithub(orgId, body, userId);
-  }
-
-  @Post('v1/organizations/:id/github/verify-commit')
-  async verifyOrgGithubCommit(
-    @Param('id') orgId: string,
-    @CurrentUser('id') userId: string,
-    @Body() body: VerifyOrgGithubCommitDto,
-  ) {
-    return this.appService.verifyOrgGithubCommit(orgId, userId, body);
   }
 
   /** RFC 9116 file of the service itself, built from its own settings (G-17). 404 until a contact is configured. */

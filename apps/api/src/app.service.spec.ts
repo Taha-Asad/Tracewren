@@ -3,6 +3,7 @@ import * as openpgp from 'openpgp';
 import { ForbiddenException, BadRequestException, ConflictException, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { ReportState } from '@prisma/client';
 import { AppService, computeReportDisplayId } from './app.service.js';
+import { encryptGithubPat } from './crypto/secret-envelope.util.js';
 
 function createMockPrisma() {
   const mock: any = {
@@ -737,16 +738,19 @@ describe('AppService (complete line coverage)', () => {
     const CFG = '-----BEGIN PGP MESSAGE-----\nCFG\n-----END PGP MESSAGE-----';
 
     it('FR-6.1a: proposes attempt N+1 on an ACCEPTED report, supersedes open attempts and audits it', async () => {
+      process.env.TOTP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
       const sha = 'd'.repeat(40);
       const accepted = { id: reportUuid, state: 'ACCEPTED', remediationAttemptNo: 1, organization: org };
       prisma.report.findFirst.mockResolvedValueOnce(accepted).mockResolvedValueOnce(accepted);
-      prisma.$queryRaw.mockResolvedValueOnce([]);
+      prisma.$queryRaw.mockResolvedValueOnce([{ selected_repo: 'acme/api', selected_branch: 'main' }]).mockResolvedValueOnce([{ token_cipher: encryptGithubPat('ghp_saved') }]);
       const github = vi.spyOn(globalThis, 'fetch')
         .mockResolvedValueOnce(new Response(JSON.stringify({ sha, commit: {} })))
         .mockResolvedValueOnce(new Response(JSON.stringify({ status: 'identical' })));
       prisma.remediationRecord.create.mockResolvedValueOnce({ id: 'rem-2', attemptNo: 2, status: 'PROPOSED', evidenceType: 'CODE_COMMIT' });
-      const r = await service.postRemediation('COR-01', { commitSha: sha, repoName: 'acme/api' }, orgId, userId);
+      const r = await service.postRemediation('COR-01', { commitSha: sha, repoName: 'evil/repo' }, orgId, userId);
       expect(github).toHaveBeenCalledTimes(2);
+      // Whatever a caller names, only the connected repository is asked (DEC-047).
+      expect(github.mock.calls.every(([url]) => String(url).includes('/repos/acme/api/'))).toBe(true);
       github.mockRestore();
       expect(r.success).toBe(true);
       expect(prisma.remediationRecord.updateMany).toHaveBeenCalledWith({
@@ -754,7 +758,7 @@ describe('AppService (complete line coverage)', () => {
         data: { status: 'SUPERSEDED' },
       });
       expect(prisma.remediationRecord.create).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ attemptNo: 2, status: 'PROPOSED', commitSha: sha, targetBranch: 'main', verifiedBranchHeadSha: sha, githubSignatureVerified: false }) }),
+        expect.objectContaining({ data: expect.objectContaining({ attemptNo: 2, status: 'PROPOSED', commitSha: sha, repoName: 'acme/api', targetBranch: 'main', verifiedBranchHeadSha: sha, githubSignatureVerified: false }) }),
       );
       expect(prisma.report.update).toHaveBeenCalledWith(expect.objectContaining({ data: { remediationAttemptNo: 2 } }));
       expect(auditService.appendEvent).toHaveBeenCalledWith(
@@ -924,15 +928,6 @@ describe('AppService (complete line coverage)', () => {
       prisma.$executeRaw.mockClear();
       await expect(service.saveOrgGithub('org-acme-cyber', { selectedRepo: 'a/b' }, userId)).rejects.toThrow(BadRequestException);
       expect(prisma.$executeRaw).not.toHaveBeenCalled();
-    });
-
-    it('runs resolveStoredGithubPat inside withTenantContext and fails closed on verifyOrgGithubCommit resolver error (Audit #94)', async () => {
-      prisma.userMembership.findFirst.mockResolvedValue({ userId });
-      prisma.$queryRaw.mockRejectedValueOnce(new Error('RLS tenant context error'));
-      await expect(
-        service.verifyOrgGithubCommit(orgId, userId, { repoName: 'acme/private', commitSha: 'abcdef12' }),
-      ).rejects.toThrow('RLS tenant context error');
-      expect(prisma.withTenantContext).toHaveBeenCalledWith(orgId, expect.any(Function));
     });
   });
 });

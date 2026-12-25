@@ -355,6 +355,8 @@ model Program {
   outOfScopeAssets    String[]          @default([]) @map("out_of_scope_assets") // FR-2.4 OUT_OF_SCOPE asset table
   contactEmail        String?           @map("contact_email") // Public contact address (FR-1.4)
   submissionsPausedAt DateTime?         @map("submissions_paused_at") @db.Timestamptz(3) // New reports are refused while set
+  githubRepo          String?           @map("github_repo") // owner/name: the only repository this program's fixes may come from (DEC-047)
+  githubBranch        String?           @map("github_branch") // Its release branch
 
   // Signed RFC 9116 security.txt manifest (FR-2.1/2.2/2.3): cleartext-signed in the owner's browser
   securityTxtCleartext         String?   @map("security_txt_cleartext")
@@ -686,6 +688,7 @@ model RemediationRecord {
   commitSha                  String?                 @map("commit_sha")
   branchName                 String?                 @map("branch_name")
   targetBranch               String?                 @map("target_branch")
+  repoName                   String?                 @map("repo_name") // Repository the commit was checked in
   verifiedBranchHeadSha      String?                 @map("verified_branch_head_sha")
   githubSignatureVerified    Boolean?                @map("github_signature_verified")
   configHash                 String?                 @map("config_hash")

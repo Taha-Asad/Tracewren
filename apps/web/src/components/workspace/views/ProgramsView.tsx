@@ -37,7 +37,7 @@ export function ProgramsView({ org, data }: { org: Membership; data: WorkspaceDa
           <article key={p.id} className={styles.program}>
             <div>
               <h2>{p.name}{p.paused && <Status kind="wait">Paused</Status>}</h2>
-              <div className={styles.counts}><span>{p.visibility === "PUBLIC" ? "Public" : "Invite only"}</span><span>{p.activeReportsCount} open {p.activeReportsCount === 1 ? "report" : "reports"}</span><span>{p.defendersCount} {p.defendersCount === 1 ? "defender" : "defenders"}</span></div>
+              <div className={styles.counts}><span>{p.visibility === "PUBLIC" ? "Public" : "Invite only"}</span><span>{p.activeReportsCount} open {p.activeReportsCount === 1 ? "report" : "reports"}</span><span>{p.defendersCount} {p.defendersCount === 1 ? "defender" : "defenders"}</span>{p.repository && <span className="u-break">Fixes from {p.repository}</span>}</div>
               <div><h3>In scope</h3>{p.inScope.length ? <ul className={styles.scopeList}>{p.inScope.map((a) => <li key={a} className="u-mono u-break">{a}</li>)}</ul> : <p className="u-sm u-soft">Nothing is listed as in scope.</p>}</div>
               <ProgramSecurityTxtPanel orgId={org.organizationId} programId={p.id} programSlug={p.slug} visibility={p.visibility} canSign={isOwner} />
             </div>

@@ -9,12 +9,11 @@ export interface VerifyGithubCommitInput {
   repoName?: string;
   commitSha?: string;
   targetBranch?: string;
-  githubToken?: string;
 }
 
 /**
  * Executes server-side GitHub REST API v3 commit + branch ancestry verification (SRS FR-6.2a/b)
- * using either an explicit token or the organization's decrypted AES-256-GCM PAT.
+ * using the organization's decrypted AES-256-GCM PAT.
  */
 export async function executeServerGithubCommitCheck(
   input: VerifyGithubCommitInput,
@@ -49,9 +48,8 @@ export async function executeServerGithubCommitCheck(
     Accept: 'application/vnd.github.v3+json',
     'User-Agent': 'BugBountyTracker-Verifier/1.0',
   };
-  const resolvedToken = (input.githubToken || '').trim() || storedPat || '';
-  if (resolvedToken) {
-    headers.Authorization = `Bearer ${resolvedToken}`;
+  if (storedPat) {
+    headers.Authorization = `Bearer ${storedPat}`;
   }
 
   const commitUrl = `${githubApiBase()}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repoSegment)}/commits/${encodeURIComponent(cleanSha)}`;
@@ -101,7 +99,6 @@ export async function executeServerGithubCommitCheck(
 
   return {
     verified: isMergedIntoTargetBranch,
-    usedStoredPat: !input.githubToken?.trim() && Boolean(storedPat),
     data: {
       sha: resolvedSha,
       shortSha: resolvedSha.slice(0, 7),

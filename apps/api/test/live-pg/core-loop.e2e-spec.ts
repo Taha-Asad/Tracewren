@@ -14,7 +14,7 @@ import * as openpgp from 'openpgp';
 import { PrismaClient } from '@prisma/client';
 import { AppModule } from '../../src/app.module.js';
 import { AuditService } from '../../src/audit/audit.service.js';
-import { fakeGithub } from '../setup/live-app.js';
+import { connectGithub, fakeGithub } from '../setup/live-app.js';
 
 const APP_URL = process.env.LIVE_PG_APP_URL || '';
 const SUPER_URL = process.env.LIVE_PG_SUPER_URL || '';
@@ -56,14 +56,14 @@ describe('Live core loop: triage -> fix -> retest failed -> second fix -> verifi
 
   /** FR-6.1a: propose attempt N on the ACCEPTED report, then move it to FIX_PROPOSED. */
   async function propose(attemptNo: number) {
-    const unknown = await remediation({ attemptNo, commitSha: 'f'.repeat(40), targetBranch: 'main', repoName: 'core/loop' });
+    const unknown = await remediation({ attemptNo, commitSha: 'f'.repeat(40), targetBranch: 'main' });
     expect([unknown.status, unknown.body.code]).toEqual([422, 'COMMIT_NOT_FOUND_OR_NOT_ANCESTOR']);
     expect((await superDb.report.findUniqueOrThrow({ where: { id: REPORT } })).state).toBe('ACCEPTED');
-    const res = await remediation({ attemptNo, commitSha: String(attemptNo).repeat(40), targetBranch: 'main', repoName: 'core/loop', remediationNotesCiphertext: notes });
+    const res = await remediation({ attemptNo, commitSha: String(attemptNo).repeat(40), targetBranch: 'main', remediationNotesCiphertext: notes });
     expect(res.status).toBe(201);
     expect((await transition('FIX_PROPOSED')).status).toBe(200);
     // FR-6.2: calling the server directly cannot swap in a commit GitHub does not have.
-    expect((await remediation({ attemptNo, commitSha: 'f'.repeat(40), targetBranch: 'main', repoName: 'core/loop' })).status).toBe(422);
+    expect((await remediation({ attemptNo, commitSha: 'f'.repeat(40), targetBranch: 'main' })).status).toBe(422);
     return res.body.remediation.id as string;
   }
 
@@ -109,6 +109,7 @@ describe('Live core loop: triage -> fix -> retest failed -> second fix -> verifi
     await superDb.program.create({
       data: { id: PROGRAM, organizationId: ORG, name: 'Core', slug: 'core-loop-prog', recoveryPublicKey: publicKey.armor(), policyMarkdown: 'p' },
     });
+    await connectGithub(superDb, ORG, 'core/loop');
     await superDb.report.create({
       data: {
         id: REPORT,
