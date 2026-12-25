@@ -18,7 +18,7 @@
 .asks label:hover span { background: color-mix(in srgb, var(--c-onWashi) 9%, transparent); } .asks input:checked + span { background: var(--c-onWashi); color: var(--c-washi); } .asks input:focus-visible + span { outline: 3px solid var(--c-seal); outline-offset: -4px; }
 
 .levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 12px 0 0; border-top: 1px solid var(--rule); list-style: none; } .levels li { padding: 14px 24px; border-radius: 14px; transition: background-color var(--t-swipe); } .levels li[data-here] { background: var(--c-washi); }
-.levels li > p { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; } .levels :global(.u-sev) { min-height: 32px; margin-left: -10px; padding: 0 10px; border-radius: 8px; font-size: 1.0625rem; font-weight: 600; } .levels :global(.u-sev), .levels :global(.u-sev) * { color: inherit; } .levels li[data-here] :global(.u-sev) { background: var(--c-accent); color: var(--c-onAccent); } .levels :global(.u-sev-bars i) { background: color-mix(in srgb, currentColor 25%, transparent); } .levels :global(.u-sev-bars i[data-on]) { background: currentColor; }
+.levels li > p { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; } .levels :global(.u-sev) { min-height: 32px; margin-left: -10px; padding: 0 10px; border-radius: 8px; font-size: 1.0625rem; font-weight: 600; } .levels :global(.u-sev), .levels :global(.u-sev) * { color: inherit; } .levels li[data-here] :global(.u-sev) { background: var(--c-accent); color: var(--c-onAccent); } .levels li[data-here] :global(.u-sev .u-sev-bars) { color: var(--c-onAccent); } .levels :global(.u-sev-bars i) { background: color-mix(in srgb, currentColor 25%, transparent); } .levels :global(.u-sev-bars i[data-on]) { background: currentColor; }
 .levels small { font-size: var(--type-small); } .levels dl { margin: 8px 0 0; } .levels dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; } .levels dd { margin: 0; font-weight: 600; }
 .more { display: flex; align-items: center; justify-content: space-between; gap: 20px 48px; margin-top: clamp(24px, 3vw, 40px); } .more p { max-width: 62ch; line-height: 1.55; } .more :global(.u-btn) { flex: none; }
 
@@ -33,4 +33,17 @@
 }
 @media (max-width: 960px) and (max-height: 560px) { .track { position: static; } }
 @media (prefers-reduced-motion: reduce) { .bug, .bar::after { transition: none; } .bug svg { animation: none; } }
-@media (max-width: 379px) { .levels { grid-template-columns: minmax(0, 1fr); } }
+
+/* Phones: a slim score strip, answers as one even row of choices, and the time limits as a four-line table */
+@media (max-width: 640px) {
+  .track { padding-block: 10px 4px; } .reading { min-height: 48px; gap: 14px; } .score { font-size: 2.75rem; } .reading strong { font-size: 1.0625rem; line-height: 1.2; }
+  .ruler { padding-top: 48px; margin-inline: 0 12px; } .bug { width: 56px; margin-left: -28px; bottom: 34px; } .bug :global(path) { stroke-width: 7; } .bar { height: 10px; } .ruler > p { height: 22px; margin-top: 3px; }
+  .sheet { padding: 6px 14px; border-radius: 20px; } .asks fieldset { padding: 16px 0; } .asks legend { padding: 0 0 10px; }
+  .asks fieldset > div { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 4px; border-radius: 14px; background: var(--c-washi); } .asks fieldset > div:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .asks label { display: grid; } .asks label span { justify-content: center; padding: 6px 4px; border-radius: 10px; text-align: center; text-wrap: balance; }
+  .levels { grid-template-columns: minmax(0, 1fr); padding: 8px 0; } .levels li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-inline: -8px; padding: 10px 8px; }
+  .levels li > p { display: grid; justify-items: start; gap: 0; } .levels :global(.u-sev) { min-height: 28px; margin-left: 0; padding: 0; } .levels li[data-here] :global(.u-sev) { padding: 0 8px; }
+  .levels dl { display: grid; grid-template-columns: 76px 68px; gap: 8px; margin: 0; } .levels dl > div { display: block; padding: 0; } .levels dt { font-size: var(--type-small); }
+  .more :global(.u-btn) { width: 100%; }
+}
+@media (max-width: 379px) { .asks label span { padding-inline: 2px; font-size: var(--type-small); } }
