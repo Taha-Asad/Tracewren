@@ -17,6 +17,7 @@ const NAV_LINKS = [
   { label: "Learn", href: "/learn" },
   { label: "Programs", href: "/programs" },
   { label: "Security", href: "/security" },
+  { label: "Blog", href: "/blog" },
   { label: "CVSS calculator", href: "/cvss" },
 ];
 

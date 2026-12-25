@@ -30,6 +30,10 @@ is where things are now, a hollow node has not happened.
 `--c-wait` (`#8A5611`) is the warning colour for small text: `#A96B18` reaches only 4.4:1 on white.
 Light is the default. The dark theme uses the same roles and stays behind the theme switch.
 
+**Accent.** `--c-accent` (`#FF6A47`, the coral of the drawings) with `--c-onAccent` words marks the one main action on public
+pages, step numbers, the current menu entry and the severity band in use. Coral words on light grounds use `--c-accentInk`.
+In the workspace main actions stay navy, because red there means danger.
+
 ## Type
 
 Geist, already self-hosted. Weights 400, 500, 600. Display 32 to 40, page heading 26 to 32, section 20 to 24,
@@ -42,8 +46,10 @@ Public pages carry `u-public`, which makes every text size a step larger (body 1
 
 ## Space, shape and depth
 
-4 px steps: 4, 8, 12, 16, 24, 32, 48, 64. Controls 8 px radius, surfaces 12 px. Surfaces have a 1 px rule and no
-shadow; only things that float (menus, dialogs, drawers) cast one.
+4 px steps: 4, 8, 12, 16, 24, 32, 48, 64. Controls 8 to 12 px radius, surfaces 14 px, public cards 20 px
+(`--radius-card`). No square corners and no pills or circles. Depth has four steps: `--shadow-panel` rests on the page,
+`--shadow-card` stands off it, `--shadow-lift` is on top or hovered, `--shadow-night` is for dark grounds. On dark grounds a
+card is also lighter than the ground (`--c-nightCard`), since a shadow alone does not show there.
 
 ## Layout
 
@@ -56,14 +62,17 @@ shadow; only things that float (menus, dialogs, drawers) cast one.
 - **Public pages**: about 60% words, 40% diagrams that explain a process.
 - **Landing page**: the exception to the quiet rules, on purpose. One bug's story as a line-art comic on a night ground
   (`components/landing/comic`). Every later section has its own move, set by `--p` from `Inked`: a bug on the severity ruler,
-  a line dragged across a sealed report, and three stacked cards that can be tampered with. Hard 3 px edges, no radii on panels, paper caption boxes, outlined lettering. The bug is
-  `--c-seal` until a retest passes, then white; nothing else uses that colour except the current step. Scrolling
+  a line dragged across a sealed report, and three stacked cards that can be tampered with. Soft 20 to 32 px corners, layered shadows, paper caption boxes, outlined lettering. The bug is
+  `--c-seal` until a retest passes, then white. Scrolling
   moves a camera over the page of panels, on phones over smaller upright ones; in short windows and with reduced motion
   the panels stack. The `--c-night*`, `--c-seal` and `--c-washi` tokens belong to this page and the Security page only.
 - **Security page**: the same drawing style. It says what we can read, what we cannot, and what we cannot protect against.
   Every claim there must match the code.
 - **Field guide** (`/guide`): a booklet with turning pages, `components/guide`. `turning.ts` decides which page follows; the
   text lives in `pages.tsx`, an even number of pages. `/guide#researchers` and `/guide#teams` open at a part.
+- **Blog** (`/blog`): articles in `components/blog/articles.tsx`; every article names public sources that were opened and read.
+- **Example quotes** (`Voices`): made up, signed with roles, and labelled as examples in the section itself. Keep the label until
+  the quotes are real.
 - **Learn**: both guides are one path down the middle; words and pictures change sides.
 
 ## Rules that do not bend

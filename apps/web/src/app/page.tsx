@@ -5,9 +5,11 @@ import { Hero } from "@/components/landing/Hero";
 import { HowBad } from "@/components/landing/HowBad";
 import styles from "@/components/landing/landing.module.css";
 import { OpenPrograms } from "@/components/landing/OpenPrograms";
+import { FromTheBlog } from "@/components/blog/Cards";
 import { CheckIt } from "@/components/landing/Checks";
 import { Invite, Questions } from "@/components/landing/Proof";
 import { WhatWeHold } from "@/components/landing/Story";
+import { Voices } from "@/components/landing/Voices";
 
 export default function HomePage() {
   return (
@@ -19,7 +21,9 @@ export default function HomePage() {
         <HowBad />
         <WhatWeHold />
         <CheckIt />
+        <Voices />
         <OpenPrograms />
+        <FromTheBlog />
         <Questions />
         <Invite />
       </main>

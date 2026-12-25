@@ -37,8 +37,17 @@
   --c-nightSoft: #AEBBCC;
   --c-nightDim: #41536E;
   --c-seal: #FF6A47;
+  --c-nightCard: #142036;
   --c-washi: #F3EEE2;
+  --c-washiCard: #FCF9F2;
   --c-onWashi: #17263D;
+
+  /* Accent: the coral of the drawings. Fill with navy words on it; --c-accentInk for coral words on light grounds. */
+  --c-accent: #FF6A47;
+  --c-accentHover: #FF8261;
+  --c-onAccent: #14213A;
+  --c-accentInk: #B5391A;
+  --c-accentSoft: #FFE9E2;
 
   /* Meaning. Never used without words beside it. */
   --c-good: #237A57;
@@ -63,6 +72,11 @@
   --g-severity: linear-gradient(90deg, var(--c-sevLow) 0%, var(--c-sevLow) 22%, var(--c-sevMedium) 48%, var(--c-sevHigh) 74%, var(--c-sevCritical) 92%);
 
   --c-scrim: #101D30;
+  /* Depth. panel: rests on the page. card: stands off it. lift: hover, or on top of others. night: on dark grounds. */
+  --shadow-panel: 0 1px 2px rgba(16, 29, 48, 0.05), 0 6px 16px -6px rgba(16, 29, 48, 0.1);
+  --shadow-card: 0 1px 2px rgba(16, 29, 48, 0.06), 0 10px 24px -8px rgba(16, 29, 48, 0.14), 0 28px 48px -20px rgba(16, 29, 48, 0.2);
+  --shadow-lift: 0 2px 4px rgba(16, 29, 48, 0.08), 0 18px 36px -10px rgba(16, 29, 48, 0.22), 0 44px 72px -28px rgba(16, 29, 48, 0.32);
+  --shadow-night: inset 0 1px 0 rgba(237, 242, 248, 0.1), 0 14px 30px -10px rgba(0, 0, 0, 0.55), 0 40px 80px -24px rgba(0, 0, 0, 0.7);
   --shadow-float: 0 12px 32px rgba(16, 29, 48, 0.16), 0 2px 6px rgba(16, 29, 48, 0.08);
 
   --font-sans: var(--font-geist), system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -82,7 +96,7 @@
   --type-caption: 0.8125rem;
   --type-score: 3.5rem;
 
-  --radius-xs: 4px; --radius-sm: 6px; --radius-md: 8px; --radius-lg: 12px;
+  --radius-xs: 4px; --radius-sm: 6px; --radius-md: 8px; --radius-lg: 14px; --radius-card: 20px;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-std: cubic-bezier(0.2, 0, 0, 1);
@@ -134,7 +148,12 @@
   --c-sevHigh: #E39058;
   --c-sevMedium: #D8AE52;
   --c-sevLow: #86B1DB;
+  --c-accentInk: #FF8F72;
+  --c-accentSoft: #3A2422;
   --c-scrim: #04070B;
+  --shadow-panel: inset 0 1px 0 rgba(237, 242, 248, 0.05), 0 6px 16px -6px rgba(0, 0, 0, 0.45);
+  --shadow-card: inset 0 1px 0 rgba(237, 242, 248, 0.07), 0 12px 28px -10px rgba(0, 0, 0, 0.6);
+  --shadow-lift: inset 0 1px 0 rgba(237, 242, 248, 0.09), 0 24px 48px -14px rgba(0, 0, 0, 0.75);
   --shadow-float: 0 16px 40px rgba(0, 0, 0, 0.5);
 }
 

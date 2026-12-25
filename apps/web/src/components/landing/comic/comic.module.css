@@ -12,17 +12,16 @@
 /* The page of panels. Two columns that swap widths, like a printed comic page. */
 .strip { position: relative; background: var(--c-night); color: var(--c-nightLine); }
 .page { margin: 0; padding: 0; list-style: none; }
-.panel { position: relative; overflow: hidden; border: 3px solid var(--c-nightLine); background: var(--c-night); }
+.panel { position: relative; overflow: hidden; border: 1px solid color-mix(in srgb, var(--c-nightLine) 20%, transparent); border-radius: var(--radius-card); --c-night: var(--c-nightCard); background: var(--c-nightCard); box-shadow: var(--shadow-night); }
 .panel svg { display: block; width: 100%; height: 100%; }
 .caption { position: relative; padding: 16px 20px 18px 60px; background: var(--c-washi); color: var(--c-onWashi); }
-.caption > span { position: absolute; left: 18px; top: 17px; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--c-onWashi); font-size: var(--type-small); font-weight: 600; line-height: 1; }
+.caption > span { position: absolute; left: 18px; top: 17px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--c-accent); color: var(--c-onAccent); font-size: var(--type-small); font-weight: 600; line-height: 1; }
 .caption h3 { font-size: 1.375rem; line-height: 1.25; letter-spacing: -0.015em; } .caption p { margin-top: 6px; font-size: var(--type-ui-lg); line-height: 1.5; }
 .end, .rail { display: none; }
 
 /* Stacked: phones, short windows and reduced motion */
 .page { display: grid; gap: 16px; max-width: 760px; margin-inline: auto; padding: 0 var(--gutter) 24px; }
 .panel { display: flex; flex-direction: column; } .panel svg { flex: none; height: auto; aspect-ratio: 1; }
-.caption { border-top: 3px solid var(--c-nightLine); }
 .end { display: grid; gap: 14px; max-width: 760px; margin-inline: auto; padding: 24px var(--gutter) var(--section-y); } .endTitle { font-size: clamp(1.75rem, 1.3rem + 2vw, 2.75rem); font-weight: 600; line-height: 1.1; letter-spacing: -0.03em; } .end p:not(.endTitle) { color: var(--c-nightSoft); line-height: 1.6; } .end :global(.u-btn[data-kind="plain"]) { color: var(--c-nightLine); }
 
 /* Large screens that do not run the camera still get the comic page, with the captions under the drawings */
@@ -33,9 +32,9 @@
   .strip { height: calc(var(--steps) * 90vh + 100vh); }
   .stage { position: sticky; top: 0; height: 100vh; overflow: hidden; }
   .page { position: absolute; left: 0; top: 0; grid-template-columns: 900px 312px 900px; gap: 28px; width: 2168px; max-width: none; margin: 0; padding: 0; transform-origin: 0 0; }
-  .panel { grid-column: auto / span 1; height: 680px; min-height: 0; border-width: 4px; } .panel[data-wide] { grid-column: auto / span 2; }
+  .panel { grid-column: auto / span 1; height: 680px; min-height: 0; border-width: 2px; border-radius: 32px; } .panel[data-wide] { grid-column: auto / span 2; }
   .panel svg { height: 100%; }
-  .caption { position: absolute; left: 24px; top: 24px; z-index: 1; max-width: 390px; border: 0; padding: 20px 24px 22px 70px; } .panel[data-low] .caption { top: auto; bottom: 24px; }
+  .caption { position: absolute; left: 24px; top: 24px; z-index: 1; max-width: 390px; border-radius: 20px; box-shadow: var(--shadow-night); padding: 20px 24px 22px 70px; } .panel[data-low] .caption { top: auto; bottom: 24px; }
   .caption > span { left: 22px; top: 21px; width: 32px; height: 32px; font-size: 1rem; } .caption h3 { font-size: 1.625rem; } .caption p { font-size: 1.125rem; }
   .end { position: absolute; left: max(var(--gutter), calc((100vw - var(--measure)) / 2)); top: 50%; width: 31vw; max-width: 420px; margin: 0; padding: 0; opacity: 0; visibility: hidden; transform: translateY(-46%); transition: opacity var(--t-page), transform var(--t-page), visibility var(--t-page); }
   .strip[data-end] .end { opacity: 1; visibility: visible; transform: translateY(-54%); }

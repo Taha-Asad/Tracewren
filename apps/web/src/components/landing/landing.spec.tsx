@@ -6,6 +6,7 @@ import { ComicStrip } from "./comic/ComicStrip";
 import { CheckIt } from "./Checks";
 import { HowBad } from "./HowBad";
 import { SeamView } from "./SeamView";
+import { Voices } from "./Voices";
 
 describe("comic camera", () => {
   const view = { x: 40, y: 80, w: 1000, h: 600 };
@@ -73,5 +74,9 @@ describe("landing page", () => {
     const { container } = renderWithMantine(<SeamView />);
     fireEvent.change(screen.getByRole("slider", { name: /what your team reads/ }), { target: { value: "80" } });
     expect(container.querySelector<HTMLElement>("[style*='--seam']")?.style.getPropertyValue("--seam")).toBe("80%");
+  });
+  it("says that the quotes are examples", () => {
+    renderWithMantine(<Voices />);
+    expect(screen.getByText(/written by us.*not from real customers/)).toBeTruthy();
   });
 });

@@ -7,7 +7,7 @@ import styles from "@/components/site/site.module.css";
 const INDEX = [
   { title: "I found something", links: [["Find a program", "/programs"], ["Get back to a report", "/report/restore"], ["Guide for researchers", "/learn"], ["The field guide", "/guide"]] },
   { title: "I run a program", links: [["Start a program", "/workspace/new"], ["Guide for teams", "/learn/teams"], ["Sign in", "/auth/login"]] },
-  { title: "About us", links: [["What we can read", "/security"], ["Report a hole in ours", "/security#contact"], ["CVSS calculator", "/cvss"]] },
+  { title: "About us", links: [["What we can read", "/security"], ["Blog and research", "/blog"], ["Report a hole in ours", "/security#contact"], ["CVSS calculator", "/cvss"]] },
 ] as const;
 
 export function Footer() {

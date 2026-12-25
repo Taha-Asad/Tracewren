@@ -3,13 +3,13 @@
 .brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-right: 24px; font-size: 1.1875rem; font-weight: 600; letter-spacing: -0.015em; text-decoration: none; } .brand svg { color: var(--c-brand); }
 .nav { display: flex; gap: 4px; margin-right: auto; }
 .nav a, .side a, .side button:not(:global(.u-iconbtn)) { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-md); background: none; color: var(--c-inkSoft); font: 500 var(--type-ui)/1 var(--font-sans); text-decoration: none; cursor: pointer; transition: background-color var(--t-state), color var(--t-state); }
-.nav a:hover, .side a:hover { background: var(--c-tint2); color: var(--c-ink); } .nav a[aria-current="page"] { color: var(--c-ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 8px; }
+.nav a:hover, .side a:hover { background: var(--c-tint2); color: var(--c-ink); } .nav a[aria-current="page"] { color: var(--c-ink); text-decoration: underline; text-decoration-color: var(--c-accent); text-decoration-thickness: 3px; text-underline-offset: 8px; }
 .side { display: flex; align-items: center; gap: 4px; }
-.side a.cta { padding-inline: 16px; background: var(--c-action); color: var(--c-onAction); } .side a.cta:hover { background: var(--c-actionHover); }
+.side a.cta { padding-inline: 16px; background: var(--c-accent); color: var(--c-onAccent); font-weight: 600; } .side a.cta:hover { background: var(--c-accentHover); }
 .menuButton { display: none !important; }
 .menu { display: grid; }
 .menu a, .menu button { display: flex; align-items: center; min-height: 52px; padding: 0 4px; border: 0; border-bottom: 1px solid var(--c-line); background: none; color: var(--c-ink); font: 500 1.0625rem/1.3 var(--font-sans); text-align: left; text-decoration: none; cursor: pointer; }
-.menu a.menuCta { justify-content: center; margin-top: 24px; border: 0; border-radius: var(--radius-md); background: var(--c-action); color: var(--c-onAction); }
+.menu a.menuCta { justify-content: center; margin-top: 24px; border: 0; border-radius: var(--radius-md); background: var(--c-accent); color: var(--c-onAccent); font-weight: 600; }
 @media (max-width: 960px) { .nav, .wideOnly { display: none !important; } .side { margin-left: auto; } .brand { margin-right: 0; } .side button.menuButton { display: inline-grid !important; place-items: center; width: 44px; padding: 0; color: var(--c-ink); margin-right: -10px; } }
 
 .footer { padding: clamp(40px, 5vw, 64px) 0 20px; } .footer > div { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); gap: 32px 40px; }
