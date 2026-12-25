@@ -61,4 +61,8 @@ async function bootstrap() {
   logger.log(`BugBountyTracker API running on http://127.0.0.1:${port}/api`);
 }
 
-await bootstrap();
+// Not awaited: Vercel takes over the server only after this file has finished loading, so waiting here would hang every request.
+bootstrap().catch((err: unknown) => {
+  new Logger('Bootstrap').error('API failed to start.', err instanceof Error ? err.stack : String(err));
+  process.exit(1);
+});

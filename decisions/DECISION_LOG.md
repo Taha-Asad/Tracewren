@@ -157,6 +157,9 @@
   - Light is the default theme. Colours exist only as tokens. Conversation with the researcher and team notes never share a view.
   - Unchanged: API, database, sign-in and encryption, plus technical names that contain the old name (cookies, storage keys, key-file names, OpenPGP user IDs, GitHub User-Agent). Emails sent by the API still carry the old name.
 
+- **DEC-044 [CONFIRMED-PENDING-AUDIT] Hosting on Vercel as two services, database on Neon (2026-12-25)**
+  `vercel.json` deploys `web` (Next.js) and `api` (NestJS) in one project, region `sin1`. `web` reaches `api` over a private binding (`API_URL`, set by Vercel). The API signs in to Neon as `bbt_runtime_login` (no BYPASSRLS); the owner login is used only for migrations. `NODE_OPTIONS=--experimental-require-module` is required, because `@nestjs/throttler` is CommonJS and NestJS 12 is ESM. `main.ts` must not `await bootstrap()`: on Vercel that hangs every request. Open: the hourly lifecycle job (DEC-028) has no trigger yet.
+
 ---
 
 ## 2. Proposed Decisions (`[PROPOSED]`)
