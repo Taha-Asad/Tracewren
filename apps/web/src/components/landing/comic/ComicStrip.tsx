@@ -11,7 +11,8 @@ const MOVES = "(prefers-reduced-motion: no-preference) and (scripting: enabled)"
 const WIDE = `(min-width: 1024px) and (min-height: 620px) and ${MOVES}`;
 const PHONE = `(max-width: 1023px) and (min-height: 540px) and ${MOVES}`;
 const LAST = PANELS.length;
-const HEADER = 65;
+/** The header covers this much: an ordinary bar on phones, a floating one above 960 px. */
+const headerOf = (vw: number) => (vw > 960 ? 78 : 65);
 
 /**
  * One report as a page of six panels. The page is pinned and scrolling moves a camera from panel to panel,
@@ -52,6 +53,7 @@ export function ComicStrip() {
       const vh = stage.clientHeight, vw = document.documentElement.clientWidth, foot = rail.current?.offsetHeight ?? 0, track = section.offsetHeight - vh;
       const t = top > 0 ? -top / vh : Math.min(1, -top / track) * LAST;
       const side = phone.matches ? 12 : 40, most = phone.matches ? 2 : 1.3;
+      const HEADER = headerOf(vw);
       const view: Box = { x: side, y: HEADER + 12, w: vw - side * 2, h: vh - HEADER - foot - 20 };
       const boxes = panels.map((p) => ({ x: p.offsetLeft, y: p.offsetTop, w: p.offsetWidth, h: p.offsetHeight }));
       // The last shot leaves room for the closing words: beside the page, or under it on phones.

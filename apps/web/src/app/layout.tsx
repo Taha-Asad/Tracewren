@@ -50,7 +50,7 @@ export default async function RootLayout({
   // Reading the request headers renders every route per request, which nonce-based CSP requires (NFR-05).
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <html lang="en" {...mantineHtmlProps} className={`${geist.variable} ${geistMono.variable}`}>
+    <html lang="en" data-scroll-behavior="smooth" {...mantineHtmlProps} className={`${geist.variable} ${geistMono.variable}`}>
       <head>
         <ColorSchemeScript defaultColorScheme="light" nonce={nonce} />
       </head>

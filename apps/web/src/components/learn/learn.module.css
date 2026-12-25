@@ -6,7 +6,7 @@
 .path li:nth-child(even) { grid-template-areas: "picture number words"; }
 .path li::before { content: ""; position: absolute; left: calc(50% - 1.5px); top: 0; bottom: 0; width: 3px; background: var(--c-action); transform: scaleY(min(1, var(--p, 1) * 1.8)); transform-origin: 50% 0; }
 .path li:first-child::before { top: 50%; } .path li:last-child::before { bottom: 50%; }
-.number { grid-area: number; justify-self: center; position: relative; z-index: 1; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--c-accent); color: var(--c-onAccent); box-shadow: 0 10px 20px -8px color-mix(in srgb, var(--c-accent) 70%, transparent); font-size: 1.25rem; font-weight: 600; }
+.number { grid-area: number; justify-self: center; position: relative; z-index: 1; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--c-accent); color: var(--c-onAccent); font-size: 1.25rem; font-weight: 600; }
 .words { grid-area: words; justify-self: end; display: grid; gap: 12px; justify-items: start; max-width: 480px; } .words h2 { font-size: clamp(1.5rem, 1.3rem + 0.9vw, 2rem); line-height: 1.15; }
 .picture { grid-area: picture; justify-self: start; display: grid; place-items: center; padding: 20px 28px; border-radius: var(--radius-card); background: var(--c-white); box-shadow: var(--shadow-card); transform: translateY(calc((1 - var(--p, 1)) * 56px)); }
 .path li:nth-child(even) .words { justify-self: start; } .path li:nth-child(even) .picture { justify-self: end; }

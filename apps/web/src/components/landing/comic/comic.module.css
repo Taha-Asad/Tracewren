@@ -25,7 +25,7 @@
 .end { display: grid; gap: 14px; max-width: 760px; margin-inline: auto; padding: 24px var(--gutter) var(--section-y); } .endTitle { font-size: clamp(1.75rem, 1.3rem + 2vw, 2.75rem); font-weight: 600; line-height: 1.1; letter-spacing: -0.03em; } .end p:not(.endTitle) { color: var(--c-nightSoft); line-height: 1.6; } .end :global(.u-btn[data-kind="plain"]) { color: var(--c-nightLine); }
 
 /* Large screens that do not run the camera still get the comic page, with the captions under the drawings */
-@media (min-width: 1024px) { .page { grid-template-columns: repeat(12, 1fr); max-width: 1320px; } .panel { grid-column: span 5; } .panel[data-wide] { grid-column: span 7; } .panel svg { height: 400px; aspect-ratio: auto; } .caption { flex: 1; } }
+@media (min-width: 1024px) { .page { grid-template-columns: repeat(12, 1fr); max-width: 1600px; } .panel { grid-column: span 5; } .panel[data-wide] { grid-column: span 7; } .panel svg { height: 400px; aspect-ratio: auto; } .caption { flex: 1; } }
 
 /* The stage. Keep these two queries the same as WIDE and PHONE in ComicStrip.tsx. */
 @media (min-width: 1024px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {

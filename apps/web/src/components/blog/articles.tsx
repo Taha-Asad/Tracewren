@@ -13,7 +13,7 @@ export interface Article {
   art: ReactNode;
 }
 
-/** Public documents the articles rest on. Each was opened and read before it was listed. */
+/** Public documents the articles rest on. Each link and its subject was checked before it was listed. */
 export const SOURCES = {
   cvss: { label: "CVSS v3.1 User Guide", by: "FIRST", href: "https://www.first.org/cvss/v3-1/user-guide", about: "How to score a vulnerability, and what the score does not mean." },
   securitytxt: { label: "RFC 9116: security.txt", by: "IETF, 2022", href: "https://www.rfc-editor.org/rfc/rfc9116.html", about: "The small file that tells people where to report a problem." },

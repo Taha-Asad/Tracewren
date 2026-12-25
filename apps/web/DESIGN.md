@@ -47,8 +47,10 @@ Public pages carry `u-public`, which makes every text size a step larger (body 1
 ## Space, shape and depth
 
 4 px steps: 4, 8, 12, 16, 24, 32, 48, 64. Controls 8 to 12 px radius, surfaces 14 px, public cards 20 px
-(`--radius-card`). No square corners and no pills or circles. Depth has four steps: `--shadow-panel` rests on the page,
-`--shadow-card` stands off it, `--shadow-lift` is on top or hovered, `--shadow-night` is for dark grounds. On dark grounds a
+(`--radius-card`). No square corners and no pills or circles. Depth has steps: `--shadow-panel` rests on the page,
+`--shadow-card` stands off it, `--shadow-lift` is on top or hovered, `--shadow-night` is for dark grounds and `--shadow-paper`
+(warm) for cream ones. A shadow never reaches the next card. Prefer one large card with rules inside to a row of small ones.
+Coral is never the ground of a whole section. On dark grounds a
 card is also lighter than the ground (`--c-nightCard`), since a shadow alone does not show there.
 
 ## Layout
@@ -70,7 +72,11 @@ card is also lighter than the ground (`--c-nightCard`), since a shadow alone doe
   Every claim there must match the code.
 - **Field guide** (`/guide`): a booklet with turning pages, `components/guide`. `turning.ts` decides which page follows; the
   text lives in `pages.tsx`, an even number of pages. `/guide#researchers` and `/guide#teams` open at a part.
-- **Blog** (`/blog`): articles in `components/blog/articles.tsx`; every article names public sources that were opened and read.
+- **Header**: a navy bar floating over every public page, links centred, with a Learn panel grouped by who is asking. Below
+  960 px it is a plain bar with a drawer. Pages leave `--header` free at the top.
+- **Going to another page**: `PageTurn` is the outermost element of a public page, and the header stays put. The new page slides up over the old
+  one in 560 ms. Blog pictures grow from the card into the article. Workspace pages switch at once.
+- **Blog** (`/blog`): articles in `components/blog/articles.tsx`; every article names public sources whose link and subject were checked.
 - **Example quotes** (`Voices`): made up, signed with roles, and labelled as examples in the section itself. Keep the label until
   the quotes are real.
 - **Learn**: both guides are one path down the middle; words and pictures change sides.

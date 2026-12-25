@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
+import { PageTurn } from "@/components/site/PageTurn";
 import { At, Beetle, Drum, Frame, Glass, Jar, Key, Line, Padlock, Roll } from "@/components/landing/comic/ink";
 import { Inked } from "@/components/landing/Inked";
-import night from "@/components/landing/landing.module.css";
 import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { SecurityContact } from "./SecurityContact";
@@ -45,47 +45,49 @@ const LIMITS: Array<[string, string]> = [
 
 export function SecurityPage() {
   return (
-    <div id="top" className="u-public">
-      <div className={night.night}><Navbar /></div>
-      <main id="content">
-        <section className={styles.top}>
-          <div className="u-wrap">
-            <div className={styles.topWords}><h1>We hold the jar. You hold the key.</h1><p className="u-lead">Follow one report from the person who writes it to the person who fixes it. It is open at both ends and closed the whole way between.</p></div>
-            <ol className={styles.journey}>
-              {JOURNEY.map((s, i) => <Inked as="li" key={s.title}><Art>{s.art}</Art><h2><span>{i + 1}</span>{s.title}</h2><p>{s.text}</p></Inked>)}
-            </ol>
-          </div>
-        </section>
-        <section className={styles.split} aria-labelledby="split-title">
-          <h2 id="split-title" className="u-sr">What we can read and what we cannot</h2>
-          <div>
-            <h3>On the label. <span>We can read this.</span></h3>
-            <dl>{LABEL.map(([what, why]) => <div key={what}><dt>{what}</dt><dd>{why}</dd></div>)}</dl>
-          </div>
-          <div>
-            <h3>In the jar. <span>We can’t.</span></h3>
-            <ul>{SEALED.map((s) => <li key={s}><Icon name="lock" size={26} />{s}</li>)}</ul>
-          </div>
-        </section>
-        <section className={`u-wrap ${styles.look}`}>
-          <div><h2>See it from our side.</h2><p className="u-lead u-soft">The same example report, before and after it reaches us.</p></div>
-          <SealedView />
-        </section>
-        <section className={styles.keys}>
-          <div className="u-wrap">
-            <h2>Three keys.<br />We have none of them.</h2>
-            <div>{KEYS.map((k) => <Inked as="article" key={k.title}><Art>{k.art}</Art><div><h3>{k.title}</h3><p>{k.text}</p></div></Inked>)}</div>
-          </div>
-        </section>
-        <section className={`u-wrap ${styles.limits}`}>
-          <div><h2>What we can’t protect you from.</h2><p className="u-lead u-soft">No system covers everything. These are the gaps we know about.</p></div>
-          <dl>{LIMITS.map(([what, why]) => <div key={what}><dt>{what}</dt><dd>{why}</dd></div>)}</dl>
-        </section>
-        <section id="contact" className={styles.close}>
-          <div className="u-wrap"><div><h2>Found a hole in ours?</h2><ButtonLink href="/guide#researchers" size="lg" kind="plain" trail="arrow">How to report it well</ButtonLink></div><SecurityContact /></div>
-        </section>
-      </main>
-      <Footer />
-    </div>
+    <PageTurn>
+      <div id="top" className="u-public">
+        <Navbar />
+        <main id="content">
+          <section className={styles.top}>
+            <div className="u-wrap">
+              <div className={styles.topWords}><h1>We hold the jar. You hold the key.</h1><p className="u-lead">Follow one report from the person who writes it to the person who fixes it. It is open at both ends and closed the whole way between.</p></div>
+              <ol className={styles.journey}>
+                {JOURNEY.map((s, i) => <Inked as="li" key={s.title}><Art>{s.art}</Art><h2><span>{i + 1}</span>{s.title}</h2><p>{s.text}</p></Inked>)}
+              </ol>
+            </div>
+          </section>
+          <section className={styles.split} aria-labelledby="split-title">
+            <h2 id="split-title" className="u-sr">What we can read and what we cannot</h2>
+            <div>
+              <h3>On the label. <span>We can read this.</span></h3>
+              <dl>{LABEL.map(([what, why]) => <div key={what}><dt>{what}</dt><dd>{why}</dd></div>)}</dl>
+            </div>
+            <div>
+              <h3>In the jar. <span>We can’t.</span></h3>
+              <ul>{SEALED.map((s) => <li key={s}><Icon name="lock" size={26} />{s}</li>)}</ul>
+            </div>
+          </section>
+          <section className={`u-wrap ${styles.look}`}>
+            <div><h2>See it from our side.</h2><p className="u-lead u-soft">The same example report, before and after it reaches us.</p></div>
+            <SealedView />
+          </section>
+          <section className={styles.keys}>
+            <div className="u-wrap">
+              <h2>Three keys.<br />We have none of them.</h2>
+              <div>{KEYS.map((k) => <Inked as="article" key={k.title}><Art>{k.art}</Art><div><h3>{k.title}</h3><p>{k.text}</p></div></Inked>)}</div>
+            </div>
+          </section>
+          <section className={`u-wrap ${styles.limits}`}>
+            <div><h2>What we can’t protect you from.</h2><p className="u-lead u-soft">No system covers everything. These are the gaps we know about.</p></div>
+            <dl>{LIMITS.map(([what, why]) => <div key={what}><dt>{what}</dt><dd>{why}</dd></div>)}</dl>
+          </section>
+          <section id="contact" className={styles.close}>
+            <div className="u-wrap"><div><h2>Found a hole in ours?</h2><ButtonLink href="/guide#researchers" size="lg" kind="plain" trail="arrow">How to report it well</ButtonLink></div><SecurityContact /></div>
+          </section>
+        </main>
+        <Footer />
+      </div>
+    </PageTurn>
   );
 }

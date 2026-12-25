@@ -30,6 +30,7 @@ export function HowBad() {
             <p><span>0</span><span>4</span><span>7</span><span>9</span><span>10</span></p>
           </div>
         </div>
+        <div className={styles.sheet}>
         <div className={styles.asks}>
           {QUESTIONS.filter((q) => ASKED.includes(q.key)).map((q) => (
             <fieldset key={q.key}>
@@ -50,6 +51,7 @@ export function HowBad() {
             </li>
           ); })}
         </ul>
+        </div>
         <div className={styles.more}>
           <p>This short version assumes the other four answers: it works every time, needs nobody’s help, stays in one system and takes nothing down.</p>
           <ButtonLink href="/cvss" size="lg">Use all eight questions</ButtonLink>

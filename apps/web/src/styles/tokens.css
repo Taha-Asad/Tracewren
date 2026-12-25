@@ -71,12 +71,16 @@
   /* The only gradient: the severity scale, placed on the standard's limits 4, 7 and 9 */
   --g-severity: linear-gradient(90deg, var(--c-sevLow) 0%, var(--c-sevLow) 22%, var(--c-sevMedium) 48%, var(--c-sevHigh) 74%, var(--c-sevCritical) 92%);
 
+  /* Room the floating header needs at the top of a page. On phones it is an ordinary bar and needs none. */
+  --header: 0px;
   --c-scrim: #101D30;
-  /* Depth. panel: rests on the page. card: stands off it. lift: hover, or on top of others. night: on dark grounds. */
-  --shadow-panel: 0 1px 2px rgba(16, 29, 48, 0.05), 0 6px 16px -6px rgba(16, 29, 48, 0.1);
-  --shadow-card: 0 1px 2px rgba(16, 29, 48, 0.06), 0 10px 24px -8px rgba(16, 29, 48, 0.14), 0 28px 48px -20px rgba(16, 29, 48, 0.2);
-  --shadow-lift: 0 2px 4px rgba(16, 29, 48, 0.08), 0 18px 36px -10px rgba(16, 29, 48, 0.22), 0 44px 72px -28px rgba(16, 29, 48, 0.32);
-  --shadow-night: inset 0 1px 0 rgba(237, 242, 248, 0.1), 0 14px 30px -10px rgba(0, 0, 0, 0.55), 0 40px 80px -24px rgba(0, 0, 0, 0.7);
+  /* Depth, lit from above: a hairline that finds the edge, a tight contact shadow, one wide soft one. It must never reach the next
+     card. panel: rests on the page. card: stands off it. lift: hover, or on top of others. night and paper: on those grounds. */
+  --shadow-panel: 0 0 0 1px rgba(16, 29, 48, 0.06), 0 1px 2px rgba(16, 29, 48, 0.04);
+  --shadow-card: 0 0 0 1px rgba(16, 29, 48, 0.05), 0 1px 2px rgba(16, 29, 48, 0.05), 0 12px 24px -16px rgba(16, 29, 48, 0.16);
+  --shadow-lift: 0 0 0 1px rgba(16, 29, 48, 0.05), 0 2px 4px rgba(16, 29, 48, 0.04), 0 24px 40px -24px rgba(16, 29, 48, 0.24);
+  --shadow-night: inset 0 1px 0 rgba(237, 242, 248, 0.08), 0 0 0 1px rgba(237, 242, 248, 0.06), 0 20px 32px -20px rgba(0, 0, 0, 0.6);
+  --shadow-paper: 0 0 0 1px rgba(92, 68, 28, 0.08), 0 1px 2px rgba(92, 68, 28, 0.07), 0 18px 30px -20px rgba(92, 68, 28, 0.28);
   --shadow-float: 0 12px 32px rgba(16, 29, 48, 0.16), 0 2px 6px rgba(16, 29, 48, 0.08);
 
   --font-sans: var(--font-geist), system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -105,7 +109,8 @@
   /* 4 px steps */
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px; --space-12: 48px; --space-16: 64px;
   --gutter: clamp(16px, 2.4vw, 32px);
-  --measure: 1240px;
+  /* With the gutters, pages stop at 1600 px */
+  --measure: 1536px;
   --section-y: clamp(56px, 6.5vw, 96px);
   --sidebar: 248px;
   --topbar: 60px;
@@ -160,3 +165,5 @@
 @media (prefers-reduced-motion: reduce) {
   :root { --t-state: 1ms; --t-swipe: 1ms; --t-page: 1ms; --t-seal: 1ms; }
 }
+
+@media (min-width: 961px) { :root { --header: 88px; } }

@@ -1,9 +1,11 @@
+import { ViewTransition } from "react";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/Button";
 import { ARTICLES, day, minutes, type Article } from "./articles";
 import styles from "./blog.module.css";
 
-const Picture = ({ article }: { article: Article }) => <svg viewBox="0 0 480 250" aria-hidden="true" focusable="false">{article.art}</svg>;
+/** The same picture on the card and in the article, so it grows from one into the other. */
+const Picture = ({ article }: { article: Article }) => <ViewTransition name={`art-${article.slug}`} share="art-grow" default="none"><svg viewBox="0 0 480 250" aria-hidden="true" focusable="false">{article.art}</svg></ViewTransition>;
 const Facts = ({ article }: { article: Article }) => <small><time dateTime={article.date}>{day(article.date)}</time>, {minutes(article)} min read</small>;
 
 /** One large article and the rest beside it. The whole card is the link. */

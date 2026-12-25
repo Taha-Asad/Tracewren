@@ -1,9 +1,9 @@
 /* A booklet on a dark desk. The spine is the middle of .book; a leaf lies in the right half and swings over it. */
-.desk { padding: clamp(24px, 3.4vw, 44px) 0 clamp(32px, 4vw, 56px); background: var(--c-night); color: var(--c-nightLine); overflow-x: clip; }
+.desk { padding: calc(var(--header) + clamp(16px, 2vw, 28px)) 0 clamp(32px, 4vw, 56px); background: var(--c-night); color: var(--c-nightLine); overflow-x: clip; }
 .frame { width: 100%; max-width: 1200px; margin-inline: auto; padding-inline: var(--gutter); perspective: 2600px; }
 .book { display: grid; grid-template-columns: 1fr 1fr; transform-style: preserve-3d; } .book[data-shut="front"] { transform: translateX(-25%); } .book[data-shut="back"] { transform: translateX(25%); }
 .leaf { grid-area: 1 / 2; z-index: var(--z); display: grid; transform-style: preserve-3d; transform-origin: 0 50%; } .leaf[data-over] { transform: rotateY(-180deg); }
-.page { grid-area: 1 / 1; display: grid; min-width: 0; min-height: min(740px, calc(100vh - 252px)); border: 1px solid color-mix(in srgb, var(--c-onWashi) 22%, transparent); border-radius: 6px 22px 22px 6px; background: var(--c-washi); color: var(--c-onWashi); backface-visibility: hidden; --c-nightLine: var(--c-onWashi); --c-night: var(--c-washi); --c-brand: var(--c-onWashi); --c-accentInk: var(--c-onWashi); } .page[data-back] { transform: rotateY(180deg); border-radius: 22px 6px 6px 22px; }
+.page { grid-area: 1 / 1; display: grid; min-width: 0; min-height: min(740px, calc(100vh - 262px)); border: 1px solid color-mix(in srgb, var(--c-onWashi) 22%, transparent); border-radius: 6px 22px 22px 6px; background: var(--c-washi); color: var(--c-onWashi); backface-visibility: hidden; --c-nightLine: var(--c-onWashi); --c-night: var(--c-washi); --c-brand: var(--c-onWashi); --c-accentInk: var(--c-onWashi); } .page[data-back] { transform: rotateY(180deg); border-radius: 22px 6px 6px 22px; }
 /* Only the bottom leaf of each pile casts a shadow, or eight of them would add up to a black hole */
 .leaf:last-child > .page:first-child, .leaf:first-child > .page[data-back] { box-shadow: var(--shadow-night); }
 .page:has(> .cover) { border-color: var(--c-lineDeep); background: var(--c-deep2); } .page > * { border-radius: inherit; }

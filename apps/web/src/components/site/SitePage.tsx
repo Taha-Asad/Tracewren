@@ -1,16 +1,19 @@
 import type { ReactNode } from "react";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
+import { PageTurn } from "@/components/site/PageTurn";
 import styles from "./site.module.css";
 
 /** Header, one content column and footer for every public page except the landing page. */
 export function SitePage({ children, footer = true }: { children: ReactNode; footer?: boolean }) {
   return (
-    <div className={`u-public ${styles.page}`} id="top">
-      <Navbar />
-      <main id="content" className={`u-wrap ${styles.content}`}>{children}</main>
-      {footer && <Footer />}
-    </div>
+    <PageTurn>
+      <div className={`u-public ${styles.page}`} id="top">
+        <Navbar />
+        <main id="content" className={`u-wrap ${styles.content}`}>{children}</main>
+        {footer && <Footer />}
+      </div>
+    </PageTurn>
   );
 }
 
