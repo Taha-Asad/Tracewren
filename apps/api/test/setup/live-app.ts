@@ -106,3 +106,12 @@ export async function jsonServer(handler: (url: URL, headers: Record<string, unk
   });
   return { url: await listen(server), close: () => server.close() };
 }
+
+/** GitHub for the commit check: every commit exists on every branch, except the one made of f's. */
+export function fakeGithub() {
+  return jsonServer((url) => {
+    const sha = /\/commits\/([0-9a-f]{40})$/.exec(url.pathname)?.[1];
+    if (sha) return sha === 'f'.repeat(40) ? { status: 404, body: { message: 'Not Found' } } : { body: { sha, commit: { message: 'Fix', verification: { verified: false } } } };
+    return { body: { status: 'ahead', ahead_by: 1, behind_by: 0, total_commits: 1, commits: [{ sha: 'e'.repeat(40) }] } };
+  });
+}

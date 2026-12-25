@@ -13,7 +13,8 @@ import { quotaCodeFromError } from './database/quota-errors.js';
 import { OperationalLabel, Prisma, ReportState } from '@prisma/client';
 import * as crypto from 'crypto';
 import { fetchPublicPrograms, fetchPublicProgramBySlug } from './public-programs.helper.js';
-import { saveRemediationRecord } from './reports/remediation-record.helper.js';
+import { proveCommit } from './reports/commit-proof.js';
+import { needsCommitProof, saveRemediationRecord } from './reports/remediation-record.helper.js';
 import { extractOpenPgpV6KeyFingerprintsFromArmor, parseOpenPgpV6EncryptedMessage } from './crypto/openpgp-envelope.helper.js';
 import { AuditService } from './audit/audit.service.js';
 import { VerifyGithubCommitInput } from './crypto/github-verify.helper.js';
@@ -757,6 +758,8 @@ export class AppService {
           evidenceType: record.evidenceType,
           commitSha: record.commitSha,
           targetBranch: record.targetBranch,
+          verifiedBranchHeadSha: record.verifiedBranchHeadSha ?? null,
+          githubSignatureVerified: record.githubSignatureVerified ?? null,
           deploymentEnv: record.deploymentEnv,
           deployedVersion: record.deployedVersion,
           deployedAt: record.deployedAt?.toISOString() || null,
@@ -784,11 +787,12 @@ export class AppService {
     actorUserId: string | null = null,
   ): Promise<{ success: boolean; remediation: any }> {
     try {
+      const proof = await this.proveFixCommit(reportId, body, organizationId);
       return await this.runWithTenant(organizationId, async (tx) => {
         const report = await this.findReportInTx(tx, reportId, organizationId);
         if (!report) throw new NotFoundException(`Report ${reportId} not found.`);
         const record = await saveRemediationRecord(tx as unknown as Prisma.TransactionClient, this.auditService, {
-          report, organizationId, actorUserId, body,
+          report, organizationId, actorUserId, body, proof,
         });
         return { success: true, remediation: record };
       });
@@ -797,6 +801,24 @@ export class AppService {
       this.logger.warn(`Failed to save remediation in DB: ${err instanceof Error ? err.message : String(err)}`);
       throw new InternalServerErrorException('Failed to persist remediation.');
     }
+  }
+
+  /** FR-6.2: asks GitHub about a newly named commit, between two short transactions so none stays open meanwhile. */
+  private async proveFixCommit(reportId: string, body: any, organizationId: string) {
+    const isConfig = body.evidenceType === 'CONFIG_INFRASTRUCTURE' || body.evidenceType === 'CONFIG_SNAPSHOT';
+    if (isConfig || !/^[0-9a-f]{7,40}$/i.test(body.commitSha?.trim() || '')) return null;
+    const active = await this.runWithTenant(organizationId, async (tx) => {
+      const report = await this.findReportInTx(tx, reportId, organizationId);
+      if (!report) throw new NotFoundException(`Report ${reportId} not found.`);
+      // In any other state, or with a deployment before a proposal, the write below is refused anyway.
+      if (report.state === 'ACCEPTED') return body.status === 'DEPLOYED' ? undefined : null;
+      if (report.state !== 'FIX_PROPOSED') return undefined;
+      return tx.remediationRecord.findUnique({ where: { reportId_attemptNo: { reportId: report.id, attemptNo: report.remediationAttemptNo } } });
+    });
+    if (active === undefined || !needsCommitProof(body, active)) return null;
+    const token = body.githubToken?.trim() || (await decryptStoredGithubPat(this.prisma, organizationId));
+    const repoName = body.repoName?.trim() || (await loadOrgGithubConfig(this.prisma, this.logger, organizationId))?.selectedRepo;
+    return proveCommit({ repoName, commitSha: body.commitSha.trim(), targetBranch: body.targetBranch, token });
   }
 
   async getOrgGithub(orgId: string, userId: string): Promise<any> {

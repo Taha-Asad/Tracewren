@@ -24,6 +24,7 @@ const { KEY, PASS } = state;
   const live = async (v) => { await o.click('It is live'); await o.fill('Version or tag', v); await o.click('Ask for a retest'); await o.see('Waiting for the retest.', { timeout: 15000 }); };
   await check('G-07/08/10', 'commit list from the server; the failed retest comes back and the used commit is blocked', async () => {
     await o.click('Accept'); const rest = o.page.getByRole('button', { name: /^Confirm: accept/ }); await rest.click(); await o.see('Fix it, then link the fix.');
+    const forged = await o.page.request.post(`${BASE}/api/v1/reports/${sql(`select id from reports where display_id='${state.privDisplay}'`)}/remediation`, { headers: { origin: BASE }, data: { commitSha: 'f'.repeat(40), targetBranch: 'main', repoName: 'acme/api' } }); eq(forged.status(), 422);
     await linkFix(0); await live('2.4.0');
     await r.see(/does 2.4.0 fix it/, { timeout: 15000 }); await r.page.getByText('It still happens').click(); await r.fill('What did you see?', 'Still fetches the file.'); await r.page.getByRole('button', { name: 'Seal and send' }).first().click();
     await o.see('Fix it, then link the fix.', { timeout: 20000 }); await o.shot('after-failed-retest');
@@ -32,7 +33,7 @@ const { KEY, PASS } = state;
     await linkFix(1, true); await o.click('Cancel this fix'); await o.fill('Why?', 'Wrong branch.'); await o.click('Cancel the fix'); await o.see('Fix it, then link the fix.', { timeout: 15000 });
   });
   await check('FR-6.3', 'a sealed configuration can be the fix; the researcher confirms it works', async () => {
-    await o.click('Link a fix'); await o.click('A configuration'); await o.fill('The configuration that fixes it', 'deny file://'); await o.click('Seal and link this fix'); await o.see('Is the fix live?', { timeout: 20000 }); await live('2.4.1');
+    await o.click('Link a fix'); await o.click('A configuration'); await o.see('GitHub does not check this.'); await o.fill('The configuration that fixes it', 'deny file://'); await o.click('Seal and link this fix'); await o.see('Is the fix live?', { timeout: 20000 }); await live('2.4.1');
     await r.see(/does 2.4.1 fix it/, { timeout: 15000 }); await r.page.getByText('It is fixed').click(); await r.fill('What did you see?', 'Blocked now.'); await r.page.getByRole('button', { name: 'Seal and send' }).first().click();
     await r.see('Fixed, and you proved it.', { timeout: 20000 }); await o.see(/Verified by the researcher/i, { timeout: 20000 });
   });

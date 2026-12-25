@@ -41,6 +41,9 @@ describe('Team gaps (live)', () => {
     github = await jsonServer((url, headers) => {
       githubSeen.push({ path: url.pathname + url.search, auth: headers.authorization });
       if (githubStatus !== 200) return { status: githubStatus, body: { message: 'secret detail' } };
+      const one = /\/commits\/([0-9a-f]{40})$/.exec(url.pathname)?.[1];
+      if (one) return { body: { sha: one, commit: { message: 'Fix' } } };
+      if (url.pathname.includes('/compare/')) return { body: { status: 'identical' } };
       const n = url.searchParams.get('page') === '1' ? 30 : 2;
       return {
         body: Array.from({ length: n }, (_, i) => ({
@@ -293,7 +296,7 @@ describe('Team gaps (live)', () => {
     await move('TRIAGING');
     await move('ACCEPTED');
     expect((await as(http().get(url), owner)).status).toBe(409); // not closed yet
-    await fix({ attemptNo: 1, commitSha: 'b'.repeat(40), targetBranch: 'main' });
+    await fix({ attemptNo: 1, commitSha: 'b'.repeat(40), targetBranch: 'main', repoName: 'team/app' });
     await move('FIX_PROPOSED');
     await fix({ attemptNo: 1, status: 'DEPLOYED', commitSha: 'b'.repeat(40), deploymentEnv: 'Production', deployedVersion: '3.0' });
     const remediationRecordId = (await db.remediationRecord.findFirstOrThrow({ where: { reportId: REPORT } })).id;

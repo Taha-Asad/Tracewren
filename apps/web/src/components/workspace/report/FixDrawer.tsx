@@ -70,7 +70,7 @@ function FixForm({ report, organizationId, tried, onDone }: { report: ReportItem
         setChecked(result.data);
         return;
       }
-      await proposeFix(report, { commitSha: checked.sha || sha, targetBranch: branch });
+      await proposeFix(report, { commitSha: checked.sha || sha, targetBranch: branch, repoName: repo, githubToken: token || undefined });
       onDone();
     } catch (err) {
       setError(err instanceof Error ? err.message : "The fix was not linked.");
@@ -87,6 +87,7 @@ function FixForm({ report, organizationId, tried, onDone }: { report: ReportItem
         connected !== null ? <CommitList organizationId={organizationId} report={report} connected={connected} repo={repo} onRepo={change(setRepo)} branch={branch} onBranch={change(setBranch)} sha={sha} onSha={change(setSha)} token={token} onToken={change(setToken)} tried={tried} /> : <p role="status">Opening your repository settings</p>
       ) : (
         <>
+          <Note kind="info" title="GitHub does not check this.">Use it for a change that has no commit, such as a firewall rule. It is sealed and recorded, and the retest shows whether it works. If you changed code, choose A commit.</Note>
           <Textarea label="The configuration that fixes it" description="A firewall rule, a policy or a server setting. Sealed on this device, up to 160 KiB." autosize minRows={8} maxRows={18} value={config} onChange={(e) => setConfig(e.currentTarget.value)} spellCheck={false} />
           <Textarea label="Note for the team (optional)" autosize minRows={2} value={notes} onChange={(e) => setNotes(e.currentTarget.value)} />
         </>

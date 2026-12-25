@@ -58,7 +58,14 @@ export async function executeServerGithubCommitCheck(
   const commitRes = await fetch(commitUrl, { headers, signal: AbortSignal.timeout(10000) });
 
   if (!commitRes.ok) {
-    if (commitRes.status === 403 && commitRes.headers.get('x-ratelimit-remaining') === '0') {
+    // FR-6.4: GitHub sends 429 or 403 when it limits requests; only the headers or the message tell them apart.
+    const limited =
+      commitRes.status === 429 ||
+      (commitRes.status === 403 &&
+        (commitRes.headers.get('x-ratelimit-remaining') === '0' ||
+          commitRes.headers.has('retry-after') ||
+          /rate limit/i.test(await commitRes.text().catch(() => ''))));
+    if (limited) {
       throw new HttpException('GitHub API rate limit exceeded.', HttpStatus.TOO_MANY_REQUESTS);
     }
     throw new HttpException(`GitHub API error (HTTP ${commitRes.status}).`, commitRes.status);
@@ -71,6 +78,7 @@ export async function executeServerGithubCommitCheck(
   let aheadBy = 0;
   let behindBy = 0;
   let isMergedIntoTargetBranch = false;
+  let branchHeadSha: string | null = null;
 
   try {
     const encodedBranch = cleanBranch.split('/').map(encodeURIComponent).join('/');
@@ -82,6 +90,10 @@ export async function executeServerGithubCommitCheck(
       aheadBy = compareData.ahead_by || 0;
       behindBy = compareData.behind_by || 0;
       isMergedIntoTargetBranch = comparisonStatus === 'identical' || comparisonStatus === 'ahead';
+      // The newest commit GitHub lists is the branch tip, unless the list was cut short.
+      const listed: Array<{ sha?: string }> = Array.isArray(compareData.commits) ? compareData.commits : [];
+      if (comparisonStatus === 'identical') branchHeadSha = resolvedSha;
+      else if (listed.length > 0 && listed.length === compareData.total_commits) branchHeadSha = listed[listed.length - 1].sha ?? null;
     }
   } catch {
     // Fail closed on branch ancestry
@@ -109,6 +121,7 @@ export async function executeServerGithubCommitCheck(
       aheadBy,
       behindBy,
       targetBranch: cleanBranch,
+      branchHeadSha,
       verifiedAt: new Date().toISOString(),
     },
   };

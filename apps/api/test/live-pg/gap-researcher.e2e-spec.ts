@@ -11,7 +11,7 @@ import type { PrismaClient } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildCanonicalGuestPopMessage, type GuestMutationAction } from '../../src/crypto/guest-signature.helper.js';
 import { AuditService } from '../../src/audit/audit.service.js';
-import { bootLiveApp, fakeStore, seal, sessionFor, unseal, v6Pair, type Pair } from '../setup/live-app.js';
+import { bootLiveApp, fakeStore, fakeGithub, seal, sessionFor, unseal, v6Pair, type Pair } from '../setup/live-app.js';
 import { keyPacketFor } from '../setup/key-packet.js';
 
 const ORG = randomUUID(), PROGRAM = randomUUID(), OWNER = randomUUID(), RES = randomUUID(), OTHER = randomUUID();
@@ -19,6 +19,7 @@ const ORG = randomUUID(), PROGRAM = randomUUID(), OWNER = randomUUID(), RES = ra
 describe('Researcher with an account, and guest files (live)', () => {
   let app: NestExpressApplication, db: PrismaClient, base: string;
   let store: Awaited<ReturnType<typeof fakeStore>>;
+  let github: Awaited<ReturnType<typeof fakeGithub>>;
   let owner = '', res = '', other = '', reportId = '';
   let recovery: Pair, ownerKey: Pair, resKey: Pair, guestKey: Pair;
 
@@ -31,6 +32,8 @@ describe('Researcher with an account, and guest files (live)', () => {
 
   beforeAll(async () => {
     store = await fakeStore();
+    github = await fakeGithub();
+    process.env.GITHUB_API_URL = github.url;
     ({ app, superDb: db, base } = await bootLiveApp());
     [recovery, ownerKey, resKey, guestKey] = await Promise.all(['Recovery', 'Owner', 'Researcher', 'Guest'].map(v6Pair));
     await db.organization.create({ data: { id: ORG, name: 'Private Co', slug: 'private-co', onboardingCompletedAt: new Date() } });
@@ -58,6 +61,8 @@ describe('Researcher with an account, and guest files (live)', () => {
   afterAll(async () => {
     vi.restoreAllMocks();
     store?.close();
+    github?.close();
+    delete process.env.GITHUB_API_URL;
     await app?.close();
     await db?.$disconnect();
   });
@@ -172,7 +177,7 @@ describe('Researcher with an account, and guest files (live)', () => {
   it('G-01 and G-25: retests the deployed fix, then asks for credit that only an admin can publish', async () => {
     expect((await move('ACCEPTED')).status).toBe(200);
     const fix = (body: object) => as(http().post(`/api/v1/reports/${reportId}/remediation`), owner).set('x-organization-id', ORG).send(body);
-    expect((await fix({ attemptNo: 1, commitSha: '1'.repeat(40), targetBranch: 'main' })).status).toBe(201);
+    expect((await fix({ attemptNo: 1, commitSha: '1'.repeat(40), targetBranch: 'main', repoName: 'private/app' })).status).toBe(201);
     expect((await move('FIX_PROPOSED')).status).toBe(200);
     expect((await fix({ attemptNo: 1, status: 'DEPLOYED', commitSha: '1'.repeat(40), deploymentEnv: 'Production', deployedVersion: '2.2' })).status).toBe(201);
     const remediationRecordId = (await db.remediationRecord.findFirstOrThrow({ where: { reportId } })).id;

@@ -166,6 +166,17 @@ export class PostRemediationDto {
   @MaxLength(128)
   targetBranch?: string;
 
+  /** Where to look for the commit, and an optional token for this one check. Neither is stored. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(256)
+  repoName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(512)
+  githubToken?: string;
+
   @IsOptional()
   @IsString()
   @MaxLength(64)

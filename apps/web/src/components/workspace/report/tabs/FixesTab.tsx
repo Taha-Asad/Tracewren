@@ -44,7 +44,7 @@ function Attempt({ fix }: { fix: Remediation }) {
     <>
       <Pairs rows={[
         ...(fix.commitSha ? ([["Commit", <span key="c" className="u-mono u-break">{fix.commitSha}</span>], ["Branch", fix.targetBranch || "Not recorded"]] as Array<[string, React.ReactNode]>) : ([["Configuration", <span key="h" className="u-mono u-break">{fix.configHash ? `Fingerprint ${fix.configHash.slice(0, 16)}` : "Not recorded"}</span>]] as Array<[string, React.ReactNode]>)),
-        ["Running in", fix.deploymentEnv || "Not live yet"], ["Version", fix.deployedVersion || "Not live yet"], ["Live since", shortTime(fix.deployedAt) ?? "Not live yet"],
+        ["Checked", backing(fix)], ["Running in", fix.deploymentEnv || "Not live yet"], ["Version", fix.deployedVersion || "Not live yet"], ["Live since", shortTime(fix.deployedAt) ?? "Not live yet"],
       ]} />
       <Snapshot fix={fix} />
     </>
@@ -63,6 +63,9 @@ const TESTS: Record<string, { words: string; kind?: StatusKind }> = {
   CLOSED_UNVERIFIED_TIMEOUT: { words: "Closed without a retest", kind: "wait" },
   REPORT_RETEST_TIMEOUT_CLOSED: { words: "Closed without a retest", kind: "wait" },
 };
+
+/** Says what stands behind the fix, so a configuration is never taken for a checked commit. */
+const backing = (fix: Remediation) => (fix.commitSha ? (fix.verifiedBranchHeadSha || fix.githubSignatureVerified != null ? "Found on the release branch by GitHub" : "Not checked by the server") : "Not a commit, so GitHub did not check it");
 
 export function FixesTab({ report, fix, events }: { report: ReportItem; fix: Remediation | null; events: AuditEvent[] | null }) {
   if (!fix) {

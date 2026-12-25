@@ -126,11 +126,12 @@ li[data-state="ahead"] > .u-track-name { color: var(--c-inkSoft); font-weight: 4
 .u-mini { display: block; flex: none; width: 62px; height: 14px; overflow: visible; }
 
 /* Empty, error and end states */
-.u-state { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); align-items: center; gap: clamp(20px, 4vw, 56px); padding: clamp(24px, 4vw, 48px); border: 1px solid var(--c-line); border-radius: var(--radius-lg); background: var(--c-white); }
-.u-state-words { display: grid; gap: 10px; justify-items: start; max-width: 520px; }
+/* Side by side where both fit, stacked in anything narrower, such as a side panel */
+.u-state { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(20px, 4vw, 56px); padding: clamp(24px, 4vw, 48px); border: 1px solid var(--c-line); border-radius: var(--radius-lg); background: var(--c-white); }
+.u-state-words { flex: 1 1 260px; min-width: 0; display: grid; gap: 10px; justify-items: start; max-width: 520px; }
 .u-state-words p { color: var(--c-inkSoft); }
 .u-state-actions { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 8px; }
-@media (max-width: 760px) { .u-state { grid-template-columns: 1fr; } .u-state .fig { max-width: 200px; } }
+@media (max-width: 760px) { .u-state-words { flex-basis: 100%; } .u-state .fig { max-width: 200px; } }
 
 /* Two or three choices that switch what is shown */
 .u-seg { display: inline-flex; border: 1px solid var(--c-lineStrong); border-radius: var(--radius-md); background: var(--c-white); overflow: hidden; }

@@ -737,16 +737,24 @@ describe('AppService (complete line coverage)', () => {
     const CFG = '-----BEGIN PGP MESSAGE-----\nCFG\n-----END PGP MESSAGE-----';
 
     it('FR-6.1a: proposes attempt N+1 on an ACCEPTED report, supersedes open attempts and audits it', async () => {
-      prisma.report.findFirst.mockResolvedValueOnce({ id: reportUuid, state: 'ACCEPTED', remediationAttemptNo: 1, organization: org });
+      const sha = 'd'.repeat(40);
+      const accepted = { id: reportUuid, state: 'ACCEPTED', remediationAttemptNo: 1, organization: org };
+      prisma.report.findFirst.mockResolvedValueOnce(accepted).mockResolvedValueOnce(accepted);
+      prisma.$queryRaw.mockResolvedValueOnce([]);
+      const github = vi.spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(new Response(JSON.stringify({ sha, commit: {} })))
+        .mockResolvedValueOnce(new Response(JSON.stringify({ status: 'identical' })));
       prisma.remediationRecord.create.mockResolvedValueOnce({ id: 'rem-2', attemptNo: 2, status: 'PROPOSED', evidenceType: 'CODE_COMMIT' });
-      const r = await service.postRemediation('COR-01', { commitSha: 'deadbeef' }, orgId, userId);
+      const r = await service.postRemediation('COR-01', { commitSha: sha, repoName: 'acme/api' }, orgId, userId);
+      expect(github).toHaveBeenCalledTimes(2);
+      github.mockRestore();
       expect(r.success).toBe(true);
       expect(prisma.remediationRecord.updateMany).toHaveBeenCalledWith({
         where: { reportId: reportUuid, status: { in: ['PROPOSED', 'DEPLOYED'] } },
         data: { status: 'SUPERSEDED' },
       });
       expect(prisma.remediationRecord.create).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ attemptNo: 2, status: 'PROPOSED', commitSha: 'deadbeef' }) }),
+        expect.objectContaining({ data: expect.objectContaining({ attemptNo: 2, status: 'PROPOSED', commitSha: sha, targetBranch: 'main', verifiedBranchHeadSha: sha, githubSignatureVerified: false }) }),
       );
       expect(prisma.report.update).toHaveBeenCalledWith(expect.objectContaining({ data: { remediationAttemptNo: 2 } }));
       expect(auditService.appendEvent).toHaveBeenCalledWith(
@@ -820,7 +828,7 @@ describe('AppService (complete line coverage)', () => {
 
       prisma.report.findFirst.mockResolvedValueOnce({ id: reportUuid, state: 'ACCEPTED', remediationAttemptNo: 0, organization: org });
       prisma.remediationRecord.create.mockRejectedValueOnce(new Error('db down'));
-      await expect(service.postRemediation('COR-01', {}, orgId)).rejects.toThrow(InternalServerErrorException);
+      await expect(service.postRemediation('COR-01', { evidenceType: 'CONFIG_INFRASTRUCTURE', configHash: 'a'.repeat(64), configArtifactCiphertext: CFG }, orgId)).rejects.toThrow(InternalServerErrorException);
     });
 
     it('FR-6.3: persists CONFIG_INFRASTRUCTURE evidence with the plaintext SHA-256 and rejects bad artifacts', async () => {

@@ -1,4 +1,5 @@
-.notices { display: grid; margin: 14px 0 0; padding: 0; list-style: none; } .notice { position: relative; overflow: hidden; border-bottom: 1px solid var(--c-line); transition: opacity var(--t-swipe), height var(--t-swipe); }
+.notices { display: grid; margin: 14px 0 0; padding: 0; list-style: none; } .notice { position: relative; display: grid; grid-template-rows: 1fr; overflow: hidden; border-bottom: 1px solid var(--c-line); transition: grid-template-rows 240ms var(--ease-std), opacity 240ms; }
+.notice[data-away] { grid-template-rows: 0fr; opacity: 0; pointer-events: none; } .notice[data-away] .face { min-height: 0; padding-block: 0; overflow: hidden; transform: translateX(-100%); } .notice[data-away="right"] .face { transform: translateX(100%); }
 .under { position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: center; padding: 0 22px; font-size: var(--type-small); font-weight: 500; background: var(--c-tint2); color: var(--c-brand); } .under span:last-child { color: var(--c-bad); }
 .face { position: relative; display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 4px; background: var(--c-white); touch-action: pan-y; transition: transform var(--t-swipe) var(--ease-out); } .face[data-drag] { transition: none; user-select: none; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: transparent; } .notice[data-unread] .dot { background: var(--c-action); } .notice[data-unread][data-late] .dot { border-radius: 1px; background: var(--c-badFill); }
@@ -6,7 +7,15 @@
 .acts { display: flex; }
 .undo { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding: 8px 8px 8px 18px; border-radius: var(--radius-lg); }
 @media (max-width: 420px) { .face { grid-template-columns: 10px minmax(0, 1fr); gap: 0 12px; } .acts { grid-column: 2; margin-left: -12px; } }
-@media (prefers-reduced-motion: reduce) { .face, .notice { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .face, .notice, .boxes::before { transition: none; } }
+/* The two lists sit side by side: the marker slides to the chosen one, and its list comes in from that side */
+.boxes { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; } .boxes > button[aria-pressed] { position: relative; background: none; transition: color 260ms; }
+.boxes::before { content: ""; position: absolute; inset: 0 50% 0 0; background: var(--c-action); transition: transform 260ms var(--ease-out); } .boxes[data-box="archive"]::before { transform: translateX(100%); }
+.slide { overflow-x: clip; }
+@media (prefers-reduced-motion: no-preference) {
+  .slide > * { animation: slide-in 320ms var(--ease-out) both; } .slide[data-box="archive"] { --from: 64px; } @keyframes slide-in { from { opacity: 0; transform: translateX(var(--from, -64px)); } }
+  .undo { animation: undo-in 280ms var(--ease-out) both; } @keyframes undo-in { from { opacity: 0; transform: translateY(16px); } }
+}
 
 .problem { margin-top: 18px; }
 .deadlines { display: grid; gap: 2px; margin-bottom: 18px; padding: 8px; border-radius: var(--radius-lg); background: var(--c-tint); } .deadlines button { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 52px; padding: 6px 10px; border: 0; border-radius: var(--radius-md); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } .deadlines button:hover { background: var(--c-tint2); } .deadlines b { display: block; font-weight: 500; } .deadlines small { color: var(--c-inkSoft); font-size: var(--type-small); } .deadlines svg { color: var(--c-wait); } .deadlines [data-late] svg { color: var(--c-bad); } .deadlines p { padding: 6px 10px; }

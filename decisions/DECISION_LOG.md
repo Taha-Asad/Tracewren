@@ -162,6 +162,10 @@
 - **DEC-045 [CONFIRMED-PENDING-AUDIT] An opened key stays open between the workspace and Settings (2026-12-25)**
     - `/workspace` and `/settings` are one client app (`WorkspaceApp`), so moving between them no longer loads a page. Taha approved keeping the key open there.
     - The key still closes after 15 minutes without use (DEC-041), on switching workspace, on signing out, and when the page is closed or reloaded. New: revoking the key that is open closes it at once, because the page load that used to do so is gone.
+- **DEC-046 [PENDING-AUDIT] The server checks a commit with GitHub before it stores it (SRS FR-6.2, FR-6.4, 2026-12-26)**
+    - Before this, only the browser form asked GitHub; `POST /reports/:id/remediation` stored any well-formed SHA. The route now asks GitHub itself, outside a transaction, and stores the branch head and signature result. Anything but a clear yes is refused with the FR-6.4 codes and the report stays where it was. A deployment of an already checked commit is not checked again.
+    - Configuration fixes (FR-6.3) still cannot be checked by GitHub. The form and the Remediation tab now say so.
+    - Known limit: any repository the person names is accepted, and its name is not stored with the fix.
 
 ---
 

@@ -1,8 +1,9 @@
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException, UnprocessableEntityException } from '@nestjs/common';
 import { ActorType, Prisma, RemediationStatus, ReportState } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import type { AuditService } from '../audit/audit.service.js';
 import { validateRemediationEvidence } from '../remediation.helper.js';
+import type { CommitProof } from './commit-proof.js';
 import { remediationEvidence } from './researcher-actions.js';
 
 /** FR-6.1b deployment environments. */
@@ -29,6 +30,15 @@ interface ReportForRemediation {
   organization: { slug: string };
 }
 
+/** Whether this write names a commit or branch that the active attempt does not already hold, so GitHub has to be asked first. */
+export function needsCommitProof(body: RemediationWriteInput, active: { commitSha: string | null; targetBranch: string | null } | null): boolean {
+  const sha = body.commitSha?.trim().toLowerCase();
+  if (!sha) return false;
+  if (!active || active.commitSha?.toLowerCase() !== sha) return true;
+  const branch = body.targetBranch?.trim();
+  return Boolean(branch) && branch !== active.targetBranch;
+}
+
 /**
  * FR-6.1 numbered remediation attempts, written and audited in the caller's tenant transaction.
  *  - Step 1 (report ACCEPTED): creates attempt N+1 as PROPOSED; any earlier open attempt is SUPERSEDED.
@@ -40,9 +50,9 @@ interface ReportForRemediation {
 export async function saveRemediationRecord(
   tx: Prisma.TransactionClient,
   audit: AuditService,
-  args: { report: ReportForRemediation; organizationId: string; actorUserId: string | null; body: RemediationWriteInput },
+  args: { report: ReportForRemediation; organizationId: string; actorUserId: string | null; body: RemediationWriteInput; proof?: CommitProof | null },
 ) {
-  const { report, organizationId, actorUserId, body } = args;
+  const { report, organizationId, actorUserId, body, proof } = args;
   const status = body.status ?? RemediationStatus.PROPOSED;
   if (status !== RemediationStatus.PROPOSED && status !== RemediationStatus.DEPLOYED) {
     throw new BadRequestException('Remediation status can only be PROPOSED or DEPLOYED; retests set VERIFIED or FAILED.');
@@ -53,6 +63,13 @@ export async function saveRemediationRecord(
   if (commitSha && !/^[0-9a-f]{7,40}$/i.test(commitSha)) {
     throw new BadRequestException('commitSha must be a 7 to 40 character hexadecimal git commit id.');
   }
+
+  /** FR-6.2: the caller asks GitHub before this transaction; a new commit without that answer is never stored. */
+  const proven = (): CommitProof => {
+    if (!commitSha) throw new BadRequestException('Name the commit that fixes it, or link a sealed configuration.');
+    if (!proof || proof.commitSha !== commitSha.toLowerCase()) throw new UnprocessableEntityException('This commit was not checked with GitHub, so it was not linked. Try again.');
+    return proof;
+  };
 
   let attemptNo: number;
   let action: string;
@@ -65,6 +82,7 @@ export async function saveRemediationRecord(
     if (body.attemptNo !== undefined && body.attemptNo !== attemptNo) {
       throw new ConflictException(`The next remediation attempt is #${attemptNo}.`);
     }
+    const checked = isCode ? proven() : null;
     await tx.remediationRecord.updateMany({
       where: { reportId: report.id, status: { in: OPEN_STATUSES } },
       data: { status: RemediationStatus.SUPERSEDED },
@@ -75,8 +93,10 @@ export async function saveRemediationRecord(
         attemptNo,
         status: RemediationStatus.PROPOSED,
         evidenceType,
-        commitSha,
-        targetBranch: isCode ? body.targetBranch?.trim() || null : null,
+        commitSha: checked?.commitSha ?? null,
+        targetBranch: checked?.targetBranch ?? null,
+        verifiedBranchHeadSha: checked?.branchHeadSha ?? null,
+        githubSignatureVerified: checked?.signatureVerified ?? null,
         configHash,
         configArtifactCiphertext,
         remediationNotesCiphertext: body.remediationNotesCiphertext || null,
@@ -109,8 +129,9 @@ export async function saveRemediationRecord(
     }
     // Omitting evidenceType keeps the attempt's existing evidence (e.g. recording the deployment of a config
     // snapshot); naming it replaces the evidence, validated as above.
-    const evidence =
-      body.evidenceType === undefined && active.evidenceType !== 'CODE_COMMIT'
+    const keepsConfig = body.evidenceType === undefined && active.evidenceType !== 'CODE_COMMIT' && !commitSha;
+    const checked = isCode && !keepsConfig && (active.evidenceType !== 'CODE_COMMIT' || needsCommitProof(body, active)) ? proven() : null;
+    const evidence = keepsConfig
         ? {
             evidenceType: active.evidenceType,
             commitSha: null,
@@ -120,8 +141,9 @@ export async function saveRemediationRecord(
           }
         : {
             evidenceType,
-            commitSha: isCode ? (commitSha ?? active.commitSha) : null,
-            targetBranch: isCode ? body.targetBranch?.trim() || active.targetBranch : null,
+            commitSha: isCode ? (checked?.commitSha ?? active.commitSha) : null,
+            targetBranch: isCode ? (checked?.targetBranch ?? active.targetBranch) : null,
+            ...(checked ? { verifiedBranchHeadSha: checked.branchHeadSha, githubSignatureVerified: checked.signatureVerified } : isCode ? {} : { verifiedBranchHeadSha: null, githubSignatureVerified: null }),
             configHash: isCode ? null : configHash,
             configArtifactCiphertext: isCode ? null : configArtifactCiphertext,
           };

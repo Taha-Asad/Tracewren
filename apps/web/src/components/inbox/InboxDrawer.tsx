@@ -14,28 +14,37 @@ import { LoadingLine } from "@/components/ui/Loading";
 
 const FAR = 96;
 const LIMIT = 180;
+const AWAY_MS = 240;
 
 /** Swipe right to mark read, left to archive. The same actions are buttons, for a mouse, keyboard or screen reader. */
 function InboxRow({ item, onOpen, onAct }: { item: InboxItem; onOpen: () => void; onAct: (a: InboxAction) => void }) {
   const start = useRef<{ x: number; y: number } | null>(null);
   const [dx, setDx] = useState(0);
+  const [away, setAway] = useState<"left" | "right" | null>(null);
   const unread = !item.readAt;
   const archived = Boolean(item.archivedAt);
   const { title, text } = noticeWords(item);
   const canRead = unread && !archived;
+  /** Slides the row out first, then changes the list. Reading or unreading leaves it where it is. */
+  const act = (a: InboxAction) => {
+    if (away) return;
+    if (a === "read" || a === "unread" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return onAct(a);
+    setAway(a === "unarchive" ? "right" : "left");
+    setTimeout(() => onAct(a), AWAY_MS);
+  };
   const end = () => {
-    if (dx > FAR && canRead) onAct("read");
-    if (dx < -FAR) onAct(archived ? "delete" : "archive");
+    if (dx > FAR && canRead) act("read");
+    if (dx < -FAR) act(archived ? "delete" : "archive");
     start.current = null;
     setDx(0);
   };
   return (
-    <li className={styles.notice} data-unread={canRead ? "" : undefined} data-late={isLateNotice(item) ? "" : undefined}>
+    <li className={styles.notice} data-unread={canRead ? "" : undefined} data-late={isLateNotice(item) ? "" : undefined} data-away={away ?? undefined}>
       <div className={styles.under} aria-hidden="true"><span>{canRead ? "Mark read" : ""}</span><span>{archived ? "Delete" : "Archive"}</span></div>
       <div
         className={styles.face}
-        data-drag={dx ? "" : undefined}
-        style={{ transform: dx ? `translateX(${dx}px)` : undefined }}
+        data-drag={dx && !away ? "" : undefined}
+        style={{ transform: dx && !away ? `translateX(${dx}px)` : undefined }}
         onPointerDown={(e) => { if (e.pointerType !== "mouse" || e.button === 0) start.current = { x: e.clientX, y: e.clientY }; }}
         onPointerMove={(e) => {
           if (!start.current) return;
@@ -51,9 +60,9 @@ function InboxRow({ item, onOpen, onAct }: { item: InboxItem; onOpen: () => void
         <span className={styles.dot} />
         <button type="button" className={styles.open} onClick={() => { if (!dx) onOpen(); }}><b>{title}{canRead && <span className="u-sr">, unread</span>}</b><small>{text} {shortTime(item.createdAt)}</small></button>
         <span className={styles.acts}>
-          {!archived && <button type="button" className="u-iconbtn" aria-label={`Mark ${unread ? "read" : "unread"}: ${title}`} onClick={() => onAct(unread ? "read" : "unread")}><Icon name={unread ? "check" : "retry"} /></button>}
-          <button type="button" className="u-iconbtn" aria-label={`${archived ? "Move back" : "Archive"}: ${title}`} onClick={() => onAct(archived ? "unarchive" : "archive")}><Icon name={archived ? "reply" : "archive"} /></button>
-          <button type="button" className="u-iconbtn" aria-label={`Delete: ${title}`} onClick={() => onAct("delete")}><Icon name="trash" /></button>
+          {!archived && <button type="button" className="u-iconbtn" aria-label={`Mark ${unread ? "read" : "unread"}: ${title}`} onClick={() => act(unread ? "read" : "unread")}><Icon name={unread ? "check" : "retry"} /></button>}
+          <button type="button" className="u-iconbtn" aria-label={`${archived ? "Move back" : "Archive"}: ${title}`} onClick={() => act(archived ? "unarchive" : "archive")}><Icon name={archived ? "reply" : "archive"} /></button>
+          <button type="button" className="u-iconbtn" aria-label={`Delete: ${title}`} onClick={() => act("delete")}><Icon name="trash" /></button>
         </span>
       </div>
     </li>
@@ -74,9 +83,10 @@ export function InboxDrawer({ opened, onClose, inbox, deadlines = [], onOpenRepo
         </section>
       )}
       <div className="u-row" style={{ justifyContent: "space-between" }}>
-        <div className="u-seg"><button type="button" aria-pressed={box === "inbox"} onClick={() => setBox("inbox")}>Inbox</button><button type="button" aria-pressed={box === "archive"} onClick={() => setBox("archive")}>Archived</button></div>
+        <div className={`u-seg ${styles.boxes}`} data-box={box}><button type="button" aria-pressed={box === "inbox"} onClick={() => setBox("inbox")}>Inbox</button><button type="button" aria-pressed={box === "archive"} onClick={() => setBox("archive")}>Archived</button></div>
         {box === "inbox" && inbox.unread > 1 && <Button kind="plain" onClick={() => void inbox.readAll()}>Mark all read</Button>}
       </div>
+      <div key={box} className={styles.slide} data-box={box}>
       {inbox.error && <div className={styles.problem}><Note kind="bad" title={inbox.error} action={<Button kind="quiet" onClick={() => void inbox.retry()}>Reload</Button>} /></div>}
       {!inbox.loaded && !inbox.error && <div className={styles.problem}><LoadingLine>Opening your notifications</LoadingLine></div>}
       {inbox.loaded && items.length === 0 && <div className={styles.problem}><StatePanel art={<Figure name="queue" width={220} />} title={box === "archive" ? "Nothing archived." : "You are up to date."} /></div>}
@@ -86,6 +96,7 @@ export function InboxDrawer({ opened, onClose, inbox, deadlines = [], onOpenRepo
         </ul>
       )}
       {inbox.hasMore && <div className={styles.problem}><Button kind="quiet" onClick={() => void inbox.more()}>Show older ones</Button></div>}
+      </div>
       <p className={`u-sm u-soft ${styles.problem}`}>Archiving or deleting here changes only your own list, never a report or a deadline. Deleted ones are gone for good after a day.</p>
       {undo && <div className={`on-deep ${styles.undo}`} role="status"><span>{undo.text}</span><Button kind="deep" onClick={() => void inbox.takeBack()}>Undo</Button></div>}
     </Drawer>

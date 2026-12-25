@@ -33,7 +33,7 @@ const theme = createTheme({
   respectReducedMotion: true,
   components: {
     Modal: { defaultProps: { closeButtonProps: { "aria-label": "Close" } } },
-    Drawer: { defaultProps: { radius: 0, closeButtonProps: { "aria-label": "Close" } } },
+    Drawer: { defaultProps: { radius: 0, transitionProps: { duration: 380, exitDuration: 240, timingFunction: "var(--ease-out)" }, closeButtonProps: { "aria-label": "Close" } } },
   },
   fontSizes: { xs: "0.8125rem", sm: "0.875rem", md: "0.9375rem", lg: "1rem", xl: "1.125rem" },
 });
