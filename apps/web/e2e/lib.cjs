@@ -25,6 +25,16 @@ async function person(name, { fresh } = {}) {
     link: (n) => page.getByRole('link', { name: n, exact: typeof n === 'string' }).first().click(),
     see: (t, o = {}) => page.getByText(t).first().waitFor(o),
     pick: async (l, opt) => { await page.getByRole('combobox', { name: l }).first().click(); await page.getByRole('option', { name: opt }).first().click(); },
+    // Through the visible button, like a person. Filling the hidden input right after a page loads can beat the page's own scripts, and the file is lost.
+    choose: async (button, file) => {
+      for (let i = 0; i < 6; i++) {
+        const opened = page.waitForEvent('filechooser', { timeout: 2000 }).catch(() => null);
+        await page.getByRole('button', { name: button }).first().click();
+        const chooser = await opened;
+        if (chooser) return chooser.setFiles(file);
+      }
+      throw new Error(`No file window from ${button}`);
+    },
     shot: (n) => page.screenshot({ path: `${D}/${n}.png`, fullPage: true }) };
   return p;
 }

@@ -1,0 +1,45 @@
+/* Line art. --p (0 to 1) is how much of a panel is drawn; without scripts it is 1, so everything shows. */
+.line { fill: none; stroke: var(--c-nightLine); stroke-width: 2.6; stroke-linecap: butt; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: calc(1 - clamp(0, (var(--p, 1) - var(--at, 0)) * 2, 1)); }
+.line[data-solid] { fill: var(--c-night); }
+.line[data-bug] { stroke: var(--c-seal); }
+.line[data-dim], .far .line { stroke: var(--c-nightDim); }
+.wren { fill: var(--c-nightLine); }
+.words { fill: var(--c-nightLine); font-family: var(--font-sans); font-weight: 500; opacity: clamp(0, (var(--p, 1) - 0.5) * 4, 1); } .words[data-mono] { font-family: var(--font-mono); font-weight: 400; } .words[data-dim] { fill: var(--c-nightSoft); }
+.sound { fill: var(--c-night); stroke: var(--c-nightLine); stroke-width: 5; paint-order: stroke; stroke-linejoin: round; font-family: var(--font-sans); font-weight: 600; letter-spacing: -0.02em; opacity: clamp(0, (var(--p, 1) - 0.6) * 6, 1); }
+@media (max-width: 1023px) { .panel [data-edge] { display: none; } }
+.sound[data-bug] { stroke: var(--c-seal); }
+
+/* The page of panels. Two columns that swap widths, like a printed comic page. */
+.strip { position: relative; background: var(--c-night); color: var(--c-nightLine); }
+.page { margin: 0; padding: 0; list-style: none; }
+.panel { position: relative; overflow: hidden; border: 3px solid var(--c-nightLine); background: var(--c-night); }
+.panel svg { display: block; width: 100%; height: 100%; }
+.caption { position: relative; padding: 16px 20px 18px 60px; background: var(--c-washi); color: var(--c-onWashi); }
+.caption > span { position: absolute; left: 18px; top: 17px; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--c-onWashi); font-size: var(--type-small); font-weight: 600; line-height: 1; }
+.caption h3 { font-size: 1.375rem; line-height: 1.25; letter-spacing: -0.015em; } .caption p { margin-top: 6px; font-size: var(--type-ui-lg); line-height: 1.5; }
+.end, .rail { display: none; }
+
+/* Stacked: phones, short windows and reduced motion */
+.page { display: grid; gap: 16px; max-width: 760px; margin-inline: auto; padding: 0 var(--gutter) 24px; }
+.panel { display: flex; flex-direction: column; } .panel svg { flex: none; height: auto; aspect-ratio: 1; }
+.caption { border-top: 3px solid var(--c-nightLine); }
+.end { display: grid; gap: 14px; max-width: 760px; margin-inline: auto; padding: 24px var(--gutter) var(--section-y); } .endTitle { font-size: clamp(1.75rem, 1.3rem + 2vw, 2.75rem); font-weight: 600; line-height: 1.1; letter-spacing: -0.03em; } .end p:not(.endTitle) { color: var(--c-nightSoft); line-height: 1.6; } .end :global(.u-btn[data-kind="plain"]) { color: var(--c-nightLine); }
+
+/* Large screens that do not run the camera still get the comic page, with the captions under the drawings */
+@media (min-width: 1024px) { .page { grid-template-columns: repeat(12, 1fr); max-width: 1320px; } .panel { grid-column: span 5; } .panel[data-wide] { grid-column: span 7; } .panel svg { height: 400px; aspect-ratio: auto; } .caption { flex: 1; } }
+
+/* The stage. Keep this query the same as STAGE in ComicStrip.tsx. */
+@media (min-width: 1024px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
+  .strip { height: calc(var(--steps) * 90vh + 100vh); }
+  .stage { position: sticky; top: 0; height: 100vh; overflow: hidden; }
+  .page { position: absolute; left: 0; top: 0; grid-template-columns: 900px 312px 900px; gap: 28px; width: 2168px; max-width: none; margin: 0; padding: 0; transform-origin: 0 0; }
+  .panel { grid-column: auto / span 1; height: 680px; min-height: 0; border-width: 4px; } .panel[data-wide] { grid-column: auto / span 2; }
+  .panel svg { height: 100%; }
+  .caption { position: absolute; left: 24px; top: 24px; z-index: 1; max-width: 390px; border: 0; padding: 20px 24px 22px 70px; } .panel[data-low] .caption { top: auto; bottom: 24px; }
+  .caption > span { left: 22px; top: 21px; width: 32px; height: 32px; font-size: 1rem; } .caption h3 { font-size: 1.625rem; } .caption p { font-size: 1.125rem; }
+  .end { position: absolute; left: max(var(--gutter), calc((100vw - var(--measure)) / 2)); top: 50%; width: 31vw; max-width: 420px; margin: 0; padding: 0; opacity: 0; visibility: hidden; transform: translateY(-46%); transition: opacity var(--t-page), transform var(--t-page), visibility var(--t-page); }
+  .strip[data-end] .end { opacity: 1; visibility: visible; transform: translateY(-54%); }
+  .rail { position: absolute; inset: auto 0 0; display: flex; justify-content: center; gap: 4px; height: 76px; padding: 8px 24px; background: var(--c-night); }
+  .rail button { position: relative; min-width: 116px; min-height: 44px; padding: 16px 8px 0; border: 0; background: none; color: var(--c-nightSoft); font: 500 var(--type-small)/1.3 var(--font-sans); cursor: pointer; } .rail button:hover, .rail button[aria-current] { color: var(--c-nightLine); }
+  .rail i { position: absolute; left: 0; right: 0; top: 8px; border-top: 3px solid var(--c-nightDim); } .rail button[data-past] i { border-color: var(--c-nightLine); } .rail button[aria-current] i { border-color: var(--c-seal); }
+}

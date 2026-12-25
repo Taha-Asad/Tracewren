@@ -31,6 +31,15 @@
   --c-onDeepSoft: #B7C3D2;
   --c-selection: #CFD9E5;
 
+  /* Landing drawings: night ground, one line colour, the bug's seal red, and paper for captions. Same in both themes. */
+  --c-night: #0B1424;
+  --c-nightLine: #EDF2F8;
+  --c-nightSoft: #AEBBCC;
+  --c-nightDim: #41536E;
+  --c-seal: #FF6A47;
+  --c-washi: #F3EEE2;
+  --c-onWashi: #17263D;
+
   /* Meaning. Never used without words beside it. */
   --c-good: #237A57;
   --c-goodSoft: #EAF4EF;

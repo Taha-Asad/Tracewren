@@ -1,21 +1,22 @@
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
+import { ComicStrip } from "@/components/landing/comic/ComicStrip";
 import { Hero } from "@/components/landing/Hero";
+import { HowBad } from "@/components/landing/HowBad";
+import styles from "@/components/landing/landing.module.css";
 import { OpenPrograms } from "@/components/landing/OpenPrograms";
 import { CheckIt, Invite, Questions } from "@/components/landing/Proof";
-import { ResponseTargets } from "@/components/landing/ResponseTargets";
-import { Handovers, LoopBand, WhatWeHold } from "@/components/landing/Story";
+import { WhatWeHold } from "@/components/landing/Story";
 
 export default function HomePage() {
   return (
     <div id="top">
-      <Navbar />
+      <div className={styles.night}><Navbar /></div>
       <main id="content">
         <Hero />
-        <LoopBand />
-        <Handovers />
+        <ComicStrip />
+        <HowBad />
         <WhatWeHold />
-        <ResponseTargets />
         <CheckIt />
         <OpenPrograms />
         <Questions />

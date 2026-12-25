@@ -3,6 +3,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Status } from "@/components/ui/Bits";
 import { BRAND } from "@/lib/brand";
 import { ClaimAddress } from "./ClaimAddress";
+import { At, Beetle, Jar, Line, Wren } from "./comic/ink";
 import styles from "./landing.module.css";
 
 const KEY = "7B4E 912C FA82 19D4 53C0 A1E6 0F7D 2B96 C418 E05A 3D71 9F2E 6A8B D304 57CE 88B2".split(" ");
@@ -13,7 +14,7 @@ const KeyCard = ({ where }: { where: string }) => <div className={styles.key}><s
 export function CheckIt() {
   return (
     <section className={`u-wrap ${styles.section}`}>
-      <div className={styles.checkHead}><h2>Three things you can check for yourself.</h2><p className="u-lead u-soft">You do not need our permission or our help to run them. If a check ever fails, stop.</p></div>
+      <div className={styles.head}><h2>Three things you can check for yourself.</h2><p className="u-lead u-soft">You do not need our permission or our help to run them. If a check ever fails, stop.</p></div>
       <div className={styles.checks}>
         <article>
           <div><h3>Is this really their key?</h3><p className="u-soft">A program shows its key here and on its own domain. A copy on two sites is hard to fake, so compare them before you send.</p></div>
@@ -60,5 +61,14 @@ export function Questions() {
 }
 
 export function Invite() {
-  return <section className={`on-deep ${styles.invite}`}><div className={`u-wrap ${styles.inviteGrid}`}><ClaimAddress /></div></section>;
+  return (
+    <section className={styles.invite}>
+      <div className={`u-wrap ${styles.inviteGrid}`}><ClaimAddress /></div>
+      <svg className={styles.shelf} viewBox="0 0 1600 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+        <Line d="M0 236H1600" />
+        {[150, 390, 630, 970, 1210, 1450].map((x, i) => <At key={x} x={x} y={150} s={0.58} dim><Jar sealed={i % 2 === 0}><At y={50} r={i * 37} s={0.8}><Beetle caught /></At></Jar></At>)}
+        <At x={800} y={235} s={0.36}><Wren /></At>
+      </svg>
+    </section>
+  );
 }

@@ -50,6 +50,11 @@ shadow; only things that float (menus, dialogs, drawers) cast one.
   next step and the facts. In one column the next step comes first, then the report, then the facts.
 - **CVSS**: two groups of metrics on the left, a result panel with the calculation on the right.
 - **Public pages**: about 60% words, 40% diagrams that explain a process.
+- **Landing page**: the exception to the quiet rules, on purpose. One bug's story as a line-art comic on a night ground
+  (`components/landing/comic`). Hard 3 px edges, no radii on panels, paper caption boxes, outlined lettering. The bug is
+  `--c-seal` until a retest passes, then white; nothing else uses that colour except the current step. On large screens
+  scrolling moves a camera over the page of panels; on phones, short windows and with reduced motion the panels stack.
+  The `--c-night*`, `--c-seal` and `--c-washi` tokens belong to this page only.
 
 ## Rules that do not bend
 

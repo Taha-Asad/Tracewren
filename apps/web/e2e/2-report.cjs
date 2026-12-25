@@ -23,7 +23,7 @@ const { KEY } = state;
   await check('G-29', 'the guest opens the report from the recovery file and reads what the team writes, live', async () => {
     await d.click('Start triage'); await d.page.getByRole('button', { name: /Confirm: start triage/i }).click(); await d.see('Is it real, and is it yours?');
     await d.page.getByRole('tab', { name: 'Conversation' }).click(); await d.fill('Write to the researcher', 'Which browser did you use?'); await d.click('Seal and send'); await d.see('Which browser did you use?', { timeout: 20000 });
-    await g.go('/report/restore'); await g.page.locator('input[type=file]').first().setInputFiles(D + '/dl/recovery.json'); await g.fill('Recovery passphrase', 'guest recovery phrase'); await g.click('Open my report'); await g.see('Open my report', { timeout: 30000 }).catch(() => {});
+    await g.go('/report/restore'); await g.choose(/Recovery file|Choose your/, D + '/dl/recovery.json'); await g.fill('Recovery passphrase', 'guest recovery phrase'); await g.click('Open my report'); await g.see('Open my report', { timeout: 30000 }).catch(() => {});
     if (!/track/.test(g.page.url())) await g.click('Open my report'); await g.page.waitForURL(/track/); await unlockMine(g, 'guest recovery phrase');
     await g.see('Which browser did you use?', { timeout: 20000 }); await g.see('Stored XSS in profile'); await g.shot('guest-report');
     await g.fill('Write to the team', 'Firefox 140.'); await g.click('Send'); await g.see('Sent and sealed.', { timeout: 20000 });
@@ -38,7 +38,7 @@ const { KEY } = state;
   await check('G-14 team', 'the team adds a file that the guest can open', async () => {
     fs.writeFileSync(D + '/dl/answer.txt', 'try this build'); await d.page.locator('[data-testid=report-files] input[type=file]').setInputFiles(D + '/dl/answer.txt'); await d.see(/answer.txt was sealed and added/, { timeout: 25000 });
     await g.page.reload(); await g.see(/private link/); // the token leaves the address, so a reload needs the file again
-    await g.go('/report/restore'); await g.page.locator('input[type=file]').first().setInputFiles(D + '/dl/recovery.json'); await g.fill('Recovery passphrase', 'guest recovery phrase'); await g.click('Open my report'); await g.page.getByTestId('restored-session-card').waitFor({ timeout: 25000 }).catch(() => {}); if (!/track/.test(g.page.url())) await g.click('Open my report'); await g.page.waitForURL(/track/); await unlockMine(g, 'guest recovery phrase');
+    await g.go('/report/restore'); await g.choose(/Recovery file|Choose your/, D + '/dl/recovery.json'); await g.fill('Recovery passphrase', 'guest recovery phrase'); await g.click('Open my report'); await g.page.getByTestId('restored-session-card').waitFor({ timeout: 25000 }).catch(() => {}); if (!/track/.test(g.page.url())) await g.click('Open my report'); await g.page.waitForURL(/track/); await unlockMine(g, 'guest recovery phrase');
     const dl = g.page.waitForEvent('download'); await g.click('Open answer.txt'); await (await dl).saveAs(D + '/dl/back.txt'); eq(fs.readFileSync(D + '/dl/back.txt', 'utf8'), 'try this build');
   });
   await check('G-27/30', 'the invited researcher reports to the private program and both sides can write and add files', async () => {

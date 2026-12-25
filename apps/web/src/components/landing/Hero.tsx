@@ -1,53 +1,24 @@
 import { ButtonLink } from "@/components/ui/Button";
-import { Icon } from "@/components/ui/Icon";
 import { BRAND } from "@/lib/brand";
+import { ArtLeft, ArtRight } from "./comic/HeroArt";
+import { Wren } from "./comic/ink";
 import styles from "./landing.module.css";
-
-const TITLE = "Workspace export crosses the authorization boundary";
-const CIPHER = "tOaT0lu3ioop9h8ONukwaZ0xNRWagL8sXRTuQaRE3ISQJmPOlL6ZAWw3gpzlEvDTYgOSs";
-
-/** One report in the three places it is ever in. Readable at both ends, sealed in the middle. */
-function ReportPath() {
-  return (
-    <figure className={styles.path}>
-      <ol>
-        <li>
-          <h2>Researcher’s browser</h2>
-          <p className={styles.slip}><span>{TITLE}</span><small><Icon name="lock" size={16} />Encrypted here, before anything is sent</small></p>
-        </li>
-        <li data-sealed="">
-          <h2>{BRAND}</h2>
-          <p className={styles.slip}><span className="u-mono" aria-hidden="true">{CIPHER}</span><span className="u-sr">Unreadable encrypted text</span><small><Icon name="archive" size={16} />Stored sealed. We have no key for it</small></p>
-        </li>
-        <li>
-          <h2>Your team’s browser</h2>
-          <p className={styles.slip}><span>{TITLE}</span><small><Icon name="key" size={16} />Opened with a key only your team holds</small></p>
-        </li>
-      </ol>
-      <figcaption>An example report on its way to the team that can fix it.</figcaption>
-    </figure>
-  );
-}
 
 export function Hero() {
   return (
-    <section className={`u-wrap ${styles.hero}`}>
-      <div className={styles.heroWords}>
-        <h1 className="u-hero">Private vulnerability reports, followed until the fix is proven.</h1>
-        <p className="u-lead u-soft">
-          Researchers report through a channel encrypted in their own browser. Only your defenders can open it, and nothing closes as fixed until the live change has been tested again.
-        </p>
-        <div className="u-row">
-          <ButtonLink href="/workspace/new" size="lg">Start a private program</ButtonLink>
-          <ButtonLink href="/programs" size="lg" kind="quiet">Report a vulnerability</ButtonLink>
+    <section className={styles.hero}>
+      <div className={styles.heroArt} data-side="left"><ArtLeft /></div>
+      <div className={styles.heroArt} data-side="right"><ArtRight /></div>
+      <div className={styles.window}>
+        <svg className={styles.perch} viewBox="-280 -470 560 470" aria-hidden="true" focusable="false"><Wren /></svg>
+        <div className={styles.windowBar} aria-hidden="true"><i /><i /><svg viewBox="0 0 16 16"><path d="M1 1l14 14M15 1L1 15" /></svg></div>
+        <div className={styles.windowBody}>
+          <h1><span>Every bug has a story.</span> This one ends with proof.</h1>
+          <p className="u-lead">{BRAND} is a private channel for reporting security problems. Reports are encrypted in the researcher’s browser, only your team can open them, and none is called verified until the fix has been tested again.</p>
+          <div className="u-row"><ButtonLink href="/workspace/new" size="lg" kind="deep">Start a private program</ButtonLink><ButtonLink href="/programs" size="lg" kind="quiet">Report a vulnerability</ButtonLink></div>
         </div>
-        <ul className={styles.facts}>
-          <li>Reporting needs no account.</li>
-          <li>OpenPGP keys are made in the browser and stay with their owners.</li>
-          <li>Every step is written to a history that anyone on the team can check.</li>
-        </ul>
       </div>
-      <ReportPath />
+      <p className={styles.scroll}>Scroll to follow the bug<svg viewBox="0 0 16 34" aria-hidden="true"><path d="M8 0v32M1 25l7 7 7-7" /></svg></p>
     </section>
   );
 }
