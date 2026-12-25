@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { shortDate, shortTime } from "@/lib/report-words";
 import { deviceName, endDevice, endOtherDevices, listDevices, type SignedInDevice } from "@/lib/security-api";
 import styles from "./settings.module.css";
+import { LoadingLine } from "@/components/ui/Loading";
 
 /** G-13: where this account is signed in, and a way to end each one. */
 export function DeviceSettings() {
@@ -47,13 +48,13 @@ export function DeviceSettings() {
     <Stack gap={18}>
       {error && <Note kind="bad" title="That did not work">{error}</Note>}
       {notice && <Note kind="ok" title={notice} />}
-      {devices === null && !error && <p role="status" className="u-soft">Looking up your devices</p>}
+      {devices === null && !error && <LoadingLine>Looking up your devices</LoadingLine>}
       {devices && (
         <ul className={styles.rows}>
           {devices.map((d) => (
             <li key={d.id}>
               <span><strong>{deviceName(d.userAgent)}</strong><small>Signed in {shortTime(d.createdAt)}{d.ipAddress ? ` from ${d.ipAddress}` : ""}. Lasts until {shortDate(d.expiresAt)}.</small></span>
-              {d.current ? <span className="u-chip">This device</span> : <span />}
+              {d.current ? <span className="u-status">This device</span> : <span />}
               {d.current ? <span /> : <Button kind="plain" disabled={busy} onClick={() => void run(async () => { await endDevice(d.id); return `${deviceName(d.userAgent)} was signed out.`; })}>Sign out</Button>}
             </li>
           ))}

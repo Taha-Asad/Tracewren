@@ -6,7 +6,6 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from './database/prisma.service.js';
 import { decryptGithubPat, encryptGithubPat } from './crypto/secret-envelope.util.js';
-import { executeServerGithubCommitCheck, VerifyGithubCommitInput } from './crypto/github-verify.helper.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -101,13 +100,4 @@ export async function decryptStoredGithubPat(
   );
   const cipher = rows?.[0]?.token_cipher;
   return cipher && cipher.startsWith('v1.') ? decryptGithubPat(cipher) : null;
-}
-
-export async function verifyGithubCommitWithStoredPat(
-  prisma: PrismaService,
-  orgId: string,
-  body: VerifyGithubCommitInput,
-) {
-  const storedPat = body.githubToken?.trim() ? null : await decryptStoredGithubPat(prisma, orgId);
-  return executeServerGithubCommitCheck(body, storedPat);
 }

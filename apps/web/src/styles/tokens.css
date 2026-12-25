@@ -1,179 +1,169 @@
-/* Studio v7 "Frost" palette. Source of truth: tools/design/studio-v7/engine.py (TOKENS). */
+/* Tracewren tokens. The reasons behind them are in DESIGN.md. Components use these names and never a colour of their own. */
 :root {
   color-scheme: light;
-  --c-canvas: #E4EDED;
-  --c-sheet: #F8FBFB;
-  --c-white: #FFFFFF;
-  --c-tint: #EEF5F5;
-  --c-tint2: #DCEAEA;
-  --c-line: #CFDEDD;
-  --c-lineStrong: #7F9F9C;
-  --c-ink: #132A2C;
-  --c-inkSoft: #4A5F61;
-  --c-teal: #18605D;
-  --c-action: #0E3B39;
-  --c-onAction: #FFFFFF;
-  --c-accent: #4A9D93;
-  --c-accentSoft: #A1CEC5;
-  --c-deep: #0E3B39;
-  --c-deep2: #174C49;
-  --c-lineDeep: #2F625E;
-  --c-onDeep: #EAF5F2;
-  --c-onDeepSoft: #A9CBC5;
-  --c-ember: #A8402C;
-  --c-emberSoft: #F8E9E4;
-  --c-emberFill: #C9583F;
-  --c-honey: #83530B;
-  --c-honeySoft: #FAF1DF;
-  --c-sevCritical: #9A1F24;
-  --c-sevHigh: #D4501A;
-  --c-sevMedium: #C99F00;
-  --c-sevLow: #008A7C;
-  --c-artTop: #FFFFFF;
-  --c-artLeft: #C9DEDC;
-  --c-artRight: #A9C9C6;
-  --c-artTealTop: #6DB5AB;
-  --c-artTealLeft: #3F8C83;
-  --c-artTealRight: #2A6F69;
-  --c-artDeepTop: #1D5B57;
-  --c-artDeepLeft: #13433F;
-  --c-artDeepRight: #0B302E;
-  --c-bugTop: #F2AE4E;
-  --c-bugSide: #DB8430;
-  --c-bugLight: #FBD79B;
-  --c-artInk: #0E3B39;
-  --c-artShade: #D3E2E1;
-  --c-scrim: #0A2322;
-  --c-actionHover: #174C49;
-  --shadow-float: 0 24px 60px rgba(14, 59, 57, 0.22);
-  --shadow-lift: 0 14px 40px rgba(14, 59, 57, 0.16);
 
-  /* Older components read these names. They point at the same palette, so every screen shares one look. */
-  --canvas-bg: var(--c-canvas); --surface-canvas: var(--c-canvas); --sidebar-bg: var(--c-tint);
-  --sidebar-active-bg: var(--c-tint2); --sidebar-active-text: var(--c-teal); --header-dark-bg: var(--c-deep);
-  --surface-card: var(--c-white); --surface-subtle: var(--c-tint); --surface-hover: var(--c-tint2); --surface-active: var(--c-line);
-  --surface-banner: var(--c-tint2); --surface-banner-text: var(--c-ink); --surface-banner-icon: var(--c-teal);
-  --search-panel-bg: var(--c-white); --search-panel-border: var(--c-line); --search-row-hover: var(--c-tint);
-  --search-input-bg: var(--c-white); --search-input-bg-active: var(--c-white);
-  --search-panel-shadow: var(--shadow-float);
-  --color-primary: var(--c-action); --color-primary-hover: var(--c-actionHover); --color-primary-active: var(--c-action);
-  --color-primary-contrast: var(--c-onAction);
-  --accent-teal: var(--c-accent); --accent-aqua: var(--c-accentSoft); --accent-sage: var(--c-accent);
-  --accent-coral: var(--c-emberFill); --accent-apricot: var(--c-honey); --accent-terracotta: var(--c-ember);
-  --accent-slate: var(--c-inkSoft); --accent-slate-strong: var(--c-ink); --accent-slate-bg: var(--c-tint2);
-  --accent-slate-border: var(--c-line); --accent-slate-text: var(--c-ink);
-  --accent-coral-text: var(--c-ember); --accent-teal-text: var(--c-teal); --accent-sage-text: var(--c-teal);
-  --severity-on-warm-text: var(--c-ink); --sev-critical-text: var(--c-ember); --sev-high-text: var(--c-ember);
-  --sev-medium-text: var(--c-honey); --badge-open-text: var(--c-teal);
-  --cvss-critical: var(--c-sevCritical); --cvss-high: var(--c-sevHigh); --cvss-medium: var(--c-sevMedium); --cvss-low: var(--c-sevLow);
-  --text-primary: var(--c-ink); --text-secondary: var(--c-inkSoft); --text-muted: var(--c-inkSoft); --text-disabled: var(--c-inkSoft);
-  --mantine-color-dimmed: var(--c-inkSoft) !important;
-  --heading-accent: var(--c-teal); --heading-accent-gradient: none;
-  --border-subtle: var(--c-line); --border-contrast: var(--c-lineStrong); --border-focus: var(--c-action);
-  --badge-pending-bg: var(--c-honeySoft); --badge-pending-border: transparent; --badge-pending-text: var(--c-honey);
-  --badge-success-bg: var(--c-tint2); --badge-success-border: transparent; --badge-success-text: var(--c-teal);
-  --section-alt-bg: var(--c-sheet); --section-alt-border: var(--c-line);
-  --card-icon-color: var(--c-teal); --card-icon-bg: var(--c-tint2); --card-icon-border: transparent;
-  --link-accent: var(--c-teal); --link-accent-hover: var(--c-ink);
-  --auth-field: var(--c-white); --auth-field-hover: var(--c-white); --auth-focus: var(--c-tint2); --auth-selection: var(--c-accentSoft);
-  --auth-qr-bg: #FFFFFF;
+  /* Grounds */
+  --c-canvas: #F5F7FA;
+  --c-white: #FFFFFF;
+  --c-sheet: #FFFFFF;
+  --c-tint: #F5F7FA;
+  --c-tint2: #EDF1F5;
+
+  /* Rules and control edges */
+  --c-line: #DFE5EC;
+  --c-lineStrong: #78869A;
+
+  /* Text. --c-faint is 3.2:1 on white: decoration only. */
+  --c-ink: #172333;
+  --c-inkSoft: #596779;
+  --c-slate: #53657B;
+  --c-faint: #8490A0;
+
+  /* Navy: navigation, main actions, selected states */
+  --c-brand: #17263D;
+  --c-action: #17263D;
+  --c-actionHover: #101D30;
+  --c-onAction: #FFFFFF;
+  --c-deep: #17263D;
+  --c-deep2: #24364F;
+  --c-lineDeep: #3A4C66;
+  --c-onDeep: #F3F6FA;
+  --c-onDeepSoft: #B7C3D2;
+  --c-selection: #CFD9E5;
+
+  /* Landing drawings: night ground, one line colour, the bug's seal red, and paper for captions. Same in both themes. */
+  --c-night: #0B1424;
+  --c-nightLine: #EDF2F8;
+  --c-nightSoft: #AEBBCC;
+  --c-nightDim: #41536E;
+  --c-seal: #FF6A47;
+  --c-nightCard: #142036;
+  --c-washi: #F3EEE2;
+  --c-washiCard: #FCF9F2;
+  --c-onWashi: #17263D;
+
+  /* Accent: the coral of the drawings. Fill with navy words on it; --c-accentInk for coral words on light grounds. */
+  --c-accent: #FF6A47;
+  --c-accentHover: #FF8261;
+  --c-onAccent: #14213A;
+  --c-accentInk: #B5391A;
+  --c-accentSoft: #FFE9E2;
+
+  /* Meaning. Never used without words beside it. */
+  --c-good: #237A57;
+  --c-goodSoft: #EAF4EF;
+  --c-wait: #8A5611;
+  --c-waitFill: #A96B18;
+  --c-waitSoft: #FAF3E7;
+  --c-bad: #B33A3A;
+  --c-badHover: #982F2F;
+  --c-badFill: #B33A3A;
+  --c-badSoft: #FAEEEE;
+  --c-onBad: #FFFFFF;
+  --c-info: #315F8C;
+  --c-infoSoft: #EBF1F7;
+
+  --c-sevCritical: #B33A3A;
+  --c-sevHigh: #B4551F;
+  --c-sevMedium: #A9781A;
+  --c-sevLow: #315F8C;
+
+  /* The only gradient: the severity scale, placed on the standard's limits 4, 7 and 9 */
+  --g-severity: linear-gradient(90deg, var(--c-sevLow) 0%, var(--c-sevLow) 22%, var(--c-sevMedium) 48%, var(--c-sevHigh) 74%, var(--c-sevCritical) 92%);
+
+  /* Room the floating header needs at the top of a page. On phones it is an ordinary bar and needs none. */
+  --header: 0px;
+  --c-scrim: #101D30;
+  /* Depth, lit from above: a hairline that finds the edge, a tight contact shadow, one wide soft one. It must never reach the next
+     card. panel: rests on the page. card: stands off it. lift: hover, or on top of others. night and paper: on those grounds. */
+  --shadow-panel: 0 0 0 1px rgba(16, 29, 48, 0.06), 0 1px 2px rgba(16, 29, 48, 0.04);
+  --shadow-card: 0 0 0 1px rgba(16, 29, 48, 0.05), 0 1px 2px rgba(16, 29, 48, 0.05), 0 12px 24px -16px rgba(16, 29, 48, 0.16);
+  --shadow-lift: 0 0 0 1px rgba(16, 29, 48, 0.05), 0 2px 4px rgba(16, 29, 48, 0.04), 0 24px 40px -24px rgba(16, 29, 48, 0.24);
+  --shadow-night: inset 0 1px 0 rgba(237, 242, 248, 0.08), 0 0 0 1px rgba(237, 242, 248, 0.06), 0 20px 32px -20px rgba(0, 0, 0, 0.6);
+  --shadow-paper: 0 0 0 1px rgba(92, 68, 28, 0.08), 0 1px 2px rgba(92, 68, 28, 0.07), 0 18px 30px -20px rgba(92, 68, 28, 0.28);
+  --shadow-float: 0 12px 32px rgba(16, 29, 48, 0.16), 0 2px 6px rgba(16, 29, 48, 0.08);
 
   --font-sans: var(--font-geist), system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: var(--font-sans);
-  --font-heading: var(--font-sans);
-  --font-serif: var(--font-sans);
   --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
 
-  --type-hero: clamp(2.5rem, 1.2rem + 5vw, 4.75rem);
-  --type-h1: clamp(2.125rem, 1.4rem + 2.7vw, 3.25rem);
-  --type-h2: clamp(1.625rem, 1.2rem + 1.6vw, 2.5rem);
-  --type-h3: clamp(1.375rem, 1.2rem + 0.7vw, 1.75rem);
-  --type-h4: 1.3125rem;
-  --type-lead: clamp(1.125rem, 1.05rem + 0.35vw, 1.375rem);
-  --type-body: clamp(1.0625rem, 1.03rem + 0.12vw, 1.1875rem);
-  --type-ui: 1.0625rem;
-  --type-ui-lg: 1.125rem;
-  --type-small: 1rem;
-  --type-caption: 0.9375rem;
-  --type-micro: 0.9375rem;
-  --type-title-sm: 1.1875rem;
-  --type-auth-title: var(--type-h2);
+  /* Type: display 32-40, page 26-32, section 20-24, component 16-18, body 15-16, supporting 14, labels 13 */
+  --type-hero: clamp(2rem, 1.5rem + 1.9vw, 2.5rem);
+  --type-h1: clamp(1.625rem, 1.45rem + 0.7vw, 2rem);
+  --type-h2: clamp(1.25rem, 1.18rem + 0.3vw, 1.5rem);
+  --type-h3: 1.125rem;
+  --type-h4: 1rem;
+  --type-lead: clamp(1rem, 0.97rem + 0.15vw, 1.0625rem);
+  --type-body: 1rem;
+  --type-ui: 0.9375rem;
+  --type-ui-lg: 1rem;
+  --type-small: 0.875rem;
+  --type-caption: 0.8125rem;
+  --type-score: 3.5rem;
 
-  --radius-2xs: 2px; --radius-xs: 4px; --radius-sm: 8px; --radius-md: 10px; --radius-lg: 14px; --radius-card: 12px;
-  --radius-xl: 18px; --radius-2xl: 22px; --radius-pill: 6px; --card-standard-radius: 12px;
-  --card-standard-padding: 20px;
-  --shadow-sm: none; --shadow-card: none; --shadow-elevated: var(--shadow-lift);
+  --radius-xs: 4px; --radius-sm: 6px; --radius-md: 8px; --radius-lg: 14px; --radius-card: 20px;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-std: cubic-bezier(0.2, 0, 0, 1);
-  --t-state: 160ms; --t-swipe: 240ms; --t-drawer: 280ms; --t-page: 420ms; --t-seal: 700ms;
+  --t-state: 140ms; --t-swipe: 200ms; --t-page: 240ms; --t-seal: 600ms;
 
+  /* 4 px steps */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px; --space-12: 48px; --space-16: 64px;
   --gutter: clamp(16px, 2.4vw, 32px);
-  --measure: 1376px;
-  --section-y: clamp(64px, 8vw, 112px);
-  --target-min-height: 44px;
-  --topbar-height: 60px;
-  --container-max-width: 1440px;
-  --content-padding-x: var(--gutter);
-  --content-padding-y: 24px;
-  --page-pad-y: clamp(2rem, 4vw, 3.5rem);
-  --auth-form-narrow: 400px; --auth-form-wide: 460px;
-  --tracking-display: -0.036em; --tracking-heading: -0.026em; --tracking-snug: -0.01em; --tracking-label: 0; --tracking-code: 0.2em;
-  --space-px: 1px; --space-0-5: 2px; --space-1: 4px; --space-1-5: 6px; --space-2: 8px; --space-2-5: 10px; --space-3: 12px;
-  --space-3-5: 14px; --space-4: 16px; --space-4-5: 18px; --space-5: 20px; --space-5-5: 22px; --space-6: 24px; --space-6-5: 26px;
-  --space-7: 28px; --space-8: 32px; --space-9: 36px; --space-10: 40px; --space-12: 48px;
+  /* With the gutters, pages stop at 1600 px */
+  --measure: 1536px;
+  --section-y: clamp(56px, 6.5vw, 96px);
+  --sidebar: 248px;
+  --topbar: 60px;
 }
 
 :root[data-mantine-color-scheme="dark"] {
   color-scheme: dark;
-  --c-canvas: #0A1617;
-  --c-sheet: #0F2021;
-  --c-white: #152B2C;
-  --c-tint: #122627;
-  --c-tint2: #1D393A;
-  --c-line: #274546;
-  --c-lineStrong: #5E8A86;
-  --c-ink: #E8F3F1;
-  --c-inkSoft: #A8C2BF;
-  --c-teal: #84CDC3;
-  --c-action: #9AD8CF;
-  --c-onAction: #07201F;
-  --c-accent: #4A9D93;
-  --c-accentSoft: #2F625D;
-  --c-deep: #0E3331;
-  --c-deep2: #174643;
-  --c-lineDeep: #2F5B58;
-  --c-onDeep: #EAF5F2;
-  --c-onDeepSoft: #A9CBC5;
-  --c-ember: #F2A08C;
-  --c-emberSoft: #3B221D;
-  --c-emberFill: #D9694F;
-  --c-honey: #E9BC69;
-  --c-honeySoft: #352A15;
-  --c-sevCritical: #AD274D;
-  --c-sevHigh: #D55C27;
-  --c-sevMedium: #B89B0E;
-  --c-sevLow: #2BA18F;
-  --c-artTop: #E3F0ED;
-  --c-artLeft: #9FC2BE;
-  --c-artRight: #7FA9A5;
-  --c-artTealTop: #6DB5AB;
-  --c-artTealLeft: #3F8C83;
-  --c-artTealRight: #2A6F69;
-  --c-artDeepTop: #2B7470;
-  --c-artDeepLeft: #1D5753;
-  --c-artDeepRight: #134441;
-  --c-bugTop: #F2B45C;
-  --c-bugSide: #D98A3A;
-  --c-bugLight: #FBD79B;
-  --c-artInk: #0B2A29;
-  --c-artShade: #0D1D1E;
-  --c-scrim: #020808;
-  --c-actionHover: #B4E5DE;
-  --shadow-float: 0 24px 60px rgba(0, 0, 0, 0.55);
-  --shadow-lift: 0 14px 40px rgba(0, 0, 0, 0.45);
+  --c-canvas: #0F1723;
+  --c-white: #17212F;
+  --c-sheet: #17212F;
+  --c-tint: #1C2838;
+  --c-tint2: #223044;
+  --c-line: #2C3B50;
+  --c-lineStrong: #75869D;
+  --c-ink: #E9EEF5;
+  --c-inkSoft: #AAB7C7;
+  --c-slate: #9FB0C4;
+  --c-faint: #75869D;
+  --c-brand: #C3D2E4;
+  --c-action: #DCE6F1;
+  --c-actionHover: #FFFFFF;
+  --c-onAction: #17263D;
+  --c-deep: #0B121C;
+  --c-deep2: #1C2A3D;
+  --c-lineDeep: #2C3B50;
+  --c-selection: #35506F;
+  --c-good: #7CC9A3;
+  --c-goodSoft: #173028;
+  --c-wait: #E2B467;
+  --c-waitFill: #D09A45;
+  --c-waitSoft: #33291A;
+  --c-bad: #F19C9C;
+  --c-badHover: #F6B5B5;
+  --c-badFill: #C65050;
+  --c-badSoft: #38212A;
+  --c-onBad: #2A0F12;
+  --c-info: #94BDE5;
+  --c-infoSoft: #1A2D42;
+  --c-sevCritical: #E77878;
+  --c-sevHigh: #E39058;
+  --c-sevMedium: #D8AE52;
+  --c-sevLow: #86B1DB;
+  --c-accentInk: #FF8F72;
+  --c-accentSoft: #3A2422;
+  --c-scrim: #04070B;
+  --shadow-panel: inset 0 1px 0 rgba(237, 242, 248, 0.05), 0 6px 16px -6px rgba(0, 0, 0, 0.45);
+  --shadow-card: inset 0 1px 0 rgba(237, 242, 248, 0.07), 0 12px 28px -10px rgba(0, 0, 0, 0.6);
+  --shadow-lift: inset 0 1px 0 rgba(237, 242, 248, 0.09), 0 24px 48px -14px rgba(0, 0, 0, 0.75);
+  --shadow-float: 0 16px 40px rgba(0, 0, 0, 0.5);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root { --t-state: 120ms; --t-swipe: 120ms; --t-drawer: 120ms; --t-page: 120ms; --t-seal: 120ms; }
+  :root { --t-state: 1ms; --t-swipe: 1ms; --t-page: 1ms; --t-seal: 1ms; }
 }
+
+@media (min-width: 961px) { :root { --header: 88px; } }

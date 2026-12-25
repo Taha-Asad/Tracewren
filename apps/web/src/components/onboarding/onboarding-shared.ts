@@ -1,5 +1,5 @@
 /** Step names and types for the setup flow. */
-export const SETUP_STEPS = ["Workspace", "Two-step sign-in", "Domain", "Your key", "Recovery key", "People", "Open"];
+export const SETUP_STEPS = ["Workspace", "Two-step sign-in", "Domain", "Your key", "Recovery key", "People", "GitHub", "Open"];
 
 export interface UserProfile {
   id: string;

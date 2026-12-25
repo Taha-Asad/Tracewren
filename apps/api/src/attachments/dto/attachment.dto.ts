@@ -1,4 +1,5 @@
-import { IsISO8601, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min } from 'class-validator';
+import { IsIn, IsISO8601, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min } from 'class-validator';
+import { TEAM_FILE_AREAS, type TeamFileArea } from '../file-areas.js';
 
 export const MAX_ATTACHMENT_BYTES = 26_214_400; // 25 MiB per SRS FR-3.5b
 export const MAX_ATTACHMENTS_PER_REPORT = 10;
@@ -16,6 +17,13 @@ export class ReserveAttachmentUploadDto {
   @IsOptional()
   @IsUUID('4')
   submissionSessionId?: string;
+}
+
+/** The team says which area a file is for (DEC-048). A researcher cannot: theirs is always RESEARCHER. */
+export class TeamReserveAttachmentDto extends ReserveAttachmentUploadDto {
+  @IsOptional()
+  @IsIn(TEAM_FILE_AREAS)
+  area?: TeamFileArea;
 }
 
 export class CommitAttachmentDto {

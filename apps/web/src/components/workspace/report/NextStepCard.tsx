@@ -29,7 +29,7 @@ const HEAD: Record<string, [string, string]> = {
   NEW: ["Read it, then start triage.", "The researcher is waiting for a first reply."],
   TRIAGING: ["Is it real, and is it yours?", "Accept it, ask a question or close it with a reason."],
   NEED_MORE_INFO: ["Waiting for the researcher.", "They have 14 days to answer your question in the conversation."],
-  ACCEPTED: ["Fix it, then link the fix.", "Link the commit or configuration when it is ready."],
+  ACCEPTED: ["Fix it, then link the fix.", "Link the commit when it is ready."],
   FIX_PROPOSED: ["Is the fix live?", "Say where it is running and the researcher is asked to test it."],
   RETEST_PENDING: ["Waiting for the retest.", "The researcher is testing the live fix. Your team can also test it."],
 };

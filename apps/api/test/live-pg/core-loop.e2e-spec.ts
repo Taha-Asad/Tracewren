@@ -14,6 +14,7 @@ import * as openpgp from 'openpgp';
 import { PrismaClient } from '@prisma/client';
 import { AppModule } from '../../src/app.module.js';
 import { AuditService } from '../../src/audit/audit.service.js';
+import { connectGithub, fakeGithub } from '../setup/live-app.js';
 
 const APP_URL = process.env.LIVE_PG_APP_URL || '';
 const SUPER_URL = process.env.LIVE_PG_SUPER_URL || '';
@@ -34,6 +35,7 @@ describe('Live core loop: triage -> fix -> retest failed -> second fix -> verifi
   let superDb: PrismaClient;
   let token: string;
   let notes: string;
+  let github: Awaited<ReturnType<typeof fakeGithub>>;
 
   const api = () => request(app.getHttpServer());
   const authed = <T extends request.Test>(req: T) => req.set('Authorization', `Bearer ${token}`).set('x-organization-id', ORG);
@@ -54,9 +56,14 @@ describe('Live core loop: triage -> fix -> retest failed -> second fix -> verifi
 
   /** FR-6.1a: propose attempt N on the ACCEPTED report, then move it to FIX_PROPOSED. */
   async function propose(attemptNo: number) {
+    const unknown = await remediation({ attemptNo, commitSha: 'f'.repeat(40), targetBranch: 'main' });
+    expect([unknown.status, unknown.body.code]).toEqual([422, 'COMMIT_NOT_FOUND_OR_NOT_ANCESTOR']);
+    expect((await superDb.report.findUniqueOrThrow({ where: { id: REPORT } })).state).toBe('ACCEPTED');
     const res = await remediation({ attemptNo, commitSha: String(attemptNo).repeat(40), targetBranch: 'main', remediationNotesCiphertext: notes });
     expect(res.status).toBe(201);
     expect((await transition('FIX_PROPOSED')).status).toBe(200);
+    // FR-6.2: calling the server directly cannot swap in a commit GitHub does not have.
+    expect((await remediation({ attemptNo, commitSha: 'f'.repeat(40), targetBranch: 'main' })).status).toBe(422);
     return res.body.remediation.id as string;
   }
 
@@ -75,6 +82,8 @@ describe('Live core loop: triage -> fix -> retest failed -> second fix -> verifi
     assertLocal(SUPER_URL, 'LIVE_PG_SUPER_URL');
     process.env.DATABASE_URL = APP_URL;
     process.env.DIRECT_DATABASE_URL = APP_URL;
+    github = await fakeGithub();
+    process.env.GITHUB_API_URL = github.url;
     process.env.TOTP_ENCRYPTION_KEY ??= Buffer.alloc(32, 5).toString('base64');
 
     const { publicKey } = await openpgp.generateKey({
@@ -100,6 +109,7 @@ describe('Live core loop: triage -> fix -> retest failed -> second fix -> verifi
     await superDb.program.create({
       data: { id: PROGRAM, organizationId: ORG, name: 'Core', slug: 'core-loop-prog', recoveryPublicKey: publicKey.armor(), policyMarkdown: 'p' },
     });
+    await connectGithub(superDb, ORG, 'core/loop');
     await superDb.report.create({
       data: {
         id: REPORT,
@@ -128,6 +138,8 @@ describe('Live core loop: triage -> fix -> retest failed -> second fix -> verifi
   });
 
   afterAll(async () => {
+    github?.close();
+    delete process.env.GITHUB_API_URL;
     await app?.close();
     await superDb?.$disconnect();
   });

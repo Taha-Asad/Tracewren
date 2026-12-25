@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { PasswordInput, Textarea, TextInput } from "@mantine/core";
-import { Barrier } from "@/components/art/Barrier";
+import { Figure } from "@/components/figures/Figure";
 import { Note, StatePanel } from "@/components/ui/Bits";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { KeySessionProvider, useKeySession } from "@/components/workspace/key-session";
 import { ReportCase } from "./ReportCase";
 import { useGuestReport } from "./use-guest-report";
 import styles from "./guest.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 type Guest = ReturnType<typeof useGuestReport>;
 
@@ -48,7 +49,7 @@ function GuestUnlock({ g }: { g: Guest }) {
       <p className="u-soft">{g.privateKeyArmored ? "Your key is in this browser. The passphrase you chose for the recovery file opens it." : "Your key is not in this browser. Open your recovery file, or paste the key below."}</p>
       <PasswordInput label="Recovery passphrase" value={passphrase} onChange={(e) => setPassphrase(e.currentTarget.value)} autoComplete="off" />
       {error && <Note kind="bad" title={error} />}
-      <div className="u-row"><Button type="submit" size="lg" icon="unlock" disabled={busy || !g.privateKeyArmored.trim() || !passphrase}>{busy ? "Unlocking" : "Unlock"}</Button>{!g.privateKeyArmored && <ButtonLink size="lg" kind="quiet" href="/report/restore">Use recovery file</ButtonLink>}</div>
+      <div className="u-row"><Button type="submit" size="lg" icon="unlock" busy={busy} disabled={busy || !g.privateKeyArmored.trim() || !passphrase}>{busy ? "Unlocking" : "Unlock"}</Button>{!g.privateKeyArmored && <ButtonLink size="lg" kind="quiet" href="/report/restore">Use recovery file</ButtonLink>}</div>
       <ManualAccess g={g} />
     </form>
   );
@@ -90,11 +91,11 @@ function Guest() {
   const key = useKeySession();
   const { report } = g;
 
-  if (!g.ready || (g.loading && !report)) return <p role="status" className="u-panel">Opening your report</p>;
+  if (!g.ready || (g.loading && !report)) return <Loading>Opening your report</Loading>;
   if (!report) {
     return (
       <>
-        <StatePanel as="h1" art={<Barrier width={400} />} title={g.error ? "This private link does not open anything." : "This page needs your private link."} actions={<ButtonLink href="/report/restore">Use recovery file</ButtonLink>}>
+        <StatePanel as="h1" art={<Figure name="access" width={400} />} title={g.error ? "This private link does not open anything." : "This page needs your private link."} actions={<ButtonLink href="/report/restore">Use recovery file</ButtonLink>}>
           {g.error ? "It may have been replaced when you restored access, or part of it was cut off. Your recovery file still works." : "Open your recovery file and we bring you straight back here."}
         </StatePanel>
         <div style={{ marginTop: 20, maxWidth: 640 }}>

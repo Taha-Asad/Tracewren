@@ -3,9 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { PasswordInput, Stack, TextInput } from "@mantine/core";
-import { KeyHolders } from "@/components/art/KeyHolders";
-import { RecoveryKey } from "@/components/art/RecoveryKey";
-import { SealDone } from "@/components/art/SealDone";
+import { Figure } from "@/components/figures/Figure";
 import { AuthFrame } from "@/components/auth/AuthFrame";
 import { AuthSteps } from "@/components/auth/AuthSteps";
 import { Note, Pairs } from "@/components/ui/Bits";
@@ -70,7 +68,7 @@ export default function RegisterPage() {
 
   if (created) {
     return (
-      <AuthFrame title="Account created" subtitle="Your key file was downloaded to this device." art={<RecoveryKey width={430} />} caption="We cannot recover the key file. Keep a second copy." footer={<Link href="/hunter/reports">Your reports</Link>}>
+      <AuthFrame title="Account created" subtitle="Your key file was downloaded to this device." art={<Figure name="recovery" width={400} />} caption="We cannot recover the key file. Keep a second copy." footer={<Link href="/hunter/reports">Your reports</Link>}>
         <Note kind="wait" title="Keep the file and its passphrase somewhere safe.">Replies to your reports are sealed to this key.</Note>
         <Pairs rows={[["Key fingerprint", <span key="f" className="u-mono">{created.fingerprint.match(/.{1,4}/g)?.join(" ")}</span>]]} />
         <ButtonLink href={next ?? "/programs"} size="lg">{next ? "Continue" : "Find a program"}</ButtonLink>
@@ -83,7 +81,7 @@ export default function RegisterPage() {
 
   if (step === 1) {
     return (
-      <AuthFrame title="Create your account." subtitle="For sending reports and following each one to its fix." footer={footer} art={<KeyHolders width={430} />} caption="Only people holding a key can open a report.">
+      <AuthFrame title="Create your account." subtitle="For sending reports and following each one to its fix." footer={footer} art={<Figure name="keys" width={400} />} caption="Only people holding a key can open a report.">
         <AuthSteps steps={STEPS} current={1} />
         <form onSubmit={continueToKey} noValidate>
           <Stack gap={18}>
@@ -101,7 +99,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <AuthFrame title="Make your key." subtitle="It is made in this browser. The passphrase locks the file you download, and a password reset never changes it." footer={footer} art={<SealDone width={430} />} caption="A password opens your account. A key opens your reports.">
+    <AuthFrame title="Make your key." subtitle="It is made in this browser. The passphrase locks the file you download, and a password reset never changes it." footer={footer} art={<Figure name="sent" width={400} />} caption="A password opens your account. A key opens your reports.">
       <AuthSteps steps={STEPS} current={2} />
       <form onSubmit={submit} noValidate>
         <Stack gap={18}>
@@ -109,7 +107,7 @@ export default function RegisterPage() {
           <PasswordInput label="Key passphrase" description="At least 12 characters, and not your password." value={keyPassphrase} onChange={(e) => setKeyPassphrase(e.currentTarget.value)} autoComplete="new-password" required />
           <PasswordInput label="Confirm key passphrase" value={keyConfirm} onChange={(e) => setKeyConfirm(e.currentTarget.value)} autoComplete="new-password" required />
           <div className="u-row">
-            <Button type="submit" size="lg" disabled={busy}>{busy ? "Making your key" : "Create account"}</Button>
+            <Button type="submit" size="lg" busy={busy} disabled={busy}>{busy ? "Making your key" : "Create account"}</Button>
             <Button size="lg" kind="quiet" disabled={busy} onClick={() => { setError(null); setStep(1); }}>Back</Button>
           </div>
           <p className="u-sm u-soft">Creating the account downloads your key file.</p>

@@ -51,13 +51,6 @@ describe('GitHub routes require organization membership', () => {
     return { svc: new AppService(prisma, {} as never), prisma: prisma as { userMembership: { findFirst: ReturnType<typeof vi.fn> } } };
   }
 
-  it('rejects a non-member who supplies their own GitHub token (no open proxy)', async () => {
-    const { svc } = service(null);
-    await expect(
-      svc.verifyOrgGithubCommit(orgId, userId, { githubToken: 'ghp_own', repoName: 'a/b', commitSha: 'abcdef1', targetBranch: 'main' } as never),
-    ).rejects.toThrow(ForbiddenException);
-  });
-
   it('only ORG_OWNER may configure the GitHub PAT (FR-6.4)', async () => {
     const { svc, prisma } = service(null);
     await expect(svc.saveOrgGithub(orgId, { token: 'ghp_x' }, userId)).rejects.toThrow(ForbiddenException);

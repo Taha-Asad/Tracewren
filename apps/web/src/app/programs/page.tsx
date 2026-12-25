@@ -2,15 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { TextInput } from "@mantine/core";
-import { EmptyDrawer } from "@/components/art/EmptyDrawer";
-import { TrayEmpty } from "@/components/art/TrayEmpty";
-import { Unplugged } from "@/components/art/Unplugged";
+import { Figure } from "@/components/figures/Figure";
 import { ProgramRows } from "@/components/programs/ProgramRows";
 import { SitePage } from "@/components/site/SitePage";
 import { StatePanel } from "@/components/ui/Bits";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { loadPublicPrograms, type PublicProgram } from "@/lib/public-programs";
+import { Loading } from "@/components/ui/Loading";
 
 export default function PublicProgramsPage() {
   const [programs, setPrograms] = useState<PublicProgram[] | null | undefined>(undefined);
@@ -38,22 +37,23 @@ export default function PublicProgramsPage() {
       </div>
 
       {programs === undefined ? (
-        <p className="u-panel" role="status">Loading programs</p>
+        <Loading>Loading programs</Loading>
       ) : programs === null ? (
-        <StatePanel art={<Unplugged width={380} />} title="The list did not load." actions={<Button onClick={() => { setPrograms(undefined); load(); }}>Try again</Button>}>
+        <StatePanel art={<Figure name="offline" width={260} />} title="The list did not load." actions={<Button onClick={() => { setPrograms(undefined); load(); }}>Try again</Button>}>
           We could not reach the directory. If you already have a program’s address, you can still open it directly.
         </StatePanel>
       ) : programs.length === 0 ? (
-        <StatePanel art={<TrayEmpty width={340} />} title="No program is open yet." actions={<ButtonLink href="/workspace/new">Start a program</ButtonLink>}>
+        <StatePanel art={<Figure name="queue" width={260} />} title="No program is open yet." actions={<ButtonLink href="/workspace/new">Start a program</ButtonLink>}>
           Public programs appear here as soon as a team publishes one.
         </StatePanel>
       ) : found.length === 0 ? (
-        <StatePanel art={<EmptyDrawer width={360} />} title={`${search.trim()} has no program here.`} actions={<Button onClick={() => setSearch("")}>Clear search</Button>}>
+        <StatePanel art={<Figure name="empty" width={260} />} title={`${search.trim()} has no program here.`} actions={<Button onClick={() => setSearch("")}>Clear search</Button>}>
           Look for a security.txt file on their site first. If there is none, their support address is the next best place. Do not test systems without permission.
         </StatePanel>
       ) : (
         <>
-          <div className="u-panel" style={{ background: "var(--c-sheet)", paddingBlock: 12 }}><ProgramRows programs={found} /></div>
+          <h2 className="u-sr">Open programs</h2>
+          <ProgramRows programs={found} />
           <p className="u-sm u-soft" style={{ marginTop: 20 }}>Rewards, if any, are set and paid by each program.</p>
         </>
       )}

@@ -34,6 +34,8 @@ export interface ProgramItem {
   defendersCount: number;
   rfc9116Url: string;
   contactEmail?: string | null;
+  /** owner/name: the only repository its fixes may come from. */
+  repository?: string | null;
   /** True while the program takes no new reports. */
   paused?: boolean;
   createdAt: string;

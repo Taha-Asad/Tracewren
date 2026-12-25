@@ -1,3 +1,4 @@
+import { waitUntil } from '@vercel/functions';
 import { BadRequestException, ConflictException, Injectable, Logger } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { createHash, randomBytes } from 'crypto';
@@ -44,7 +45,7 @@ export class AccountService {
     ]);
 
     const link = `${(process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/$/, '')}/auth/reset-password?token=${rawToken}`;
-    void this.email
+    const sending = this.email
       .sendTemplatedMail({
         to: email,
         subject: 'Reset your BugBountyTracker password',
@@ -53,6 +54,8 @@ export class AccountService {
         templateData: { subject: 'Reset your password', link },
       })
       .catch((err: unknown) => this.logger.error(`Password reset email failed: ${err instanceof Error ? err.message : String(err)}`));
+    // Vercel may freeze the function once it has answered; this keeps it awake until the email is out. Elsewhere it does nothing.
+    waitUntil(sending);
     return { accepted: true };
   }
 

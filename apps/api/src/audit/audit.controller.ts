@@ -23,6 +23,7 @@ export class AuditController {
   @Get('events')
   async listEvents(
     @CurrentOrganization('id') orgId: string,
+    @CurrentUser('id') userId: string,
     @Query('limit') limit?: string,
     @Query('reportId') reportId?: string,
   ) {
@@ -32,7 +33,7 @@ export class AuditController {
       throw new BadRequestException('reportId must be a report UUID.');
     }
     // The organization filter stays: another tenant's report id simply returns no rows (FORCE RLS as well).
-    return this.auditService.listAuditEvents(orgId, clamped, reportId);
+    return this.auditService.listAuditEvents(orgId, userId, clamped, reportId);
   }
 
   /** FR-7.7: downloads a closed report's certificate. The asset and the commit can be left out. */

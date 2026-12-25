@@ -2,18 +2,10 @@
 
 import { useState, type ReactNode } from "react";
 import { PasswordInput, Textarea, TextInput } from "@mantine/core";
-import { Authenticator } from "@/components/art/Authenticator";
-import { AuthenticatorWrong } from "@/components/art/AuthenticatorWrong";
-import { DomainRecord } from "@/components/art/DomainRecord";
-import { DomainWaiting } from "@/components/art/DomainWaiting";
-import { KeyHolders } from "@/components/art/KeyHolders";
-import { RecoveryKey } from "@/components/art/RecoveryKey";
-import { RecoveryKeyWrong } from "@/components/art/RecoveryKeyWrong";
-import { SealClosing } from "@/components/art/SealClosing";
-import { TrayEmpty } from "@/components/art/TrayEmpty";
-import { VerifiedFix } from "@/components/art/VerifiedFix";
+import { Figure } from "@/components/figures/Figure";
 import frame from "@/components/auth/AuthFrame.module.css";
 import { AuthenticatorPairing } from "@/components/auth/AuthenticatorPairing";
+import { GithubSettings } from "@/components/settings/GithubSettings";
 import { Note, Pairs } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -50,7 +42,7 @@ const grouped = (fingerprint: string) => <span className="u-mono">{fingerprint.m
 
 export function WorkspaceStep({ flow }: StepProps) {
   return (
-    <Step title="This is your workspace." text="Researchers see this name on your program page." art={<TrayEmpty width={440} />} problem={flow.step1Error} actions={<Button size="lg" onClick={flow.handleSaveStep1}>Continue</Button>}>
+    <Step title="This is your workspace." text="Researchers see this name on your program page." art={<Figure name="queue" width={400} />} problem={flow.step1Error} actions={<Button size="lg" onClick={flow.handleSaveStep1}>Continue</Button>}>
       <Pairs rows={[["Name", flow.orgName], ["Program address", <span key="a" className="u-mono">/programs/{flow.orgSlug}</span>]]} />
     </Step>
   );
@@ -62,7 +54,7 @@ export function TwoStepStep({ flow }: StepProps) {
     <Step
       title={mfaVerified ? "Two-step sign-in is on." : "Turn on two-step sign-in."}
       text="Owners always sign in with two steps. We ask for a new code again before sensitive changes."
-      art={mfaError ? <AuthenticatorWrong width={440} /> : <Authenticator width={440} />}
+      art={mfaError ? <Figure name="authenticatorWrong" width={400} /> : <Figure name="authenticator" width={400} />}
       problem={mfaError}
       actions={<><Button size="lg" onClick={() => void handleVerifyMfa()}>{mfaVerified ? "Continue" : "Check the code"}</Button><Back flow={flow} to={1} /></>}
     >
@@ -100,7 +92,7 @@ export function DomainStep({ flow }: StepProps) {
   const { domainInput, setDomainInput, domainVerified, domainVerifying, domainCheckedTime, domainError, dnsTxtRecordName, dnsTxtRecordValue, handleVerifyDomain } = flow;
   if (domainVerified) {
     return (
-      <Step title={`${domainInput || "Your domain"} is yours.`} text="The record matches. Leave it in place, because we check it again later." art={<DomainRecord width={440} />} actions={<><Next flow={flow} to={4} /><Back flow={flow} to={2} /></>}>
+      <Step title={`${domainInput || "Your domain"} is yours.`} text="The record matches. Leave it in place, because we check it again later." art={<Figure name="domain" width={400} />} actions={<><Next flow={flow} to={4} /><Back flow={flow} to={2} /></>}>
         <Pairs rows={[["Domain", domainInput], ["Checked", domainCheckedTime]]} />
       </Step>
     );
@@ -109,7 +101,7 @@ export function DomainStep({ flow }: StepProps) {
     <Step
       title="Prove the domain is yours."
       text={`Add this TXT record where you manage ${domainInput.trim() || "your domain"}. It stops anyone else opening a program in your name.`}
-      art={domainError ? <DomainWaiting width={440} /> : <DomainRecord width={440} />}
+      art={domainError ? <Figure name="domainWaiting" width={400} /> : <Figure name="domain" width={400} />}
       actions={<><Button size="lg" disabled={domainVerifying || !domainInput.trim()} onClick={() => void handleVerifyDomain()}>{domainVerifying ? "Checking" : "Check the record"}</Button><Back flow={flow} to={2} /></>}
     >
       {domainError && <Note kind="wait" title="We cannot see the record yet.">{domainError} New records can take up to an hour to appear.</Note>}
@@ -129,13 +121,13 @@ export function PersonalKeyStep({ flow }: StepProps) {
   const { personalPassphrase, setPersonalPassphrase, confirmPersonalPassphrase, setConfirmPersonalPassphrase, personalKeyGenerated, personalKeyFingerprint, personalKeyError, handleGeneratePersonalKey } = flow;
   if (personalKeyGenerated) {
     return (
-      <Step title="Your key is ready." text="A copy was downloaded. Keep it somewhere other than this device." art={<SealClosing width={440} />} actions={<><Next flow={flow} to={5} /><Back flow={flow} to={3} /></>}>
+      <Step title="Your key is ready." text="A copy was downloaded. Keep it somewhere other than this device." art={<Figure name="seal" width={400} />} actions={<><Next flow={flow} to={5} /><Back flow={flow} to={3} /></>}>
         <Pairs rows={[["Fingerprint", grouped(personalKeyFingerprint)], ["Backup file", ".bbt-user-keys.json"]]} />
       </Step>
     );
   }
   return (
-    <Step title="Make the key that opens reports." text="It is created in this browser and never leaves it unprotected. Pick a passphrase you do not use anywhere else." art={<SealClosing width={440} />} problem={personalKeyError} actions={<><Button size="lg" icon="download" onClick={() => void handleGeneratePersonalKey()}>Create my key</Button><Back flow={flow} to={3} /></>}>
+    <Step title="Make the key that opens reports." text="It is created in this browser and never leaves it unprotected. Pick a passphrase you do not use anywhere else." art={<Figure name="seal" width={400} />} problem={personalKeyError} actions={<><Button size="lg" icon="download" onClick={() => void handleGeneratePersonalKey()}>Create my key</Button><Back flow={flow} to={3} /></>}>
       <PasswordInput label="Key passphrase" description="At least 12 characters. Four or more unrelated words is ideal." required value={personalPassphrase} onChange={(e) => setPersonalPassphrase(e.currentTarget.value)} autoComplete="new-password" />
       <PasswordInput label="Repeat key passphrase" required value={confirmPersonalPassphrase} onChange={(e) => setConfirmPersonalPassphrase(e.currentTarget.value)} autoComplete="new-password" />
     </Step>
@@ -146,7 +138,7 @@ export function RecoveryKeyStep({ flow }: StepProps) {
   const { recoveryPassphrase, setRecoveryPassphrase, confirmRecoveryPassphrase, setConfirmRecoveryPassphrase, recoveryDownloaded, recoveryFingerprint, testPassphrase, setTestPassphrase, recoveryChallengePassed, recoveryError, handleDownloadRecoveryKey, handleRunRecoveryTest } = flow;
   if (recoveryChallengePassed) {
     return (
-      <Step title="The recovery key works." text="Store the file offline, away from the people who hold everyday keys." art={<RecoveryKey width={440} />} actions={<><Next flow={flow} to={6} /><Back flow={flow} to={4} /></>}>
+      <Step title="The recovery key works." text="Store the file offline, away from the people who hold everyday keys." art={<Figure name="recovery" width={400} />} actions={<><Next flow={flow} to={6} /><Back flow={flow} to={4} /></>}>
         <Pairs rows={[["Fingerprint", grouped(recoveryFingerprint)], ["Tested", "Opened a sealed test message on this device"]]} />
       </Step>
     );
@@ -155,7 +147,7 @@ export function RecoveryKeyStep({ flow }: StepProps) {
     <Step
       title={recoveryDownloaded ? "Now check that it opens." : "Save the recovery key."}
       text={recoveryDownloaded ? "Type the recovery passphrase once more. We seal a test message and open it here, on your device." : "If every defender loses their key, this file is the only way back into your reports. We do not keep a copy."}
-      art={recoveryError && recoveryDownloaded ? <RecoveryKeyWrong width={440} /> : <RecoveryKey width={440} />}
+      art={recoveryError && recoveryDownloaded ? <Figure name="recoveryWrong" width={400} /> : <Figure name="recovery" width={400} />}
       problem={recoveryError}
       actions={
         <>
@@ -180,15 +172,31 @@ export function RecoveryKeyStep({ flow }: StepProps) {
 export function PeopleStep({ flow }: StepProps) {
   const { user, personalKeyGenerated, handleConfirmDefenders } = flow;
   return (
-    <Step title="You can open reports. Who else should?" text="Each defender makes a key of their own. Invite a second one soon, so one lost laptop never blocks you." art={<KeyHolders width={440} />} actions={<><Button size="lg" onClick={handleConfirmDefenders}>Continue</Button><Back flow={flow} to={5} /></>}>
+    <Step title="You can open reports. Who else should?" text="Each defender makes a key of their own. Invite a second one soon, so one lost laptop never blocks you." art={<Figure name="keys" width={400} />} actions={<><Button size="lg" onClick={handleConfirmDefenders}>Continue</Button><Back flow={flow} to={5} /></>}>
       <Pairs rows={[[user?.fullName || user?.email || "You", personalKeyGenerated ? "Owner. Can open reports." : "Owner. No key made in this setup."]]} />
       <Note title="Invite people after setup.">They each make an account first. Then you add them by email, under People.</Note>
     </Step>
   );
 }
 
+/** DEC-048: one GitHub account for the workspace. Each program then names its own repository from it (DEC-047). */
+export function GithubStep({ flow }: StepProps) {
+  const { activeOrg, githubConnected, setGithubConnected } = flow;
+  return (
+    <Step
+      title={githubConnected ? "GitHub is connected." : "Connect your main GitHub account."}
+      text="When you link a fix, we ask GitHub whether that commit is really on your release branch. Without this, nobody can check a commit, so you can only link configuration changes."
+      art={<Figure name="commit" width={400} />}
+      actions={<>{githubConnected ? <Next flow={flow} to={8} /> : <Button size="lg" kind="quiet" onClick={() => { flow.setMaxUnlockedStep((prev) => Math.max(prev, 8)); flow.setActiveStep(8); }}>Do this later</Button>}<Back flow={flow} to={6} /></>}
+    >
+      <Note title="One account, many repositories.">Enter the repository you use most. Each program you add later can use its own repository from the same account.</Note>
+      {activeOrg && <GithubSettings organizationId={activeOrg.organizationId} isOwner={activeOrg.role === "ORG_OWNER"} onConnected={setGithubConnected} />}
+    </Step>
+  );
+}
+
 export function OpenStep({ flow }: StepProps) {
-  const { orgName, orgSlug, domainInput, domainVerified, mfaVerified, personalKeyGenerated, recoveryChallengePassed, activating, activationError, activatedSuccess, handleSignAndActivate, programDetails, setProgramDetails, user } = flow;
+  const { orgName, orgSlug, domainInput, domainVerified, mfaVerified, personalKeyGenerated, recoveryChallengePassed, githubConnected, activating, activationError, activatedSuccess, handleSignAndActivate, programDetails, setProgramDetails, user } = flow;
   const edit = (field: keyof typeof programDetails) => (e: { currentTarget: { value: string } }) => { const { value } = e.currentTarget; setProgramDetails((d) => ({ ...d, [field]: value })); };
   const facts: Array<[boolean, string]> = [
     [true, `${orgName} has the address /programs/${orgSlug}`],
@@ -196,14 +204,15 @@ export function OpenStep({ flow }: StepProps) {
     [domainVerified, `${domainInput || "Your domain"} is proven`],
     [personalKeyGenerated, "Your key is made and backed up"],
     [recoveryChallengePassed, "The recovery key was tested"],
+    [githubConnected, "GitHub is connected"],
   ];
   return (
     <Step
       title={activatedSuccess ? "Your program is open." : "Ready to open your program."}
       text={activatedSuccess ? "Researchers can now report to you privately. Opening your workspace." : "After this, researchers can send you sealed reports. Sign your security.txt next, from Programs."}
-      art={<VerifiedFix width={440} />}
+      art={<Figure name="verified" width={400} />}
       problem={activationError}
-      actions={<><Button size="lg" disabled={activating || activatedSuccess} onClick={() => void handleSignAndActivate()}>{activating ? "Opening" : "Open my program"}</Button><Back flow={flow} to={6} disabled={activating || activatedSuccess} /></>}
+      actions={<><Button size="lg" disabled={activating || activatedSuccess} onClick={() => void handleSignAndActivate()}>{activating ? "Opening" : "Open my program"}</Button><Back flow={flow} to={7} disabled={activating || activatedSuccess} /></>}
     >
       {!activatedSuccess && (
         <div className={styles.words}>

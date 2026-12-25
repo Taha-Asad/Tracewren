@@ -2,6 +2,7 @@
 const { chromium } = require(process.env.E2E_WORK + '/node_modules/playwright-core');
 const { execFileSync } = require('child_process'); const { createHmac } = require('crypto'); const fs = require('fs'); const path = require('path');
 const D = process.env.E2E_WORK, BASE = process.env.E2E_WEB, STORE = process.env.E2E_STORE;
+const LINK_LIFE = 5000; // stands for the five minutes a download link really works
 const statePath = D + '/state.json';
 const state = fs.existsSync(statePath) ? JSON.parse(fs.readFileSync(statePath)) : {};
 const save = (o) => { Object.assign(state, o); fs.writeFileSync(statePath, JSON.stringify(state, null, 1)); };
@@ -13,7 +14,10 @@ async function person(name, { fresh } = {}) {
   ctx.setDefaultTimeout(12000);
   // The site's policy allows only the real storage host. Uploads go to that name and are answered by the local store.
   await ctx.route(/\/api\/v1\/.*attachments/, async (r) => { const res = await r.fetch(); const t = (await res.text()).replaceAll(STORE, 'https://e2e.r2.cloudflarestorage.com'); await r.fulfill({ response: res, body: t }); });
-  await ctx.route('https://e2e.r2.cloudflarestorage.com/**', async (r) => { const q = r.request(); const h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }; if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h }); const res = await fetch(q.url().replace('https://e2e.r2.cloudflarestorage.com', STORE), { method: q.method(), body: q.postDataBuffer() ?? undefined }); await r.fulfill({ status: res.status, headers: h, body: Buffer.from(await res.arrayBuffer()) }); });
+  await ctx.route('https://e2e.r2.cloudflarestorage.com/**', async (r) => { const q = r.request(); const h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }; if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
+    // Like the real storage: an old link is refused, and the refusal carries no CORS headers, so the page only sees "Failed to fetch".
+    const u = new URL(q.url()), made = u.searchParams.get('X-Amz-Date')?.replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/, '$1-$2-$3T$4:$5:$6Z'); if (q.method() === 'GET' && Date.now() - Date.parse(made) > LINK_LIFE) return r.fulfill({ status: 403, body: 'Request has expired' });
+    const res = await fetch(q.url().replace('https://e2e.r2.cloudflarestorage.com', STORE), { method: q.method(), body: q.postDataBuffer() ?? undefined }); await r.fulfill({ status: res.status, headers: h, body: Buffer.from(await res.arrayBuffer()) }); });
   const page = ctx.pages()[0] ?? await ctx.newPage();
   page.on('console', (m) => { if (m.type() === 'error') problems.push(`${name} @${page.url().replace(BASE, '').slice(0, 60)}: ${m.text().slice(0, 260)} ${m.location().url?.replace(BASE, '') ?? ''}`); });
   page.on('response', async (r) => { if (r.status() >= 400 && r.status() !== 401 && /\/api\//.test(r.url())) problems.push(`${name} ${r.status()} ${r.url().replace(BASE, '')} ${(await r.text().catch(() => '')).slice(0, 300)}`); });
@@ -25,6 +29,16 @@ async function person(name, { fresh } = {}) {
     link: (n) => page.getByRole('link', { name: n, exact: typeof n === 'string' }).first().click(),
     see: (t, o = {}) => page.getByText(t).first().waitFor(o),
     pick: async (l, opt) => { await page.getByRole('combobox', { name: l }).first().click(); await page.getByRole('option', { name: opt }).first().click(); },
+    // Through the visible button, like a person. Filling the hidden input right after a page loads can beat the page's own scripts, and the file is lost.
+    choose: async (button, file) => {
+      for (let i = 0; i < 6; i++) {
+        const opened = page.waitForEvent('filechooser', { timeout: 2000 }).catch(() => null);
+        await page.getByRole('button', { name: button }).first().click();
+        const chooser = await opened;
+        if (chooser) return chooser.setFiles(file);
+      }
+      throw new Error(`No file window from ${button}`);
+    },
     shot: (n) => page.screenshot({ path: `${D}/${n}.png`, fullPage: true }) };
   return p;
 }

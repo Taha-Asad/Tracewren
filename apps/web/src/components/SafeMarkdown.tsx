@@ -11,6 +11,11 @@ function SafeLink(props: React.AnchorHTMLAttributes<HTMLAnchorElement>) {
   return <a href={props.href} target="_blank" rel="noopener noreferrer nofollow">{props.children}</a>;
 }
 
+/** Long lines scroll inside the block, so it has to be reachable by keyboard. */
+function CodeBlock({ children }: React.HTMLAttributes<HTMLPreElement>) {
+  return <pre tabIndex={0}>{children}</pre>;
+}
+
 /** The page already has its title, so a heading in somebody's text starts one level below it. */
 const headings = Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`h${n}`, `h${n + 1}`])) as Record<'h1' | 'h2' | 'h3' | 'h4' | 'h5', 'h2' | 'h3' | 'h4' | 'h5' | 'h6'>;
 
@@ -20,7 +25,7 @@ const headings = Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`h${n}`, `h${n +
  */
 export function SafeMarkdown({ content, className }: { content: string; className?: string }) {
   const rendered = useMemo(
-    () => toJsxRuntime(markdownToSafeHast(content), { Fragment, jsx, jsxs, components: { ...headings, a: SafeLink } }),
+    () => toJsxRuntime(markdownToSafeHast(content), { Fragment, jsx, jsxs, components: { ...headings, a: SafeLink, pre: CodeBlock } }),
     [content],
   );
   return (

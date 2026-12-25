@@ -40,7 +40,7 @@ export function CreateWorkspaceModal({ opened, onClose }: { opened: boolean; onC
           <TextInput label="Workspace address" description="Lowercase letters, numbers and hyphens." required value={slug} onChange={(e) => setAddress(e.currentTarget.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))} spellCheck={false} />
           <TextInput label="Your domain (optional)" description="You prove it is yours in a later step." value={domain} onChange={(e) => setDomain(e.currentTarget.value)} spellCheck={false} />
           {error && <Note kind="bad" title="The workspace was not created">{error}</Note>}
-          <div className="u-row"><Button type="submit" size="lg" disabled={busy}>{busy ? "Creating" : "Create workspace"}</Button><Button kind="quiet" size="lg" onClick={onClose} disabled={busy}>Cancel</Button></div>
+          <div className="u-row"><Button type="submit" size="lg" busy={busy} disabled={busy}>{busy ? "Creating" : "Create workspace"}</Button><Button kind="quiet" size="lg" onClick={onClose} disabled={busy}>Cancel</Button></div>
         </Stack>
       </form>
     </Modal>

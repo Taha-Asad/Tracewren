@@ -3,8 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Checkbox, PasswordInput, Stack, TextInput } from "@mantine/core";
-import { Authenticator } from "@/components/art/Authenticator";
-import { AuthenticatorWrong } from "@/components/art/AuthenticatorWrong";
+import { Figure } from "@/components/figures/Figure";
 import { AuthFrame } from "@/components/auth/AuthFrame";
 import frame from "@/components/auth/AuthFrame.module.css";
 import { Note } from "@/components/ui/Bits";
@@ -132,8 +131,8 @@ export default function LoginPage() {
   return (
     <AuthFrame
       title={showMfa ? (lostPhone ? "Use a recovery code." : "Enter your code.") : "Welcome back."}
-      subtitle={showMfa ? lostPhone ? "One of the ten codes you saved when you turned on two-step sign-in. Each works once." : "Open your authenticator app and find BugBountyTracker." : undefined}
-      art={showMfa ? (errorMessage && totpCode ? <AuthenticatorWrong width={430} /> : <Authenticator width={430} />) : undefined}
+      subtitle={showMfa ? lostPhone ? "One of the ten codes you saved when you turned on two-step sign-in. Each works once." : "Open your authenticator app and enter the code for this account." : undefined}
+      art={showMfa ? (errorMessage && totpCode ? <Figure name="authenticatorWrong" width={400} /> : <Figure name="authenticator" width={400} />) : undefined}
       caption={showMfa ? "Owners always sign in with two steps." : undefined}
       footer={
         showMfa ? undefined : (
@@ -174,7 +173,7 @@ export default function LoginPage() {
             />
           )}
           <Checkbox label="Keep me signed in for 30 days" checked={rememberMe} onChange={(e) => setRememberMe(e.currentTarget.checked)} disabled={loading} />
-          <Button type="submit" size="lg" disabled={loading}>{loading ? "Signing in" : showMfa ? "Continue" : "Sign in"}</Button>
+          <Button type="submit" size="lg" busy={loading} disabled={loading}>{loading ? "Signing in" : showMfa ? "Continue" : "Sign in"}</Button>
           {showMfa ? (
             <div className="u-row">
               <Button kind="plain" icon="key" onClick={() => { setLostPhone(!lostPhone); setErrorMessage(null); setMfaAsked(false); }}>{lostPhone ? "Use the authenticator app" : "I lost my phone"}</Button>

@@ -25,7 +25,7 @@ export class LiveController {
     return new Observable<MessageEvent>((out) => {
       out.next({ type: 'ready', data: '{}' });
       const stop = onLiveSignal((s) => {
-        const mine = s.userIds ? s.userIds.includes(userId) : Boolean(orgId) && s.organizationId === orgId;
+        const mine = s.userIds ? s.userIds.includes(userId) : Boolean(orgId) && s.organizationId === orgId && s.exceptUserId !== userId;
         if (mine) out.next({ type: 'change', data: JSON.stringify({ kind: s.kind, reportId: s.reportId }) });
       });
       const timer = setInterval(() => {

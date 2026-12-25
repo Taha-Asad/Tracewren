@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Checkbox, FileInput, Modal, PasswordInput, Stack } from "@mantine/core";
+import { useEffect, useRef, useState } from "react";
+import { Checkbox, Modal, PasswordInput, Stack } from "@mantine/core";
 import { Note } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
-import { Icon } from "@/components/ui/Icon";
+import { FilePick } from "@/components/ui/FilePick";
 import { listEncryptedKeys, saveEncryptedKey } from "@/lib/key-vault";
 import { extractArmoredPrivateKey } from "@/lib/security-txt";
 import { useKeySession } from "../key-session";
@@ -23,6 +23,9 @@ export function UnlockForm({ userId }: { userId: string }) {
   const { unlock } = useKeySession();
   const [stored, setStored] = useState<string | null>(null);
   const [loaded, setLoaded] = useState<string | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const latest = useRef<File | null>(null);
   const [useFile, setUseFile] = useState(false);
   const [keep, setKeep] = useState(true);
   const [passphrase, setPassphrase] = useState("");
@@ -43,11 +46,14 @@ export function UnlockForm({ userId }: { userId: string }) {
     return () => { live = false; };
   }, [userId]);
 
-  const loadFile = (file: File | null) => {
+  const loadFile = (next: File | null) => {
     setError(null);
+    setFileError(null);
     setLoaded(null);
-    if (!file) return;
-    file.text().then((text) => setLoaded(extractArmoredPrivateKey(text))).catch((err: unknown) => setError(err instanceof Error ? err.message : "That file could not be read."));
+    setFile(next);
+    latest.current = next;
+    // A slow file must not replace one chosen after it.
+    next?.text().then((text) => extractArmoredPrivateKey(text)).then((k) => { if (latest.current === next) setLoaded(k); }).catch((err: unknown) => { if (latest.current === next) setFileError(err instanceof Error ? err.message : "That file could not be read."); });
   };
 
   const fromFile = useFile || !stored;
@@ -74,7 +80,7 @@ export function UnlockForm({ userId }: { userId: string }) {
       <Stack gap={18}>
         {fromFile ? (
           <>
-            <FileInput label="Your key file" description="The file you saved when you made your key: .bbt-user-keys.json or .asc" placeholder="Choose a file" accept=".json,.asc,.key,.txt" leftSection={<Icon name="key" size={18} />} onChange={loadFile} />
+            <FilePick label="Your key file" hint="The one you saved when you made your key: .bbt-user-keys.json or .asc" accept=".json,.asc,.key,.txt" icon="key" file={file} onPick={loadFile} error={fileError} />
             <Checkbox label="Keep this key in this browser, still locked" checked={keep} onChange={(e) => setKeep(e.currentTarget.checked)} />
           </>
         ) : (
@@ -82,7 +88,7 @@ export function UnlockForm({ userId }: { userId: string }) {
         )}
         <PasswordInput label="Key passphrase" value={passphrase} onChange={(e) => setPassphrase(e.currentTarget.value)} autoComplete="off" data-autofocus />
         {error && <Note kind="bad" title="Not unlocked">{error}</Note>}
-        <Button type="submit" size="lg" icon="unlock" disabled={busy || !key || !passphrase}>{busy ? "Unlocking" : "Unlock"}</Button>
+        <Button type="submit" size="lg" icon="unlock" busy={busy} disabled={busy || !key || !passphrase}>{busy ? "Unlocking" : "Unlock"}</Button>
         <p className="u-sm u-soft">Your key and passphrase stay on this device. It locks again after 15 minutes without use, or when you close the tab.</p>
       </Stack>
     </form>

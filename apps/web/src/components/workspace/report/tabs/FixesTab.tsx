@@ -1,17 +1,17 @@
 "use client";
 
-import { useState } from "react";
-import { CommitChain } from "@/components/art/CommitChain";
-import { RetestFailed } from "@/components/art/RetestFailed";
-import { VerifiedFix } from "@/components/art/VerifiedFix";
-import { Note, Pairs, StatePanel } from "@/components/ui/Bits";
+import { useCallback, useState } from "react";
+import { SealedFiles } from "@/components/files/SealedFiles";
+import { Figure } from "@/components/figures/Figure";
+import { Note, Pairs, StatePanel, Status, type StatusKind } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
 import { decryptAndVerifyConfigSnapshot } from "@/lib/openpgp-v6";
-import { shortDate, shortTime } from "@/lib/report-words";
-import type { AuditEvent } from "../../audit-api";
+import { shortTime } from "@/lib/report-words";
+import { actorWords, type AuditEvent } from "../../audit-api";
 import { useKeySession } from "../../key-session";
 import type { ReportItem } from "../../types";
 import type { Remediation } from "../report-actions";
+import { listReportFiles } from "../team-files";
 import styles from "../report.module.css";
 
 const STATUS: Record<string, string> = { PROPOSED: "Linked, not live yet", DEPLOYED: "Live, waiting for its test", VERIFIED: "Tested and fixed", FAILED: "Tested, still broken", SUPERSEDED: "Cancelled" };
@@ -41,43 +41,79 @@ function Snapshot({ fix }: { fix: Remediation }) {
   );
 }
 
-function Attempt({ fix }: { fix: Remediation }) {
+/** DEC-048: the files that prove a configuration change. The researcher never gets them. */
+function Proof({ report, organizationId, fix }: { report: ReportItem; organizationId: string; fix: Remediation }) {
+  const { askToUnlock } = useKeySession();
+  const list = useCallback(() => listReportFiles(report, organizationId),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the id of the report is used
+    [report.uuid, organizationId]);
+  return <SealedFiles bare list={list} onLocked={askToUnlock} groups={[{ id: `proof-${fix.attemptNo}`, title: "Proof of the change", readers: "Only your team can open these.", match: (f) => f.remediationRecordId === fix.id, empty: "No proof file. This fix was linked before proof was required." }]} />;
+}
+
+function Attempt({ report, organizationId, fix }: { report: ReportItem; organizationId: string; fix: Remediation }) {
   return (
     <>
       <Pairs rows={[
-        ...(fix.commitSha ? ([["Commit", <span key="c" className="u-mono u-break">{fix.commitSha}</span>], ["Branch", fix.targetBranch || "Not recorded"]] as Array<[string, React.ReactNode]>) : ([["Configuration", <span key="h" className="u-mono u-break">{fix.configHash ? `Fingerprint ${fix.configHash.slice(0, 16)}` : "Not recorded"}</span>]] as Array<[string, React.ReactNode]>)),
-        ["Running in", fix.deploymentEnv || "Not live yet"], ["Version", fix.deployedVersion || "Not live yet"], ["Live since", shortTime(fix.deployedAt) ?? "Not live yet"],
+        ...(fix.commitSha ? ([["Commit", <span key="c" className="u-mono u-break">{fix.commitSha}</span>], ...(fix.repoName ? [["Repository", fix.repoName]] : []), ["Branch", fix.targetBranch || "Not recorded"]] as Array<[string, React.ReactNode]>) : ([["Configuration", <span key="h" className="u-mono u-break">{fix.configHash ? `Fingerprint ${fix.configHash.slice(0, 16)}` : "Not recorded"}</span>]] as Array<[string, React.ReactNode]>)),
+        ["Checked", backing(fix)], ["Running in", fix.deploymentEnv || "Not live yet"], ["Version", fix.deployedVersion || "Not live yet"], ["Live since", shortTime(fix.deployedAt) ?? "Not live yet"],
       ]} />
       <Snapshot fix={fix} />
+      {!fix.commitSha && fix.configHash && <Proof report={report} organizationId={organizationId} fix={fix} />}
     </>
   );
 }
 
-const chip = (status: string) => (status === "FAILED" ? "ember" : status === "DEPLOYED" ? "honey" : undefined);
+const kindOf = (status: string): StatusKind | undefined => ({ FAILED: "bad", DEPLOYED: "wait", VERIFIED: "good" } as const)[status];
 
-export function FixesTab({ report, fix, events }: { report: ReportItem; fix: Remediation | null; events: AuditEvent[] | null }) {
-  const failures = (events ?? []).filter((e) => e.action === "RETEST_FAILED");
+/** What the team and the researcher have recorded about testing, newest first. */
+const TESTS: Record<string, { words: string; kind?: StatusKind }> = {
+  REMEDIATION_DEPLOYED: { words: "Fix went live, retest asked for" },
+  RETEST_FAILED: { words: "Retest failed", kind: "bad" },
+  RETEST_VERIFIED_RESEARCHER: { words: "Verified by the researcher", kind: "good" },
+  VERIFIED_RESEARCHER: { words: "Verified by the researcher", kind: "good" },
+  VERIFIED_INTERNAL: { words: "Verified by the team", kind: "good" },
+  CLOSED_UNVERIFIED_TIMEOUT: { words: "Closed without a retest", kind: "wait" },
+  REPORT_RETEST_TIMEOUT_CLOSED: { words: "Closed without a retest", kind: "wait" },
+};
+
+/** Says what stands behind the fix, so a configuration is never taken for a checked commit. */
+const backing = (fix: Remediation) => (fix.commitSha ? (fix.verifiedBranchHeadSha || fix.githubSignatureVerified != null ? "Found on the release branch by GitHub" : "Not checked by the server") : "Not a commit, so GitHub did not check it");
+
+export function FixesTab({ report, organizationId, fix, events }: { report: ReportItem; organizationId: string; fix: Remediation | null; events: AuditEvent[] | null }) {
   if (!fix) {
-    return <StatePanel art={<CommitChain width={280} />} title="No fix is linked yet.">{report.state === "ACCEPTED" ? "Link the commit or configuration that fixes it. The researcher is only asked to test it once it is live." : "A fix can be linked after the report is accepted."}</StatePanel>;
+    return <StatePanel art={<Figure name="commit" width={260} />} title="No fix is linked yet.">{report.state === "ACCEPTED" ? "Link the commit that fixes it. The researcher is only asked to test it once it is live." : "A fix can be linked after the report is accepted."}</StatePanel>;
   }
-  const earlier = (fix.attempts ?? []).filter((a) => a.id !== fix.id);
+  const attempts = [fix, ...(fix.attempts ?? []).filter((a) => a.id !== fix.id)];
+  const tests = (events ?? []).filter((e) => TESTS[e.action]);
+  const failed = tests.filter((e) => e.action === "RETEST_FAILED").length;
   return (
     <>
-      <section className={`u-panel ${styles.stack}`}>
-        <div className="u-row" style={{ justifyContent: "space-between" }}><h2 style={{ fontSize: "var(--type-h3)" }}>Attempt {fix.attemptNo}</h2><span className="u-chip" data-kind={chip(fix.status)}>{STATUS[fix.status] ?? fix.status}</span></div>
-        <Attempt fix={fix} />
-      </section>
-      {fix.status === "VERIFIED" && <StatePanel art={<VerifiedFix width={260} />} title="This fix was tested again and holds." />}
-      {failures.length > 0 && <StatePanel art={<RetestFailed width={240} />} title={failures.length === 1 ? "One retest failed." : `${failures.length} retests failed.`}>{`Last on ${shortDate(failures[0].timestamp)}. What the tester saw is in the conversation.`}</StatePanel>}
-      {earlier.length > 0 && (
-        <section className={`u-panel ${styles.stack}`} aria-label="Earlier attempts">
-          <h2>Earlier attempts</h2>
-          {earlier.map((a) => (
-            <details key={a.id} className={styles.attempt}>
-              <summary><b>Attempt {a.attemptNo}</b><span className="u-mono u-soft">{a.commitSha ? a.commitSha.slice(0, 7) : "Configuration"}</span><span className="u-chip" data-kind={chip(a.status)}>{STATUS[a.status] ?? a.status}</span></summary>
-              <div className={styles.stack}><Attempt fix={a} /></div>
-            </details>
+      {fix.status === "VERIFIED" && <Note kind="ok" title="This fix was tested again and holds." />}
+      {fix.status !== "VERIFIED" && failed > 0 && <Note kind="wait" title={failed === 1 ? "One retest failed." : `${failed} retests failed.`}>What the tester saw is in the conversation.</Note>}
+      <section className={`u-panel ${styles.stack}`} aria-labelledby="attempts-title">
+        <h2 id="attempts-title">Remediation evidence</h2>
+        <ol className={styles.attempts}>
+          {attempts.map((a, i) => (
+            <li key={a.id} data-state={a.status === "VERIFIED" ? "done" : i === 0 ? "now" : "past"}>
+              {i === 0 ? (
+                <><header><h3>Attempt {a.attemptNo}</h3><Status kind={kindOf(a.status)}>{STATUS[a.status] ?? a.status}</Status></header><Attempt report={report} organizationId={organizationId} fix={a} /></>
+              ) : (
+                <details>
+                  <summary><b>Attempt {a.attemptNo}</b><span className="u-mono u-soft">{a.commitSha ? a.commitSha.slice(0, 7) : "Configuration"}</span><Status kind={kindOf(a.status)}>{STATUS[a.status] ?? a.status}</Status></summary>
+                  <Attempt report={report} organizationId={organizationId} fix={a} />
+                </details>
+              )}
+            </li>
           ))}
+        </ol>
+      </section>
+      {tests.length > 0 && (
+        <section className={`u-panel ${styles.stack}`} aria-labelledby="tests-title">
+          <h2 id="tests-title">Retest history</h2>
+          <table className={styles.tests}>
+            <thead><tr><th scope="col">Result</th><th scope="col">Recorded by</th><th scope="col">When</th></tr></thead>
+            <tbody>{tests.map((e) => <tr key={e.id}><td><Status kind={TESTS[e.action].kind}>{TESTS[e.action].words}</Status></td><td>{actorWords(e)}</td><td>{shortTime(e.timestamp)}</td></tr>)}</tbody>
+          </table>
         </section>
       )}
     </>

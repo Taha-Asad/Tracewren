@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { ActorType, MembershipRole, Prisma } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service.js';
+import { activeTeamKeys, assertRecipientsFitArea, isResearcherVisible } from '../attachments/file-areas.js';
 import { AuditService } from '../audit/audit.service.js';
 import { computeOpenPgpV6FingerprintFromArmor } from './keys.service.js';
 import { RewrapReportDto, RotateRecoveryKeyDto } from './dto/key-lifecycle.dto.js';
@@ -251,7 +252,8 @@ export class KeyLifecycleService {
           rejectionReasonCiphertext: true,
           riskRationaleCiphertext: true,
           messages: { select: { id: true } },
-          attachments: { select: { id: true } },
+          guestPublicKey: true,
+          attachments: { select: { id: true, area: true } },
           cvssHistory: { select: { id: true, internalNotesCiphertext: true } },
           remediations: { select: { id: true, configArtifactCiphertext: true, remediationNotesCiphertext: true } },
           retests: { select: { id: true, verificationNotesCiphertext: true } },
@@ -267,10 +269,6 @@ export class KeyLifecycleService {
         select: {
           id: true,
           recipientSetVersion: true,
-          defenders: {
-            where: { isActive: true },
-            select: { userId: true },
-          },
         },
       });
       if (!program) {
@@ -280,6 +278,14 @@ export class KeyLifecycleService {
         throw new ConflictException(
           `Stale recipientSetVersion: expected ${program.recipientSetVersion}, received ${dto.targetRecipientSetVersion}.`,
         );
+      }
+
+      // The database, not the request, says which keys are the team's: no offboarded defender, revoked key or researcher key.
+      const teamKeys = await activeTeamKeys(tx as unknown as Prisma.TransactionClient, organizationId, program.id);
+      for (const rec of dto.recipients) {
+        if (!rec.userId || teamKeys.get(rec.keyFingerprint.toLowerCase()) !== rec.userId) {
+          throw new BadRequestException(`Key '${rec.keyFingerprint}' is not an active key of an active defender of this program.`);
+        }
       }
 
       const requireExactInventory = <T extends { id: string }>(
@@ -336,6 +342,9 @@ export class KeyLifecycleService {
       }
       for (const att of rewrappedAttachments) {
         if (!armored(att.originalFilenameCiphertext)) throw new BadRequestException(`Attachment ${att.id} filename must be an OpenPGP message.`);
+        // DEC-048: re-sealing must not hand the researcher a file that was kept for the team.
+        const { area } = report.attachments.find((row) => row.id === att.id)!;
+        if (!isResearcherVisible(area)) assertRecipientsFitArea(area, { keyPacket: att.encryptedFileKeyPacket, name: att.originalFilenameCiphertext }, report.guestPublicKey, teamKeys.keys());
       }
       for (const cvss of rewrappedCvssHistory) {
         if (!armored(cvss.explanationCiphertext)) throw new BadRequestException(`CVSS history ${cvss.id} must be an OpenPGP message.`);
@@ -360,16 +369,6 @@ export class KeyLifecycleService {
         id: retest.id,
         verificationNotesCiphertext: replacement(`Retest evidence ${retest.id} notes`, retestNotes.get(retest.id) ?? null, retest.verificationNotesCiphertext),
       }));
-
-      // Ensure no offboarded defender userId is re-inserted into REPORT_RECIPIENT
-      const activeDefenderUserIds = new Set((program.defenders ?? []).map((d) => d.userId));
-      for (const rec of dto.recipients) {
-        if (rec.userId && !activeDefenderUserIds.has(rec.userId)) {
-          throw new BadRequestException(
-            `Recipient userId '${rec.userId}' is not an active defender of this program.`,
-          );
-        }
-      }
 
       const updatedReport = await tx.report.update({
         where: { id: report.id },

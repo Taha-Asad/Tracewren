@@ -11,6 +11,10 @@ export interface Remediation {
   evidenceType?: string | null;
   commitSha?: string | null;
   targetBranch?: string | null;
+  repoName?: string | null;
+  verifiedBranchHeadSha?: string | null;
+  /** Set, true or false, only when the server asked GitHub about the commit. */
+  githubSignatureVerified?: boolean | null;
   deploymentEnv?: string | null;
   deployedVersion?: string | null;
   deployedAt?: string | null;
@@ -24,7 +28,7 @@ export interface Remediation {
 
 export type FixEvidence =
   | { commitSha: string; targetBranch?: string }
-  | { evidenceType: "CONFIG_INFRASTRUCTURE"; configHash: string; configArtifactCiphertext: string; remediationNotesCiphertext?: string };
+  | { evidenceType: "CONFIG_INFRASTRUCTURE"; configHash: string; configArtifactCiphertext: string; remediationNotesCiphertext?: string; proofAttachmentIds: string[] };
 
 export interface InternalVerificationAttestation {
   outcome: "PASS" | "FAIL";

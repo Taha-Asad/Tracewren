@@ -6,6 +6,7 @@ import QRCode from "qrcode";
 import frame from "@/components/auth/AuthFrame.module.css";
 import { AuthenticatorPairing } from "@/components/auth/AuthenticatorPairing";
 import { Note } from "@/components/ui/Bits";
+import { BRAND } from "@/lib/brand";
 import { Button } from "@/components/ui/Button";
 import { StepUpCodeInput } from "@/components/workspace/StepUpCodeInput";
 import { createRecoveryCodes, enrollAuthenticator, recoveryCodeStatus, replaceAuthenticator, type RecoveryCodeStatus } from "@/lib/security-api";
@@ -45,7 +46,7 @@ export function SignInSettings({ email, mfaEnabled, onEnrolled }: { email: strin
     setPair(null);
     if (what !== "enrol" && what !== "replace") return;
     const secret = generateTotpSecret();
-    const qr = await QRCode.toDataURL(`otpauth://totp/BugBountyTracker:${encodeURIComponent(email)}?secret=${secret}&issuer=BugBountyTracker`, { width: 170, margin: 1, color: { dark: "#0E3B39", light: "#FFFFFF" } }).catch(() => "");
+    const qr = await QRCode.toDataURL(`otpauth://totp/${BRAND}:${encodeURIComponent(email)}?secret=${secret}&issuer=${BRAND}`, { width: 170, margin: 1 }).catch(() => "");
     setPair({ secret, qr });
   };
 
@@ -119,7 +120,7 @@ export function SignInSettings({ email, mfaEnabled, onEnrolled }: { email: strin
               : (doing === "enrol" || left > 0) && <TextInput label={doing === "replace" ? "Six-digit code from the new app" : "Six-digit code"} required inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.currentTarget.value.replace(/\D/g, ""))} className={frame.code} />}
             {error && <Note kind="bad" title="Nothing was changed">{error}</Note>}
             <div className="u-row">
-              {(doing !== "replace" || left > 0) && <Button type="submit" disabled={busy || (doing === "replace" && (!password || !recoveryCode.trim()))}>{busy ? "Checking" : doing === "enrol" ? "Turn it on" : doing === "codes" ? "Make ten codes" : "Use the new app"}</Button>}
+              {(doing !== "replace" || left > 0) && <Button type="submit" busy={busy} disabled={busy || (doing === "replace" && (!password || !recoveryCode.trim()))}>{busy ? "Checking" : doing === "enrol" ? "Turn it on" : doing === "codes" ? "Make ten codes" : "Use the new app"}</Button>}
               {cancel}
             </div>
           </Stack>

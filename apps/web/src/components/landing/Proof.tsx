@@ -1,65 +1,30 @@
-import { Beetle } from "@/components/art/Beetle";
-import { BeetleCheer } from "@/components/art/BeetleCheer";
-import { RetestFailed } from "@/components/art/RetestFailed";
 import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
+import { BRAND } from "@/lib/brand";
 import { ClaimAddress } from "./ClaimAddress";
-import { ProvenChart } from "./ProvenChart";
+import { At, Beetle, Glass, Jar, Line, Wren } from "./comic/ink";
+import { Inked } from "./Inked";
 import styles from "./landing.module.css";
 
-const KEY = "7B4E 912C FA82 19D4 53C0 A1E6 0F7D 2B96 C418 E05A 3D71 9F2E 6A8B D304 57CE 88B2".split(" ");
-const CHAIN = [["Report 0241 arrived", "5d02 8e71"], ["Fix attempt 1 failed", "a19c 40b7"], ["Fix attempt 2 linked", "b7e4 1c08"], ["Verified by the researcher", "03fa d215"]];
-
-export function CheckIt() {
-  return (
-    <section className={`${styles.section} ${styles.tinted}`}>
-      <div className="u-wrap">
-        <h2 style={{ fontSize: "var(--type-h1)", maxWidth: 800 }}>Three things you can check for yourself.</h2>
-        <p className="u-lead u-soft" style={{ maxWidth: 640, marginTop: 14 }}>If a check ever fails, stop. You do not need our permission or our help to run it.</p>
-        <div className={styles.checks}>
-          <article className={styles.keyCheck}>
-            <h3 style={{ fontSize: "var(--type-h2)" }}>Is this really their key?</h3>
-            <p className="u-soft">A program shows its key here and on its own domain. A copy on two sites is hard to fake, so compare them before you send.</p>
-            <div className={styles.keys}><small>On BugBountyTracker</small><code>{KEY.map((g) => <span key={g}>{g}</span>)}</code></div>
-            <div className={styles.match} aria-hidden="true">{KEY.slice(0, 8).map((g) => <i key={g} />)}</div>
-            <div className={styles.keys}><small>On northstar.example</small><code>{KEY.map((g) => <span key={g}>{g}</span>)}</code></div>
-            <div className={styles.result}><Icon name="check" size={22} weight={2.4} />All 16 groups match. Safe to send.<BeetleCheer width={88} /></div>
-          </article>
-          <article className="on-deep">
-            <h3>Has the record been changed?</h3>
-            <p className="u-soft">Each entry carries the code of the one before it. Change one and every later code breaks. Anyone on the team can replay it.</p>
-            <ol className={styles.chain}>{CHAIN.map(([what, code]) => <li key={what}>{what}<code>{code}</code></li>)}</ol>
-          </article>
-          <article className={styles.outcome}>
-            <h3>Who says it is fixed?</h3>
-            <p>Closed never just means closed. Every report ends by saying who tested it, or that nobody did.</p>
-            <ul>
-              <li><Icon name="check" weight={2.2} />Verified by the researcher</li>
-              <li><Icon name="user" />Verified by the team</li>
-              <li><Icon name="clock" />Closed, never retested</li>
-            </ul>
-          </article>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 const ANSWERS = [
-  ["Can BugBountyTracker read my report?", "No. It is encrypted in your browser for the program’s defenders. We store the sealed version, plus the system, kind, severity, status and dates."],
+  [`Can ${BRAND} read my report?`, "No. It is encrypted in your browser for the program’s defenders. We store the sealed version, plus the system, kind, severity, status and dates."],
   ["Do I need an account to report?", "No. You can report as a guest. You choose a passphrase and save a small recovery file, and that file is how you get back to the report."],
   ["What if I lose my recovery file?", "We cannot recreate it, because we never had what is inside it. You can send a new report and mention the old number."],
   ["Does closed always mean fixed?", "No, and we say so. A report closes as verified only after a passing retest. If nobody retested it, it closes as unverified and stays marked that way."],
-  ["Who decides the reward?", "The program does. BugBountyTracker does not set, hold or pay rewards."],
+  ["Who decides the reward?", `The program does. ${BRAND} does not set, hold or pay rewards.`],
 ];
 
 export function Questions() {
   return (
-    <section className={`${styles.section} ${styles.sheet}`}>
-      <div className={`u-wrap ${styles.questions}`}>
+    <section className={styles.sheet}>
+      <div className={`u-wrap ${styles.section} ${styles.questions}`}>
         <div>
-          <h2 style={{ fontSize: "var(--type-h1)" }}>Questions people ask first</h2>
-          <ButtonLink href="/learn" kind="plain" trail="arrow">See the full guide</ButtonLink>
+          <h2>Questions people ask first</h2>
+          <ButtonLink href="/guide" kind="plain" trail="arrow">Open the field guide</ButtonLink>
+          <Inked><svg className={styles.questionsArt} viewBox="0 0 420 330" aria-hidden="true" focusable="false">
+            <Line d="M0 300H420" /><At x={150} y={300} s={0.44}><Wren /></At>
+            <At x={318} y={252} s={0.55} r={-62}><Beetle at={0.1} /></At><At x={318} y={252} s={0.72} r={-100}><Glass r={86} at={0.25} /></At>
+          </svg></Inked>
         </div>
         <div>
           {ANSWERS.map(([q, a], i) => (
@@ -71,34 +36,15 @@ export function Questions() {
   );
 }
 
-export function Quote() {
-  return (
-    <section className="on-deep">
-      <figure className={`u-wrap ${styles.quote}`}>
-        <blockquote className="u-hero" style={{ fontWeight: 600 }}>“Our first fix was wrong. We would have closed it that Friday and never known.”</blockquote>
-        <figcaption><span>Engineering lead, 14-person payments team.<br />Illustrative quote for this demonstration.</span><RetestFailed width={350} /></figcaption>
-      </figure>
-    </section>
-  );
-}
-
-export function ShippedProven() {
-  return (
-    <section className={`u-wrap ${styles.proven}`}>
-      <div className={styles.provenWords}>
-        <h2 style={{ fontSize: "var(--type-h1)" }}>Shipped is a claim.<br />Proven is a count.</h2>
-        <p className="u-lead u-soft">A fix counts only after someone has tested it on the live system. The shaded gap is work you might have called finished.</p>
-      </div>
-      <ProvenChart />
-      <p className="u-cap u-soft">Sample workspace, 12 weeks. Running totals.</p>
-    </section>
-  );
-}
-
 export function Invite() {
   return (
     <section className={styles.invite}>
-      <div className={`u-wrap ${styles.inviteGrid}`}><ClaimAddress beetle={<Beetle width={148} />} /></div>
+      <div className={`u-wrap ${styles.inviteGrid}`}><ClaimAddress /></div>
+      <Inked><svg className={styles.shelf} viewBox="0 0 1600 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+        <Line d="M0 236H1600" />
+        {[150, 390, 630, 970, 1210, 1450].map((x, i) => <At key={x} x={x} y={150} s={0.58} dim><Jar sealed at={i * 0.06}><At y={50} r={i * 37} s={0.8}><Beetle caught /></At></Jar></At>)}
+        <At x={800} y={235} s={0.36}><Wren /></At>
+      </svg></Inked>
     </section>
   );
 }

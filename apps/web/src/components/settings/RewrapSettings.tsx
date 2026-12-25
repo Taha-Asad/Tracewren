@@ -7,6 +7,7 @@ import { useKeySession } from "@/components/workspace/key-session";
 import { createReportRewrapper } from "@/lib/openpgp-v6";
 import { listPendingRewraps, rewrapOneReport, type PendingRewrap } from "@/lib/report-rewrap";
 import styles from "./settings.module.css";
+import { LoadingLine } from "@/components/ui/Loading";
 
 type RowStatus = { state: "done" } | { state: "failed"; message: string } | { state: "working" };
 
@@ -62,7 +63,7 @@ export function RewrapSettings({ organizationId, stale }: { organizationId: stri
   return (
     <div className="u-stack">
       {error && <Note kind="bad" title="That did not work">{error}</Note>}
-      {pending === null && !error && <p role="status">Checking your reports</p>}
+      {pending === null && !error && <LoadingLine>Checking your reports</LoadingLine>}
       {pending?.length === 0 && <Note kind="ok" title="Every report is sealed for the right people." />}
       {pending && pending.length > 0 && (
         <>
@@ -72,7 +73,7 @@ export function RewrapSettings({ organizationId, stale }: { organizationId: stri
               return (
                 <li key={p.reportId}>
                   <span><span className="u-mono">{p.displayId ?? p.reportId.slice(0, 8)}</span><small>{p.programSlug}</small></span>
-                  <span className="u-chip" data-kind={s?.state === "failed" ? "ember" : s?.state === "working" ? undefined : "honey"}>{s?.state === "failed" ? "Failed" : s?.state === "working" ? "Re-sealing" : p.callerCanRewrap ? "Needs re-sealing" : "Needs someone else"}</span>
+                  <span className="u-status" data-kind={s?.state === "failed" ? "bad" : s?.state === "working" ? undefined : "wait"}>{s?.state === "failed" ? "Failed" : s?.state === "working" ? "Re-sealing" : p.callerCanRewrap ? "Needs re-sealing" : "Needs someone else"}</span>
                   <small>{s?.state === "failed" ? s.message : p.callerCanRewrap ? "" : "Your key cannot open it. A defender who can must do this."}</small>
                 </li>
               );

@@ -12,7 +12,15 @@ export interface SealedFile {
   encryptedFileKeyPacket: string | null;
   downloadUrl: string | null;
   createdAt: string;
+  /** Null on a file older than the areas; those are all shared with the researcher. */
+  area?: string | null;
+  /** The configuration fix this file proves. Only the team is told. */
+  remediationRecordId?: string | null;
 }
+/** DEC-048: what a team file is for. Only TEAM_SHARED ever reaches the researcher. */
+export type TeamFileArea = "TEAM_SHARED" | "TEAM_ONLY" | "FIX_PROOF";
+export const isFromResearcher = (file: SealedFile) => !file.area || file.area === "RESEARCHER";
+
 export interface ReserveBody { exactCiphertextBytes: number; ciphertextSha256: string }
 export interface CommitBody { reservationId: string; originalFilenameCiphertext: string; encryptedFileKeyPacket: string }
 
@@ -24,9 +32,9 @@ export interface FileChannel {
 
 /**
  * FR-3.5b: seals the file and its name in this browser, reserves an exact upload slot, sends the ciphertext straight
- * to storage and confirms it. The server never sees the file, its name or its key.
+ * to storage and confirms it. The server never sees the file, its name or its key. Returns the id of the stored file.
  */
-export async function sealAndUploadFile(channel: FileChannel, file: File, recipientPublicKeysArmored: string[]): Promise<void> {
+export async function sealAndUploadFile(channel: FileChannel, file: File, recipientPublicKeysArmored: string[]): Promise<string> {
   if (file.size === 0) throw new Error("This file is empty.");
   if (file.size > MAX_FILE_BYTES) throw new Error("This file is larger than 25 MiB. Send a smaller one, or a part of it.");
   const sealed = await encryptBinaryForRecipients({
@@ -46,19 +54,22 @@ export async function sealAndUploadFile(channel: FileChannel, file: File, recipi
 
   const done = await channel.commit({ reservationId: slot.reservationId, originalFilenameCiphertext: name.armored, encryptedFileKeyPacket: sealed.encryptedFileKeyPacket });
   if (!done.ok) throw new Error(await readApiError(done, "The file was not added"));
+  return ((await done.json()) as { attachment: { id: string } }).attachment.id;
 }
 
 /** Downloads a sealed file, checks its fingerprint, opens it here and saves it. Returns the name it was saved under. */
 export async function openSealedFile(file: SealedFile, unlockedKey: string): Promise<string> {
   if (!file.downloadUrl || !file.encryptedFileKeyPacket) throw new Error("You do not have access to this file.");
-  const res = await fetch(file.downloadUrl);
-  if (!res.ok) throw new Error(`The download failed (${res.status}).`);
+  // The storage does not let the page read its refusals, so they arrive here as a network failure without a reason.
+  const res = await fetch(file.downloadUrl, { cache: "no-store" }).catch(() => { throw new Error("The file storage did not answer. Check your connection and try again."); });
+  if (!res.ok) throw new Error(`The download failed (${res.status}). Try again.`);
   const out = await decryptBinaryAttachment({ ciphertextBytes: new Uint8Array(await res.arrayBuffer()), ciphertextSha256: file.ciphertextSha256, encryptedFileKeyPacket: file.encryptedFileKeyPacket, privateKeyArmored: unlockedKey, passphrase: "" });
   const url = URL.createObjectURL(new Blob([out.bytes as BlobPart], { type: out.mimeType || "application/octet-stream" }));
   const a = document.createElement("a");
   a.href = url;
   a.download = out.fileName || `file-${file.id.slice(0, 8)}`;
   a.click();
-  URL.revokeObjectURL(url);
+  // Some browsers start the download a moment later, so the address stays valid for a while.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
   return a.download;
 }

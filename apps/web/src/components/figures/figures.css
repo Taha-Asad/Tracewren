@@ -1,0 +1,18 @@
+/* Diagram paint. One stroke width, the navy and slate roles, flat shapes. */
+.fig { display: block; max-width: 100%; height: auto; }
+.fig * { vector-effect: non-scaling-stroke; }
+.fig-line { fill: none; stroke: var(--c-slate); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.fig-faint { fill: none; stroke: var(--c-line); stroke-width: 1.5; stroke-linecap: round; }
+.fig-text { fill: none; stroke: var(--c-line); stroke-width: 5; stroke-linecap: round; }
+.fig-dash { fill: none; stroke: var(--c-faint); stroke-width: 1.5; stroke-dasharray: 3 5; stroke-linecap: round; }
+.fig-card { fill: var(--c-white); stroke: var(--c-slate); stroke-width: 1.5; stroke-linejoin: round; }
+.fig-ghost { fill: var(--c-white); stroke: var(--c-faint); stroke-width: 1.5; stroke-dasharray: 4 5; }
+.fig-fill { fill: var(--c-tint2); }
+.fig-navy { fill: var(--c-brand); }
+.fig-trace { fill: none; stroke: var(--c-brand); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fig-ring { fill: var(--c-white); stroke: var(--c-brand); stroke-width: 2; }
+.fig-onnavy { fill: none; stroke: var(--c-onAction); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fig-good { fill: var(--c-good); } .fig-bad { fill: var(--c-badFill); } .fig-wait { fill: var(--c-waitFill); }
+.fig-badline { fill: none; stroke: var(--c-badFill); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fig-mark { fill: none; stroke: var(--c-white); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.on-deep .fig-card, .on-deep .fig-ring { fill: var(--c-deep2); stroke: var(--c-onDeepSoft); }

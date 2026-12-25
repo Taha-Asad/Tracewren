@@ -43,6 +43,7 @@ describe("browser re-wrap (FR-3.8b)", () => {
       encryptionKeys: await openpgp.readKey({ armoredKey: stayer.publicKey }),
       config: V6,
     });
+    const wrap = async (to: string[]) => String(await openpgp.encryptSessionKey({ data: fileKey.data, algorithm: fileKey.algorithm, encryptionKeys: await Promise.all(to.map((k) => openpgp.readKey({ armoredKey: k }))), format: "armored", config: V6 }));
     const inventory = {
       targetRecipientSetVersion: 7,
       titleCiphertext: await encrypt("SQL injection in search", oldB),
@@ -73,6 +74,7 @@ describe("browser re-wrap (FR-3.8b)", () => {
             }),
           ),
         },
+        { id: "a-2", area: "FIX_PROOF", originalFilenameCiphertext: await encrypt("firewall.png", oldC), encryptedFileKeyPacket: await wrap(oldC) },
       ],
       cvssHistory: [{ id: "c-1", explanationCiphertext: await encrypt("Network reachable", oldB), internalNotesCiphertext: null }],
       remediations: [{ id: "r-1", configArtifactCiphertext: null, remediationNotesCiphertext: await encrypt("Patched ORM", oldC) }],
@@ -102,6 +104,15 @@ describe("browser re-wrap (FR-3.8b)", () => {
     expect(await canRead(body.titleCiphertext, guest.privateKey)).toBe("SQL injection in search");
     expect(await canRead(body.titleCiphertext, leaver.privateKey)).toBeNull();
     expect(await canRead(body.rewrappedMessages[0].encryptedBody, guest.privateKey)).toBe("Can you share the payload?");
+    // DEC-048: a file kept for the team stays closed to the researcher after re-sealing, its name and its key.
+    const [shared, kept] = body.rewrappedAttachments;
+    expect(await canRead(shared.originalFilenameCiphertext, guest.privateKey)).toBe("poc.txt");
+    expect(await canRead(kept.originalFilenameCiphertext, newcomer.privateKey)).toBe("firewall.png");
+    expect(await canRead(kept.originalFilenameCiphertext, guest.privateKey)).toBeNull();
+    const opens = async (packet: string, armoredKey: string) => openpgp.decryptSessionKeys({ message: await openpgp.readMessage({ armoredMessage: packet }), decryptionKeys: await openpgp.readPrivateKey({ armoredKey }) }).then((k) => k.length > 0, () => false);
+    expect(await opens(shared.encryptedFileKeyPacket, guest.privateKey)).toBe(true);
+    expect(await opens(kept.encryptedFileKeyPacket, newcomer.privateKey)).toBe(true);
+    expect(await opens(kept.encryptedFileKeyPacket, guest.privateKey)).toBe(false);
     // Class C: defenders and recovery only.
     expect(await canRead(body.rewrappedMessages[1].encryptedBody, recovery.privateKey)).toBe("Looks real, escalate");
     expect(await canRead(body.rewrappedMessages[1].encryptedBody, guest.privateKey)).toBeNull();

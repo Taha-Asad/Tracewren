@@ -165,14 +165,14 @@ describe("CommitList (FR-6.2c)", () => {
   const commit = (n: number) => ({ sha: String(n).padStart(40, "a"), shortSha: `s${n}`, message: `Change ${n}`, fullMessage: "", authorName: "Dana", committedAt: "2026-12-20T10:00:00Z" });
   const show = (props: Partial<Parameters<typeof CommitList>[0]> = {}) => {
     const onSha = vi.fn();
-    renderWithMantine(<CommitList organizationId="o1" report={report({ createdAt: "2026-12-21T00:00:00Z" })} connected="acme/api" repo="acme/api" onRepo={vi.fn()} branch="main" onBranch={vi.fn()} sha="" onSha={onSha} token="" onToken={vi.fn()} {...props} />);
+    renderWithMantine(<CommitList organizationId="o1" report={report({ createdAt: "2026-12-21T00:00:00Z" })} connected branch="" onBranch={vi.fn()} sha="" onSha={onSha} {...props} />);
     return onSha;
   };
 
   it("loads older pages, and will not offer a commit whose retest failed", async () => {
     const f = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
       const page = new URL(String(url), "http://x").searchParams.get("page");
-      return json(page === "1" ? { commits: Array.from({ length: 30 }, (_, i) => commit(i)), hasMore: true } : { commits: [commit(30)], hasMore: false });
+      return json(page === "1" ? { commits: Array.from({ length: 30 }, (_, i) => commit(i)), hasMore: true, repo: "acme/api", branch: "trunk" } : { commits: [commit(30)], hasMore: false, repo: "acme/api", branch: "trunk" });
     });
     const onSha = show({ tried: [commit(0).sha] });
     expect((await screen.findByRole("radio", { name: /Change 0 .*Already tried|Change 0Dana.*Already tried/ }) as HTMLInputElement).disabled).toBe(true);
@@ -181,7 +181,11 @@ describe("CommitList (FR-6.2c)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show older commits" }));
     expect(await screen.findByRole("radio", { name: /Change 30/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Show older commits" })).toBeNull();
-    expect(String(f.mock.calls[1][0])).toBe("/api/v1/organizations/o1/github/commits?reportId=u-1&branch=main&page=2");
+    expect(String(f.mock.calls[1][0])).toBe("/api/v1/organizations/o1/github/commits?reportId=u-1&page=2");
+    // The repository and branch are the ones the server uses for this program.
+    expect(screen.getByText("acme/api")).toBeTruthy();
+    expect((screen.getByLabelText("Release branch") as HTMLInputElement).value).toBe("trunk");
+    expect(screen.queryByLabelText(/Repository|token/i)).toBeNull();
     expect(screen.getAllByText(/Written before the report arrived/).length).toBeGreaterThan(0);
   });
 
@@ -191,6 +195,14 @@ describe("CommitList (FR-6.2c)", () => {
     expect(await screen.findByText(/Repository not found/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/^Commit/), { target: { value: ` ${"b".repeat(40)} ` } });
     expect(onSha).toHaveBeenCalledWith("b".repeat(40));
+  });
+
+  it("sends people to Settings, and asks for no commit, when no account is connected", () => {
+    const f = vi.spyOn(globalThis, "fetch");
+    show({ connected: false });
+    expect(screen.getByRole("link", { name: "Settings" }).getAttribute("href")).toBe("/settings#github");
+    expect(screen.queryByLabelText(/^Commit/)).toBeNull();
+    expect(f).not.toHaveBeenCalled();
   });
 });
 

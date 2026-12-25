@@ -57,6 +57,8 @@ export async function createProgramApi(params: {
   inScope: string[];
   outOfScope: string[];
   safeHarborPolicy: string;
+  /** Left out only when no GitHub account is connected. */
+  repository?: string;
   organizationId: string;
   totpCode: string;
 }): Promise<ProgramItem> {
@@ -99,58 +101,17 @@ export async function sendMemberInviteApi(params: {
   );
 }
 
-export async function verifyGitHubCommitApi(params: {
-  repoName: string;
-  commitSha: string;
-  targetBranch: string;
-  tokenOverride?: string;
-  organizationId?: string;
-}): Promise<{
-  verified?: boolean;
-  error?: string;
-  data?: GitHubCommitData;
-}> {
-  const res = await fetch("/api/github/verify-commit", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      repoName: params.repoName,
-      commitSha: params.commitSha,
-      targetBranch: params.targetBranch,
-      githubToken: params.tokenOverride,
-      organizationId: params.organizationId,
-    }),
-  });
-  return res.json();
-}
-
-export async function executeGitHubCommitVerification(params: {
-  repoName: string;
-  commitSha: string;
-  targetBranch: string;
-  tokenOverride?: string;
-  organizationId?: string;
-}): Promise<{
-  verified: boolean;
-  data?: GitHubCommitData;
-  feedback: string;
-  error?: string;
-}> {
-  try {
-    const data = await verifyGitHubCommitApi(params);
-    if (!data?.verified || !data.data) {
-      const err = data?.error || "GitHub commit verification failed.";
-      return { verified: false, feedback: err, error: err };
-    }
-    return {
-      verified: true,
-      data: data.data,
-      feedback: `Live GitHub Verification: Commit ${data.data.shortSha} authored by ${data.data.authorName} verified on ${params.repoName} (${data.data.targetBranch} branch status: ${data.data.comparisonStatus}).`,
-    };
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "Network error contacting GitHub REST API.";
-    return { verified: false, feedback: msg, error: msg };
-  }
+/** FR-6.2: asks the server about a commit. It looks in the repository of the report's program, with the token from Settings. */
+export async function checkCommitApi(params: { organizationId: string; reportId: string; commitSha: string; targetBranch?: string }): Promise<GitHubCommitData> {
+  const { organizationId, ...body } = params;
+  const result = await orgRequest<{ verified?: boolean; data?: GitHubCommitData }>(
+    organizationId,
+    `/api/v1/organizations/${encodeURIComponent(organizationId)}/github/verify-commit`,
+    { method: "POST", body },
+    "This commit could not be checked",
+  );
+  if (result.verified !== true || !result.data) throw new Error("GitHub could not confirm this commit.");
+  return result.data;
 }
 
 export async function assignReportDefenderApi(
@@ -175,6 +136,7 @@ export interface ProgramChange {
   contactEmail?: string;
   inScope?: string[];
   outOfScope?: string[];
+  repository?: string;
   paused?: boolean;
 }
 

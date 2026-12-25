@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithMantine } from "@/test-utils";
+import { setMockSearchParams } from "../../../vitest.setup";
 import InvitePage from "./page";
 
 const TOKEN = "ab".repeat(24);
@@ -16,8 +17,8 @@ function serve(me: string | null, over = {}, accept = () => json({ success: true
     return json({}, 404);
   });
 }
-const open = (token = TOKEN) => { window.history.replaceState(null, "", `/invite?token=${token}`); return renderWithMantine(<InvitePage />); };
-afterEach(() => { vi.restoreAllMocks(); window.history.replaceState(null, "", "/"); });
+const open = (token = TOKEN) => { window.history.replaceState(null, "", `/invite?token=${token}`); setMockSearchParams(`token=${token}`); return renderWithMantine(<InvitePage />); };
+afterEach(() => { vi.restoreAllMocks(); window.history.replaceState(null, "", "/"); setMockSearchParams(""); });
 
 describe("invitation links (G-02, G-27)", () => {
   it("does not ask the server about a broken link", async () => {

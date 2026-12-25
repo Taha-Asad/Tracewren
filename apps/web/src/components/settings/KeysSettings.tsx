@@ -5,6 +5,7 @@ import { PasswordInput, Stack } from "@mantine/core";
 import { Note } from "@/components/ui/Bits";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { StepUpCodeInput } from "@/components/workspace/StepUpCodeInput";
+import { useOpenKey } from "@/components/workspace/key-session";
 import { shortDate } from "@/lib/report-words";
 import { formatFingerprint } from "@/lib/security-txt";
 import styles from "./settings.module.css";
@@ -24,6 +25,7 @@ export interface KeysSettingsProps {
  * is uploaded.
  */
 export function KeysSettings({ userName, userEmail, mfaEnabled, onRewrapNeeded }: KeysSettingsProps) {
+  const session = useOpenKey();
   const [keys, setKeys] = useState<UserKeyRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -67,6 +69,8 @@ export function KeysSettings({ userName, userEmail, mfaEnabled, onRewrapNeeded }
           ? `Key revoked and removed from ${reportIds.length} ${reportIds.length === 1 ? "report" : "reports"}. Re-seal those reports next, and make a new key so you can read new ones.`
           : "Key revoked. Make a new key to keep reading new reports.",
       );
+      // A revoked key must not stay open in this tab.
+      if (session?.fingerprint?.toLowerCase() === revoking.fingerprint.toLowerCase()) session.lock();
       if (reportIds.length) onRewrapNeeded(reportIds);
       setRevoking(null);
       setTotp("");
@@ -109,7 +113,7 @@ export function KeysSettings({ userName, userEmail, mfaEnabled, onRewrapNeeded }
           {keys.map((k) => (
             <li key={k.id}>
               <span><span className="u-mono u-break">{formatFingerprint(k.fingerprint)}</span><small>Added {shortDate(k.createdAt)}</small></span>
-              <span className="u-chip" data-kind={k.isActive ? undefined : "ember"}>{k.isActive ? "Active" : "Revoked"}</span>
+              <span className="u-status" data-kind={k.isActive ? undefined : "bad"}>{k.isActive ? "Active" : "Revoked"}</span>
               {k.isActive ? <Button kind="plain" onClick={() => { setRevoking(k); setTotp(""); }}>Revoke</Button> : <span />}
             </li>
           ))}

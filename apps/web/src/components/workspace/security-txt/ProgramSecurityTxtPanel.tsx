@@ -20,9 +20,9 @@ export interface ProgramSecurityTxtPanelProps {
 const STATUS: Record<string, [string | undefined, string]> = {
   NOT_PUBLISHED: [undefined, "Not signed"],
   VALID: [undefined, "Signed"],
-  EXPIRING_SOON: ["honey", "Expires soon"],
-  EXPIRED: ["ember", "Expired"],
-  KEY_REVOKED: ["ember", "Signing key revoked"],
+  EXPIRING_SOON: ["wait", "Expires soon"],
+  EXPIRED: ["bad", "Expired"],
+  KEY_REVOKED: ["bad", "Signing key revoked"],
 };
 
 export function ProgramSecurityTxtPanel({ orgId, programId, programSlug, visibility, canSign }: ProgramSecurityTxtPanelProps) {
@@ -68,7 +68,7 @@ export function ProgramSecurityTxtPanel({ orgId, programId, programSlug, visibil
   const [kind, label] = STATUS[status?.status ?? "NOT_PUBLISHED"] ?? STATUS.NOT_PUBLISHED;
   return (
     <div className="u-stack" data-testid="security-txt-panel">
-      <div className="u-row"><strong>security.txt</strong><span className="u-chip" data-kind={kind}>{label}</span></div>
+      <div className="u-row"><strong>security.txt</strong><span className="u-status" data-kind={kind}>{label}</span></div>
       {status?.published && (
         <p className="u-sm u-soft">
           Valid until {shortDate(status.expiresAt) ?? "an unknown date"}

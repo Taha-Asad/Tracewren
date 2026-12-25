@@ -1,20 +1,23 @@
 import type { ReactNode } from "react";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
+import { PageTurn } from "@/components/site/PageTurn";
 import styles from "./site.module.css";
 
 /** Header, one content column and footer for every public page except the landing page. */
 export function SitePage({ children, footer = true }: { children: ReactNode; footer?: boolean }) {
   return (
-    <div className={styles.page} id="top">
-      <Navbar />
-      <main className={`u-wrap ${styles.content}`}>{children}</main>
-      {footer && <Footer />}
-    </div>
+    <PageTurn>
+      <div className={`u-public ${styles.page}`} id="top">
+        <Navbar />
+        <main id="content" className={`u-wrap ${styles.content}`}>{children}</main>
+        {footer && <Footer />}
+      </div>
+    </PageTurn>
   );
 }
 
-/** Full-page message: big words on the left, the scene on the right. */
+/** Full-page message: the words on the left, a diagram on the right. */
 export function PlainPage({ title, children, actions, art }: { title: string; children: ReactNode; actions: ReactNode; art: ReactNode }) {
   return (
     <SitePage>

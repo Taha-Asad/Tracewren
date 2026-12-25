@@ -15,6 +15,7 @@ createServer((req, res) => {
   let m;
   if (/\/commits$/.test(u.pathname)) { const per = +(u.searchParams.get('per_page') || 30), p = +(u.searchParams.get('page') || 1); return send(200, commits.slice((p - 1) * per, p * per)); }
   if ((m = u.pathname.match(/\/commits\/([0-9a-f]+)$/))) { const c = commits.find(x => x.sha === m[1]); return c ? send(200, c) : send(404, { message: 'Not Found' }); }
-  if (/\/compare\//.test(u.pathname)) return send(200, { status: 'ahead', ahead_by: 1, behind_by: 0 });
-  send(200, { full_name: 'acme/api', default_branch: 'main', private: false });
+  if (/\/compare\//.test(u.pathname)) return send(200, { status: 'ahead', ahead_by: 1, behind_by: 0, total_commits: 1, commits: [commits[0]] });
+  if (u.pathname === '/user/repos') return send(200, ['acme/api', 'acme/importer', 'someone/else'].map(full_name => ({ full_name })));
+  send(200, { full_name: u.pathname.replace('/repos/', ''), default_branch: 'main', private: false });
 }).listen(githubPort, '127.0.0.1');

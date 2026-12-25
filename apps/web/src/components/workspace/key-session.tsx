@@ -117,6 +117,9 @@ export function useKeySession(): KeySession {
   return session;
 }
 
+/** For places that also work outside a workspace, where no key can be open. */
+export const useOpenKey = (): KeySession | null => useContext(Context);
+
 /** Reads several sealed texts, opening them when a key is available. */
 export function useSealed(sealed: Array<string | null | undefined>): SealedText[] {
   const { read, request, fingerprint } = useKeySession();

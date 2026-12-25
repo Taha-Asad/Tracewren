@@ -70,7 +70,7 @@ export function SlackSettings({ organizationId, isOwner, canView }: { organizati
       <div className="u-row">
         <p>Slack channel</p>
         {configured === null ? null : (
-          <span className="u-chip">{configured ? "Connected" : "Not connected"}</span>
+          <span className="u-status">{configured ? "Connected" : "Not connected"}</span>
         )}
       </div>
       <p className="u-soft">

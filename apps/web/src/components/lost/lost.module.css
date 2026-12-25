@@ -1,0 +1,16 @@
+/* The missing page: the night ground and the line kit of the landing page */
+.lost { flex: 1; display: grid; align-content: center; padding-block: calc(var(--header) + 24px) clamp(40px, 6vw, 88px); background: var(--c-night); color: var(--c-nightLine); overflow-x: clip; }
+.inner { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; gap: clamp(28px, 5vw, 88px); }
+.words { display: grid; justify-items: start; gap: 20px; } .words h1 { font-size: clamp(2.5rem, 1.4rem + 4.2vw, 4.75rem); line-height: 1; letter-spacing: -0.035em; } .words > p { max-width: 46ch; color: var(--c-nightSoft); font-size: var(--type-lead); line-height: 1.55; }
+.more { margin: 8px 0 0; padding: 16px 0 0; border-top: 1px solid var(--c-nightDim); display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; width: 100%; list-style: none; } .more a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; text-underline-offset: 5px; text-decoration-color: var(--c-nightDim); } .more a:hover { text-decoration-color: var(--c-accent); }
+.words :global(.u-btn[data-kind="quiet"]) { background: transparent; color: var(--c-nightLine); border-color: var(--c-nightSoft); } .words :global(.u-btn[data-kind="quiet"]:hover) { background: var(--c-nightCard); }
+
+.art { display: block; width: 100%; height: auto; overflow: visible; }
+.way { fill: none; stroke: var(--c-nightSoft); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 0.004 0.028; }
+.walker { offset-path: path("M450 134C450 52 520 30 590 58C650 82 690 82 764 70"); offset-distance: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .walker { animation: leave 2400ms cubic-bezier(0.45, 0, 0.3, 1) 350ms both; } .legs { animation: legs 130ms linear 21 alternate; }
+  @keyframes leave { from { offset-distance: 0%; } } @keyframes legs { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+}
+@media (max-width: 860px) { .inner { grid-template-columns: minmax(0, 1fr); } .art { max-width: 520px; } }
+@media (max-width: 460px) { .words :global(.u-row), .words :global(.u-btn) { width: 100%; } }

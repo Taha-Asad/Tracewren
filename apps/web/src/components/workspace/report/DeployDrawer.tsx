@@ -35,7 +35,7 @@ function DeployForm({ report, fix, onDone }: { report: ReportItem; fix: Remediat
       <TextInput label="Version or tag" description="The researcher sees this, so they test the right one." required value={version} onChange={(e) => setVersion(e.currentTarget.value)} maxLength={64} />
       <Note kind="wait" title="The researcher gets 14 days to test it.">If they do not answer, your team can test it or close the report as not retested.</Note>
       {error && <Note kind="bad" title="The retest was not requested">{error}</Note>}
-      <div><Button type="submit" size="lg" disabled={busy}>{busy ? "Sending" : "Ask for a retest"}</Button></div>
+      <div><Button type="submit" size="lg" busy={busy} disabled={busy}>{busy ? "Sending" : "Ask for a retest"}</Button></div>
     </form>
   );
 }

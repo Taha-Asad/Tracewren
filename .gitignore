@@ -68,3 +68,4 @@ venv/
 
 # Internal agent reports (local only, never committed)
 /reports/
+.vercel

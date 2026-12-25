@@ -11,7 +11,7 @@ import type { PrismaClient } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildCanonicalGuestPopMessage, type GuestMutationAction } from '../../src/crypto/guest-signature.helper.js';
 import { AuditService } from '../../src/audit/audit.service.js';
-import { bootLiveApp, fakeStore, seal, sessionFor, unseal, v6Pair, type Pair } from '../setup/live-app.js';
+import { bootLiveApp, connectGithub, fakeStore, fakeGithub, seal, sessionFor, unseal, v6Pair, type Pair } from '../setup/live-app.js';
 import { keyPacketFor } from '../setup/key-packet.js';
 
 const ORG = randomUUID(), PROGRAM = randomUUID(), OWNER = randomUUID(), RES = randomUUID(), OTHER = randomUUID();
@@ -19,6 +19,7 @@ const ORG = randomUUID(), PROGRAM = randomUUID(), OWNER = randomUUID(), RES = ra
 describe('Researcher with an account, and guest files (live)', () => {
   let app: NestExpressApplication, db: PrismaClient, base: string;
   let store: Awaited<ReturnType<typeof fakeStore>>;
+  let github: Awaited<ReturnType<typeof fakeGithub>>;
   let owner = '', res = '', other = '', reportId = '';
   let recovery: Pair, ownerKey: Pair, resKey: Pair, guestKey: Pair;
 
@@ -31,6 +32,8 @@ describe('Researcher with an account, and guest files (live)', () => {
 
   beforeAll(async () => {
     store = await fakeStore();
+    github = await fakeGithub();
+    process.env.GITHUB_API_URL = github.url;
     ({ app, superDb: db, base } = await bootLiveApp());
     [recovery, ownerKey, resKey, guestKey] = await Promise.all(['Recovery', 'Owner', 'Researcher', 'Guest'].map(v6Pair));
     await db.organization.create({ data: { id: ORG, name: 'Private Co', slug: 'private-co', onboardingCompletedAt: new Date() } });
@@ -58,6 +61,8 @@ describe('Researcher with an account, and guest files (live)', () => {
   afterAll(async () => {
     vi.restoreAllMocks();
     store?.close();
+    github?.close();
+    delete process.env.GITHUB_API_URL;
     await app?.close();
     await db?.$disconnect();
   });
@@ -169,8 +174,147 @@ describe('Researcher with an account, and guest files (live)', () => {
     expect((await as(http().get(url), other)).status).toBe(404);
   });
 
+  it('DEC-048: team files and the proof of a configuration never reach the researcher', async () => {
+    const url = `/api/v1/reports/${reportId}/attachments`, hunterUrl = `/api/v1/hunter/reports/${reportId}/attachments`;
+    const bytes = randomBytes(300), sha = createHash('sha256').update(bytes).digest('hex');
+    let nameFor: Pair[] | null = null; // who the file name is sealed to, when a check needs it to be wrong
+    const put = async (area: string | undefined, ...keys: string[]) => {
+      const slot = await as(http().post(`${url}/reserve`), owner).send({ exactCiphertextBytes: 300, ciphertextSha256: sha, ...(area ? { area } : {}) });
+      expect(slot.status, JSON.stringify(slot.body)).toBe(201);
+      await fetch(slot.body.uploadUrl, { method: 'PUT', body: bytes });
+      return as(http().post(`${url}/commit`), owner).send({ reservationId: slot.body.reservationId, originalFilenameCiphertext: await seal('f.txt', ...(nameFor ?? (area && area !== 'TEAM_SHARED' ? [ownerKey] : [ownerKey, resKey]))), encryptedFileKeyPacket: keyPacketFor(...keys) });
+    };
+    // Someone who only sent the report cannot name an area, and the server names no unknown one.
+    expect((await as(http().post(`${hunterUrl}/reserve`), res).send({ exactCiphertextBytes: 300, ciphertextSha256: sha, area: 'TEAM_ONLY' })).status).toBe(400);
+    expect((await as(http().post(`${url}/reserve`), owner).send({ exactCiphertextBytes: 300, ciphertextSha256: sha, area: 'RESEARCHER' })).status).toBe(400);
+    // Sealed to the wrong people, it is refused.
+    expect((await put('TEAM_ONLY', ownerKey.fingerprint, resKey.fingerprint)).status).toBe(400);
+    expect((await put('FIX_PROOF', ownerKey.fingerprint, resKey.fingerprint)).status).toBe(400);
+    expect((await put('TEAM_SHARED', ownerKey.fingerprint)).status).toBe(400);
+
+    // Audit #184 F3: so is a name sealed to the wrong people.
+    nameFor = [ownerKey, resKey];
+    expect((await put('TEAM_ONLY', ownerKey.fingerprint)).status).toBe(400);
+    nameFor = [ownerKey];
+    expect((await put('TEAM_SHARED', ownerKey.fingerprint, resKey.fingerprint)).status).toBe(400);
+    nameFor = null;
+
+    const told = () => db.userNotification.count({ where: { userId: RES, eventType: 'FILE_ADDED' } });
+    const before = await told();
+    const only = await put('TEAM_ONLY', ownerKey.fingerprint);
+    const proof = await put('FIX_PROOF', ownerKey.fingerprint);
+    expect([only.status, proof.status]).toEqual([201, 201]);
+    expect(await told()).toBe(before);
+    const sent = await put(undefined, ownerKey.fingerprint, resKey.fingerprint);
+    expect(sent.status, JSON.stringify(sent.body)).toBe(201);
+    expect(await told()).toBe(before + 1);
+
+    const hidden = [only.body.attachment.id, proof.body.attachment.id];
+    const theirs = (await as(http().get(hunterUrl), res)).body;
+    expect(theirs).toHaveLength(2);
+    const seen = JSON.stringify([theirs, (await as(http().get(`/api/v1/hunter/reports/${reportId}`), res)).body]);
+    for (const id of hidden) expect(seen).not.toContain(id);
+    expect((await as(http().get(url), owner)).body).toHaveLength(4);
+
+    // A configuration is only stored with proof that belongs to this report and no other fix.
+    const saved = await version(reportId);
+    await db.report.update({ where: { id: reportId }, data: { state: 'ACCEPTED' } });
+    const config = await seal('deny all', ownerKey);
+    const link = (body: object) => as(http().post(`/api/v1/reports/${reportId}/remediation`), owner).set('x-organization-id', ORG).send({ evidenceType: 'CONFIG_INFRASTRUCTURE', configHash: 'c'.repeat(64), configArtifactCiphertext: config, ...body });
+    expect((await link({})).status).toBe(400);
+    expect((await link({ proofAttachmentIds: [only.body.attachment.id] })).status).toBe(409);
+    expect((await link({ proofAttachmentIds: [randomUUID()] })).status).toBe(409);
+    expect(await db.remediationRecord.count({ where: { reportId } })).toBe(0);
+    const linked = await link({ proofAttachmentIds: [proof.body.attachment.id] });
+    expect(linked.status, JSON.stringify(linked.body)).toBe(201);
+    expect((await db.attachment.findUniqueOrThrow({ where: { id: proof.body.attachment.id } })).remediationRecordId).toBe(linked.body.remediation.id);
+    expect((await link({ proofAttachmentIds: [proof.body.attachment.id] })).status).toBe(409);
+
+    // Re-sealing cannot hand them over either: the inventory says which files are the team's.
+    const inventory = await as(http().get(`/api/v1/reports/${reportId}/rewrap-inventory`), owner).set('x-organization-id', ORG);
+    expect(inventory.body.attachments.filter((a: any) => ['TEAM_ONLY', 'FIX_PROOF'].includes(a.area)).map((a: any) => a.id).sort()).toEqual([...hidden].sort());
+
+    // Audit #184 F1: a request that calls the researcher's key a team key is refused, and nothing changes.
+    const inv = inventory.body, both = await seal('again', ownerKey, resKey), team = await seal('again', ownerKey);
+    const mine = { userId: OWNER, keyFingerprint: ownerKey.fingerprint, recipientLane: 'CLASS_C', wrappedSessionKey: 'PKESK_EMBEDDED_IN_MESSAGE' };
+    const rewrap = (recipients: object[], leak: { file?: boolean; name?: boolean } = {}) =>
+      as(http().post(`/api/v1/reports/${reportId}/rewrap`), owner).set('x-organization-id', ORG).send({
+        targetRecipientSetVersion: inv.targetRecipientSetVersion, titleCiphertext: both, encryptedPayload: both, payloadBodySha256: 'e'.repeat(64), recipients,
+        rewrappedMessages: inv.messages.map((m: any) => ({ id: m.id, encryptedBody: both, bodySha256: 'f'.repeat(64) })),
+        rewrappedRemediations: inv.remediations.map((r: any) => ({ id: r.id, configArtifactCiphertext: team })),
+        rewrappedJustifications: inv.justifications.map((j: any) => ({ id: j.id, justificationCiphertext: team })),
+        rewrappedAttachments: inv.attachments.map((a: any) => {
+          const kept = hidden.includes(a.id);
+          return { id: a.id, originalFilenameCiphertext: kept && !leak.name ? team : both, encryptedFileKeyPacket: kept && !leak.file ? keyPacketFor(ownerKey.fingerprint) : keyPacketFor(ownerKey.fingerprint, resKey.fingerprint) };
+        }),
+      });
+    const files = () => db.attachment.findMany({ where: { reportId }, orderBy: { id: 'asc' } }), untouched = await files();
+    for (const forged of [{ ...mine, userId: null, keyFingerprint: resKey.fingerprint }, { ...mine, keyFingerprint: resKey.fingerprint }, { ...mine, userId: RES, keyFingerprint: resKey.fingerprint }]) {
+      const refused = await rewrap([mine, forged], { file: true, name: true });
+      expect(refused.status, JSON.stringify(refused.body)).toBe(400);
+      expect(refused.body.message).toMatch(/not an active key/);
+    }
+    for (const leak of [{ file: true }, { name: true }]) expect((await rewrap([mine], leak)).status).toBe(400);
+    expect(await files()).toEqual(untouched);
+    const honest = await rewrap([mine]);
+    expect(honest.status, JSON.stringify(honest.body)).toBe(200);
+
+    // Audit #184 F2: five proof files at most, also over several requests and two at once; they leave with their configuration.
+    await db.report.update({ where: { id: reportId }, data: { state: 'FIX_PROPOSED' } });
+    const more = [];
+    for (let i = 0; i < 6; i++) more.push((await put('FIX_PROOF', ownerKey.fingerprint)).body.attachment.id as string);
+    const bound = async () => (await db.attachment.findMany({ where: { reportId, remediationRecordId: linked.body.remediation.id } })).map((a) => a.id).sort();
+    expect((await link({ proofAttachmentIds: more.slice(0, 5) })).status).toBe(400);
+    expect(await bound()).toEqual([proof.body.attachment.id]);
+    const race = await Promise.all([link({ proofAttachmentIds: more.slice(0, 3) }), link({ proofAttachmentIds: more.slice(3, 6) })]);
+    expect(race.filter((r) => r.status === 201)).toHaveLength(1);
+    expect(await bound()).toHaveLength(4);
+    const free = (await db.attachment.findMany({ where: { id: { in: more }, remediationRecordId: null } })).map((a) => a.id).sort();
+    expect((await link({ configHash: 'd'.repeat(64), proofAttachmentIds: free })).status).toBe(201);
+    expect(await bound()).toEqual(free);
+    await connectGithub(db, ORG, 'private/app');
+    expect((await link({ evidenceType: 'CODE_COMMIT', configHash: undefined, configArtifactCiphertext: undefined, commitSha: '1'.repeat(40), targetBranch: 'main' })).status).toBe(201);
+    expect(await bound()).toEqual([]);
+    expect(await db.attachment.count({ where: { reportId, area: 'FIX_PROOF' } })).toBe(7);
+
+    // Audit #184 F4: a member who sent the report finds none of it in the workspace's history, and hears of no hidden file.
+    await db.userMembership.create({ data: { userId: RES, organizationId: ORG, role: 'ORG_READONLY', status: 'ACTIVE' } });
+    const history = async (token: string, query = '') => (await as(http().get(`/api/v1/audit/events?limit=100${query}`), token).set('x-organization-id', ORG)).body as any[];
+    expect((await history(owner)).some((e) => e.reportId === reportId)).toBe(true);
+    const theirHistory = await history(res);
+    expect(theirHistory.length).toBeGreaterThan(0);
+    expect(theirHistory.some((e) => e.reportId === reportId)).toBe(false);
+    expect(await history(res, `&reportId=${reportId}`)).toEqual([]);
+    const listen = async (token: string) => {
+      const stop = new AbortController();
+      const stream = await fetch(`${base}/api/v1/live?orgId=${ORG}`, { headers: { Authorization: `Bearer ${token}` }, signal: stop.signal });
+      expect(stream.status).toBe(200);
+      let text = '';
+      void (async () => { for await (const part of stream.body!) text += Buffer.from(part).toString(); })().catch(() => undefined);
+      await vi.waitFor(() => expect(text).toContain('ready'));
+      return { heard: () => text.split('event: change').length - 1, stop: () => stop.abort() };
+    };
+    const [ownerLive, resLive] = [await listen(owner), await listen(res)];
+    more.push((await put('TEAM_ONLY', ownerKey.fingerprint)).body.attachment.id);
+    await vi.waitFor(() => expect(ownerLive.heard()).toBeGreaterThan(0));
+    await new Promise((done) => setTimeout(done, 300));
+    expect(resLive.heard()).toBe(0);
+    more.push((await put('TEAM_SHARED', ownerKey.fingerprint, resKey.fingerprint)).body.attachment.id);
+    await vi.waitFor(() => expect(resLive.heard()).toBeGreaterThan(0));
+    ownerLive.stop(); resLive.stop();
+    await db.userMembership.delete({ where: { organizationId_userId: { userId: RES, organizationId: ORG } } });
+
+    // Leave the report as the next checks expect it.
+    await db.organizationGithubConfig.deleteMany({ where: { organizationId: ORG } });
+    await db.attachment.deleteMany({ where: { id: { in: [...hidden, ...more, sent.body.attachment.id] } } });
+    await db.remediationRecord.deleteMany({ where: { reportId } });
+    await db.report.update({ where: { id: reportId }, data: { state: 'TRIAGING', remediationAttemptNo: 0, stateVersion: saved } });
+    expect(await version(reportId)).toBe(saved);
+  });
+
   it('G-01 and G-25: retests the deployed fix, then asks for credit that only an admin can publish', async () => {
     expect((await move('ACCEPTED')).status).toBe(200);
+    await connectGithub(db, ORG, 'private/app');
     const fix = (body: object) => as(http().post(`/api/v1/reports/${reportId}/remediation`), owner).set('x-organization-id', ORG).send(body);
     expect((await fix({ attemptNo: 1, commitSha: '1'.repeat(40), targetBranch: 'main' })).status).toBe(201);
     expect((await move('FIX_PROPOSED')).status).toBe(200);

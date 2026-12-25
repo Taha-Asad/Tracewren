@@ -15,7 +15,7 @@ Two audiences, served equally on public surfaces (confirmed 2026-12-18):
 
 ## Product Purpose
 
-BugBountyTrack is a **private bug bounty platform** (confirmed 2026-12-20): a two-sided platform in the HackerOne / Bugcrowd category, made private, end-to-end encrypted and affordable for small teams. Under the hood it is a multi-tenant vulnerability disclosure platform. It gives a team a `security.txt` beacon and public program page, an intake where reports are encrypted in the researcher's browser before they leave it, and a fix tracker that will not close a report without stated proof. Success: a report goes from private submission to a verified, deployed fix with an honest record of how it was verified.
+Tracewren is a **private bug bounty platform** (confirmed 2026-12-20): a two-sided platform in the HackerOne / Bugcrowd category, made private, end-to-end encrypted and affordable for small teams. Under the hood it is a multi-tenant vulnerability disclosure platform. It gives a team a `security.txt` beacon and public program page, an intake where reports are encrypted in the researcher's browser before they leave it, and a fix tracker that will not close a report without stated proof. Success: a report goes from private submission to a verified, deployed fix with an honest record of how it was verified.
 
 ## Positioning
 
@@ -38,11 +38,11 @@ BugBountyTrack is a **private bug bounty platform** (confirmed 2026-12-20): a tw
 
 ## Brand Commitments
 
-- Name: **BugBountyTrack**. Founder and sole author: Taha Asadullah (Wreckwright).
+- Name: **Tracewren** (DEC-043; `src/lib/brand.ts`). Founder and sole author: Taha Asadullah (Wreckwright).
 - Public surfaces must feel **calm, trustworthy, premium and modern** (confirmed 2026-12-20). Category reference: HackerOne / Bugcrowd. Trust and tone reference: 1Password / Proton. Hero mixes real product UI with a brand visual. Literal metaphors (evidence bags, stamps, forms) were rejected as cold and bureaucratic. Generic SaaS templates (dark hero + product card + card grids) were rejected as AI slop (2026-12-20).
-- Colour: **frost teal** (chosen 2026-12-20 over the dark monochrome sample): icy teal-grey surfaces (#E4EDED canvas, #EEF5F5 panels, #DCEAEA tints) with the app's Deep Teal (#18605D / #0E3B39) as ink and accent. Frost tints are surfaces only, never text; every text pair passes WCAG AA (tools/design/landing-frost/contrast.py). Shapes use modest radii; nothing is fully rounded (no pills or circles, except objects that are round in life). Monoline object illustrations with one teal accent, no people. Pages must look unconventional, not mass-produced, while keeping a clear professional structure. Mobile is picture first, one idea per card; detail lives on dedicated pages.
-- No payout claims: the MVP has no payout rails (BRD section 152). Say rewards are set by each program, never that BugBountyTrack pays researchers.
-- No pricing, customer logos, testimonials, usage numbers or benchmarks on public surfaces until real (confirmed 2026-12-18). Illustrative report data must be labelled as a sample. Demo build exception (Taha, 2026-12-20): the landing shows fictional testimonials, a fictional defender list and fictional company wordmarks, captioned as illustrative. They must be replaced with real, consented quotes and logos (or removed) before a commercial launch.
+- Colour, type, layout and components: `DESIGN.md` (navy, light first; confirmed 2026-12-22, DEC-043, replacing frost teal). Pages keep different compositions and a clear professional structure. No people and no decorative pictures.
+- No payout claims: the MVP has no payout rails (BRD section 152). Say rewards are set by each program, never that Tracewren pays researchers.
+- No pricing, customer logos, testimonials, usage numbers or benchmarks on public surfaces until real (confirmed 2026-12-18). Illustrative report data must be labelled as a sample. The fictional testimonials, defender list and wordmarks of the earlier demo build were removed on 2026-12-22; do not bring them back.
 - Earlier visual explorations (FigCraft v3–v6, web theme iterations) are not binding; new surfaces derive from the product, not prior designs (confirmed 2026-12-18).
 
 ## Evidence on Hand

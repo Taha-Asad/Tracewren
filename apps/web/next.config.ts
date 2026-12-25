@@ -19,6 +19,8 @@ function resolveApiDestination(): string {
 // request, and prerendered static shells cannot carry a per-request nonce (NFR-05).
 const nextConfig: NextConfig = {
   async rewrites() {
+    // On Vercel, vercel.json sends these paths to the API service. API_URL is a binding there and does not exist during the build.
+    if (process.env.VERCEL && !process.env.API_URL?.trim()) return [];
     return [
       {
         source: "/api/:path*",

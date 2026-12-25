@@ -202,9 +202,9 @@ describe('Phase B — RFC 8785 JCS, Ed25519 Checkpoint Signer, Append-Only Audit
       // listAuditEvents omits internal commitmentSaltsJson (controller clamping verified too)
       const ctrl = new AuditController(service);
       expect(ctrl.getCheckpointKeys().keys).toHaveLength(1);
-      const listed = await ctrl.listEvents(TEST_ORG_ID, '500');
+      const listed = await ctrl.listEvents(TEST_ORG_ID, 'user-1', '500');
       expect(listed).toHaveLength(2);
-      await expect(ctrl.listEvents(TEST_ORG_ID, '10', "x' OR 1=1")).rejects.toThrow(/report UUID/);
+      await expect(ctrl.listEvents(TEST_ORG_ID, 'user-1', '10', "x' OR 1=1")).rejects.toThrow(/report UUID/);
       expect((await ctrl.verifyChain(TEST_ORG_ID, 'acme')).valid).toBe(true);
 
       // Tamper event 1's eventDigest -> chain & Ed25519 signature both fail!

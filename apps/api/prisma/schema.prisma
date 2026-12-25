@@ -355,6 +355,8 @@ model Program {
   outOfScopeAssets    String[]          @default([]) @map("out_of_scope_assets") // FR-2.4 OUT_OF_SCOPE asset table
   contactEmail        String?           @map("contact_email") // Public contact address (FR-1.4)
   submissionsPausedAt DateTime?         @map("submissions_paused_at") @db.Timestamptz(3) // New reports are refused while set
+  githubRepo          String?           @map("github_repo") // owner/name: the only repository this program's fixes may come from (DEC-047)
+  githubBranch        String?           @map("github_branch") // Its release branch
 
   // Signed RFC 9116 security.txt manifest (FR-2.1/2.2/2.3): cleartext-signed in the owner's browser
   securityTxtCleartext         String?   @map("security_txt_cleartext")
@@ -455,6 +457,7 @@ model UploadReservation {
   r2ObjectKey          String                  @unique @map("r2_object_key")
   exactCiphertextBytes BigInt                  @map("exact_ciphertext_bytes")
   ciphertextSha256     String                  @map("ciphertext_sha256")
+  area                 String? // RESEARCHER, TEAM_SHARED, TEAM_ONLY or FIX_PROOF (DEC-048)
   status               UploadReservationStatus @default(RESERVED)
   claimId              String?                 @map("claim_id") @db.Uuid // 2-min lease for 3-phase cron
   claimExpiresAt       DateTime?               @map("claim_expires_at") @db.Timestamptz(3)
@@ -483,12 +486,16 @@ model Attachment {
   fileBytes                  BigInt   @map("file_bytes")
   ciphertextSha256           String   @map("ciphertext_sha256")
   encryptedFileKeyPacket     String   @map("encrypted_file_key_packet") // OpenPGP PKESK wrapping K_file
+  area                       String? // As on the reservation; null is older and shared with the researcher (DEC-048)
+  remediationRecordId        String?  @map("remediation_record_id") @db.Uuid // The configuration fix this file proves
   createdAt                  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  report      Report             @relation(fields: [reportId], references: [id], onDelete: Cascade)
-  reservation UploadReservation? @relation(fields: [reservationId], references: [id], onDelete: SetNull)
+  report            Report             @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  reservation       UploadReservation? @relation(fields: [reservationId], references: [id], onDelete: SetNull)
+  remediationRecord RemediationRecord? @relation(fields: [remediationRecordId], references: [id], onDelete: SetNull)
 
   @@index([reportId])
+  @@index([remediationRecordId])
   @@map("attachments")
   @@schema("bbt_core")
 }
@@ -686,6 +693,7 @@ model RemediationRecord {
   commitSha                  String?                 @map("commit_sha")
   branchName                 String?                 @map("branch_name")
   targetBranch               String?                 @map("target_branch")
+  repoName                   String?                 @map("repo_name") // Repository the commit was checked in
   verifiedBranchHeadSha      String?                 @map("verified_branch_head_sha")
   githubSignatureVerified    Boolean?                @map("github_signature_verified")
   configHash                 String?                 @map("config_hash")
@@ -699,6 +707,7 @@ model RemediationRecord {
 
   report  Report           @relation(fields: [reportId], references: [id], onDelete: Cascade)
   retests RetestEvidence[]
+  proofs  Attachment[]
 
   @@unique([reportId, attemptNo])
   @@index([reportId])

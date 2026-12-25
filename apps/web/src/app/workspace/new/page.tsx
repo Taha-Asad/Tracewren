@@ -3,15 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Checkbox, PasswordInput, Stack, TextInput } from "@mantine/core";
-import { Authenticator } from "@/components/art/Authenticator";
-import { KeyHolders } from "@/components/art/KeyHolders";
-import { TrayEmpty } from "@/components/art/TrayEmpty";
+import { Figure } from "@/components/figures/Figure";
 import QRCode from "qrcode";
 import { AuthFrame } from "@/components/auth/AuthFrame";
 import { AuthSteps } from "@/components/auth/AuthSteps";
 import { AuthenticatorPairing } from "@/components/auth/AuthenticatorPairing";
 import frame from "@/components/auth/AuthFrame.module.css";
 import { Note } from "@/components/ui/Bits";
+import { BRAND } from "@/lib/brand";
 import { Button } from "@/components/ui/Button";
 import { ConsentCheck } from "@/components/legal/ConsentCheck";
 import { consentFields, needsConsent, useLegalVersions } from "@/lib/legal";
@@ -27,9 +26,9 @@ const COPY = {
 };
 
 const SCENES = {
-  1: { art: <TrayEmpty width={430} />, caption: "Reports arrive here sealed. You decide who can open them." },
-  2: { art: <KeyHolders width={430} />, caption: "Only people holding a key can open a report." },
-  3: { art: <Authenticator width={430} />, caption: "Owners always sign in with two steps." },
+  1: { art: <Figure name="queue" width={400} />, caption: "Reports arrive here sealed. You decide who can open them." },
+  2: { art: <Figure name="keys" width={400} />, caption: "Only people holding a key can open a report." },
+  3: { art: <Figure name="authenticator" width={400} />, caption: "Owners always sign in with two steps." },
 };
 
 export default function CreateWorkspacePage() {
@@ -133,12 +132,11 @@ export default function CreateWorkspacePage() {
     const secret = generateTotpSecret();
     setTotpSecret(secret);
 
-    const otpauthUrl = `otpauth://totp/BugBountyTracker:${encodeURIComponent(email.trim())}?secret=${secret}&issuer=BugBountyTracker`;
+    const otpauthUrl = `otpauth://totp/${BRAND}:${encodeURIComponent(email.trim())}?secret=${secret}&issuer=${BRAND}`;
     try {
       const url = await QRCode.toDataURL(otpauthUrl, {
         width: 170,
         margin: 1,
-        color: { dark: "#0E3B39", light: "#FFFFFF" },
       });
       setQrCodeDataUrl(url);
     } catch {
@@ -269,7 +267,7 @@ export default function CreateWorkspacePage() {
                 className={frame.code}
               />
               <div className="u-row">
-                <Button type="submit" size="lg" disabled={loading}>{loading ? "Creating the workspace" : "Create workspace"}</Button>
+                <Button type="submit" size="lg" busy={loading} disabled={loading}>{loading ? "Creating the workspace" : "Create workspace"}</Button>
                 <Button size="lg" kind="quiet" onClick={back(2)} disabled={loading}>Back</Button>
               </div>
             </>

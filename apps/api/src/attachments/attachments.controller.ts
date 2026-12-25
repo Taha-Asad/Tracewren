@@ -16,7 +16,7 @@ import { TenantScopeGuard } from '../tenant-scope.guard.js';
 import { CurrentOrganization } from '../auth/decorators/current-org.decorator.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { AttachmentsService } from './attachments.service.js';
-import { CommitAttachmentDto, ReserveAttachmentUploadDto } from './dto/attachment.dto.js';
+import { CommitAttachmentDto, TeamReserveAttachmentDto } from './dto/attachment.dto.js';
 
 @Controller('v1/reports/:id/attachments')
 @UseGuards(SessionAuthGuard, TenantScopeGuard)
@@ -30,7 +30,7 @@ export class AttachmentsController {
     @CurrentOrganization('id') orgId: string,
     @CurrentUser('id') userId: string,
     @Req() req: Request,
-    @Body() dto: ReserveAttachmentUploadDto,
+    @Body() dto: TeamReserveAttachmentDto,
   ) {
     const role = (req as any).activeMembership?.role;
     return this.attachmentsService.reserveUpload(orgId, reportId, userId, role, dto);

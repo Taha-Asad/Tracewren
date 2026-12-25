@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { Unplugged } from "@/components/art/Unplugged";
+import { Figure } from "@/components/figures/Figure";
 import { PlainPage } from "@/components/site/SitePage";
 import { Button, ButtonLink } from "@/components/ui/Button";
 
@@ -13,7 +13,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
   return (
     <PlainPage
       title="That is on us."
-      art={<Unplugged width={600} />}
+      art={<Figure name="offline" width={400} />}
       actions={<><Button size="lg" onClick={reset}>Try again</Button><ButtonLink href="/" size="lg" kind="quiet">Go to the start</ButtonLink></>}
     >
       Something failed on our side. Nothing you were typing was sent.{error.digest ? ` Reference ${error.digest}.` : ""}

@@ -1,33 +1,24 @@
-import { ReportLayers } from "@/components/art/ReportLayers";
 import { ButtonLink } from "@/components/ui/Button";
+import { BRAND } from "@/lib/brand";
+import { ArtLeft, ArtRight } from "./comic/HeroArt";
+import { Wren } from "./comic/ink";
 import styles from "./landing.module.css";
-
-const LAYERS = [
-  ["What the researcher writes", "Readable on their device and yours"],
-  ["Your team’s keys", "Made in your browsers, held by you"],
-  ["What our servers hold", "Ciphertext, plus status and dates"],
-];
 
 export function Hero() {
   return (
-    <section className={`u-wrap ${styles.hero}`}>
-      <div className={styles.heroWords}>
-        <h1 className="u-hero">Private bug bounty, with proof the fix worked.</h1>
-        <p className="u-lead u-soft">
-          Researchers report through a channel encrypted in their own browser. Only your defenders can open it, and nothing closes as fixed until the live change is tested again.
-        </p>
-        <div className="u-row">
-          <ButtonLink href="/workspace/new" size="lg" trail="arrow">Start a private program</ButtonLink>
-          <ButtonLink href="/programs" size="lg" kind="quiet">Report a vulnerability</ButtonLink>
+    <section className={styles.hero}>
+      <div className={styles.heroArt} data-side="left"><ArtLeft /></div>
+      <div className={styles.heroArt} data-side="right"><ArtRight /></div>
+      <div className={styles.window}>
+        <svg className={styles.perch} viewBox="-280 -470 560 470" aria-hidden="true" focusable="false"><Wren /></svg>
+        <div className={styles.windowBar} aria-hidden="true"><i /><i /><svg viewBox="0 0 16 16"><path d="M1 1l14 14M15 1L1 15" /></svg></div>
+        <div className={styles.windowBody}>
+          <h1><span>Every bug has a story.</span> This one ends with proof.</h1>
+          <p className="u-lead">{BRAND} is a private channel for reporting security problems. Reports are encrypted in the researcher’s browser, only your team can open them, and none is called verified until the fix has been tested again.</p>
+          <div className="u-row"><ButtonLink href="/workspace/new" size="lg" kind="deep">Start a private program</ButtonLink><ButtonLink href="/programs" size="lg" kind="quiet">Report a vulnerability</ButtonLink></div>
         </div>
-        <p className="u-sm u-soft">Reporting needs no account.</p>
       </div>
-      <div className={styles.stage}>
-        <ReportLayers className="art-assemble" width={620} />
-        <ul>
-          {LAYERS.map(([name, what]) => <li key={name}><strong>{name}</strong>{what}</li>)}
-        </ul>
-      </div>
+      <p className={styles.scroll}>Scroll to follow the bug<svg viewBox="0 0 16 34" aria-hidden="true"><path d="M8 0v32M1 25l7 7 7-7" /></svg></p>
     </section>
   );
 }

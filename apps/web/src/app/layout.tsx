@@ -11,54 +11,36 @@ import {
   createTheme,
   mantineHtmlProps,
 } from "@mantine/core";
+import { RouteTrace } from "@/components/site/RouteTrace";
 import { BRAND } from "@/lib/brand";
 import { geist, geistMono } from "./fonts";
 
-const forestPalette = ["#EEF5F5", "#DCEAEA", "#A1CEC5", "#84CDC3", "#6DB5AB", "#4A9D93", "#2A6F69", "#18605D", "#174C49", "#0E3B39"] as const;
-
-// Mantine's default gray with index 6 darkened from #868e96 (3.32:1) to #5f666d (5.82:1 on white),
-// because gray[6] drives dimmed text and gray outline/subtle controls in light mode (WCAG 1.4.3).
-const grayPalette = [
-  "#f8f9fa",
-  "#f1f3f5",
-  "#e9ecef",
-  "#dee2e6",
-  "#ced4da",
-  "#adb5bd",
-  "#5f666d",
-  "#495057",
-  "#343a40",
-  "#212529",
-] as const;
-
-// Warm colours mean failure or attention only; Mantine's red, orange, yellow and blue follow the same palette.
-const emberPalette = ["#F8E9E4", "#F3D8D0", "#F2A08C", "#E88870", "#D9694F", "#C9583F", "#A8402C", "#A8402C", "#A8402C", "#8A3323"] as const;
-const honeyPalette = ["#FAF1DF", "#F5E3C0", "#E9BC69", "#DDA94D", "#C98F2E", "#A87318", "#83530B", "#83530B", "#83530B", "#6B4409"] as const;
+// Mantine needs ten steps per colour. The values used on screen are the tokens; these cover what Mantine derives itself.
+const navyPalette = ["#F5F7FA", "#EDF1F5", "#CFD9E5", "#B7C3D2", "#8490A0", "#78869A", "#596779", "#53657B", "#24364F", "#17263D"] as const;
+const redPalette = ["#FAEEEE", "#F3D9D9", "#F19C9C", "#E08080", "#C65050", "#B33A3A", "#B33A3A", "#B33A3A", "#982F2F", "#7E2626"] as const;
+const amberPalette = ["#FAF3E7", "#F2E2C6", "#E2B467", "#D09A45", "#B97E28", "#A96B18", "#8A5611", "#8A5611", "#8A5611", "#6B420C"] as const;
+const greenPalette = ["#EAF4EF", "#D2E7DD", "#7CC9A3", "#54AE82", "#35946A", "#237A57", "#237A57", "#237A57", "#1C6246", "#154A35"] as const;
+const bluePalette = ["#EBF1F7", "#D3E0ED", "#94BDE5", "#6E9BC6", "#4A7CAB", "#315F8C", "#315F8C", "#315F8C", "#274C70", "#1D3954"] as const;
 
 const theme = createTheme({
-  primaryColor: "forest",
+  primaryColor: "navy",
   primaryShade: { light: 9, dark: 7 },
-  colors: {
-    forest: forestPalette,
-    teal: forestPalette,
-    gray: grayPalette,
-    red: emberPalette,
-    orange: emberPalette,
-    yellow: honeyPalette,
-    blue: forestPalette,
-    green: forestPalette,
-  },
+  colors: { navy: navyPalette, gray: navyPalette, teal: navyPalette, red: redPalette, orange: amberPalette, yellow: amberPalette, green: greenPalette, blue: bluePalette },
   fontFamily: "var(--font-sans)",
   fontFamilyMonospace: "var(--font-mono)",
   headings: { fontFamily: "var(--font-sans)", fontWeight: "600" },
-  defaultRadius: 10,
+  defaultRadius: 8,
   respectReducedMotion: true,
-  fontSizes: { xs: "0.8125rem", sm: "0.875rem", md: "0.9375rem", lg: "1.0625rem", xl: "1.25rem" },
+  components: {
+    Modal: { defaultProps: { closeButtonProps: { "aria-label": "Close" } } },
+    Drawer: { defaultProps: { radius: 0, transitionProps: { duration: 380, exitDuration: 240, timingFunction: "var(--ease-out)" }, closeButtonProps: { "aria-label": "Close" } } },
+  },
+  fontSizes: { xs: "0.8125rem", sm: "0.875rem", md: "0.9375rem", lg: "1rem", xl: "1.125rem" },
 });
 
 export const metadata = {
-  title: { default: `${BRAND}: private bug bounty, with proof the fix worked`, template: `%s | ${BRAND}` },
-  description: "A private bug bounty platform. Reports are encrypted in the researcher's browser, and nothing closes as fixed until it is tested again.",
+  title: { default: `${BRAND}: private vulnerability disclosure, with verified fixes`, template: `%s | ${BRAND}` },
+  description: "Private vulnerability disclosure and coordination. Reports are encrypted in the researcher's browser, and nothing closes as fixed until it is tested again.",
 };
 
 export default async function RootLayout({
@@ -69,13 +51,14 @@ export default async function RootLayout({
   // Reading the request headers renders every route per request, which nonce-based CSP requires (NFR-05).
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <html lang="en" {...mantineHtmlProps} className={`${geist.variable} ${geistMono.variable}`}>
+    <html lang="en" data-scroll-behavior="smooth" {...mantineHtmlProps} className={`${geist.variable} ${geistMono.variable}`}>
       <head>
-        <ColorSchemeScript defaultColorScheme="auto" nonce={nonce} />
+        <ColorSchemeScript defaultColorScheme="light" nonce={nonce} />
       </head>
 
       <body suppressHydrationWarning>
-        <MantineProvider theme={theme} defaultColorScheme="auto">
+        <MantineProvider theme={theme} defaultColorScheme="light">
+          <RouteTrace />
           {children}
         </MantineProvider>
       </body>

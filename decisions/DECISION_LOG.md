@@ -152,6 +152,38 @@
   - Confirmed by Taha. Pointer, keyboard, wheel and touch count as use; background refreshes do not. The time is compared with the clock, so waking a laptop after 15 minutes locks at once. Opened text is dropped. A message that is still being written stays.
 - **DEC-042 [CONFIRMED-PENDING-AUDIT] Researchers without a name are shown as "Researcher" (2026-12-22)**
   - Confirmed by Taha. The team no longer sees their email address, or the part before the @, in the queue, the report or the conversation. The address is no longer loaded for the report list.
+- **DEC-043 [CONFIRMED-PENDING-AUDIT] The web app is named Tracewren and uses the navy design in `apps/web/DESIGN.md` (2026-12-22)**
+  - From Taha's design brief. It replaces the visible name BugBountyTracker (2026-12-20) and the frost teal palette. The amber proposal of 2026-12-22 is dropped.
+  - Light is the default theme. Colours exist only as tokens. Conversation with the researcher and team notes never share a view.
+  - Unchanged: API, database, sign-in and encryption, plus technical names that contain the old name (cookies, storage keys, key-file names, OpenPGP user IDs, GitHub User-Agent). Emails sent by the API still carry the old name.
+
+- **DEC-044 [CONFIRMED-PENDING-AUDIT] Hosting on Vercel as two services, database on Neon (2026-12-25)**
+  `vercel.json` deploys `web` (Next.js) and `api` (NestJS) in one project, region `sin1`. `web` reaches `api` over a private binding (`API_URL`, set by Vercel). The API signs in to Neon as `bbt_runtime_login` (no BYPASSRLS); the owner login is used only for migrations. `NODE_OPTIONS=--experimental-require-module` is required, because `@nestjs/throttler` is CommonJS and NestJS 12 is ESM. `main.ts` must not `await bootstrap()`: on Vercel that hangs every request. Open: the hourly lifecycle job (DEC-028) has no trigger yet.
+- **DEC-045 [CONFIRMED-PENDING-AUDIT] An opened key stays open between the workspace and Settings (2026-12-25)**
+    - `/workspace` and `/settings` are one client app (`WorkspaceApp`), so moving between them no longer loads a page. Taha approved keeping the key open there.
+    - The key still closes after 15 minutes without use (DEC-041), on switching workspace, on signing out, and when the page is closed or reloaded. New: revoking the key that is open closes it at once, because the page load that used to do so is gone.
+- **DEC-046 [PENDING-AUDIT] The server checks a commit with GitHub before it stores it (SRS FR-6.2, FR-6.4, 2026-12-26)**
+    - Before this, only the browser form asked GitHub; `POST /reports/:id/remediation` stored any well-formed SHA. The route now asks GitHub itself, outside a transaction, and stores the branch head and signature result. Anything but a clear yes is refused with the FR-6.4 codes and the report stays where it was. A deployment of an already checked commit is not checked again.
+    - Configuration fixes (FR-6.3) still cannot be checked by GitHub. The form and the Remediation tab now say so.
+    - Known limit: any repository the person names is accepted, and its name is not stored with the fix. Closed by DEC-047.
+- **DEC-047 [PENDING-AUDIT] Each program has one GitHub repository, from the account connected in Settings (SRS FR-6.2c, FR-6.4, 2026-12-26)**
+    - Asked for by Taha. A program names its repository when it is created or edited. The server accepts it only if it belongs to the same GitHub owner as the repository in Settings and the saved token can read it. The program keeps the name GitHub returns and its release branch (`programs.github_repo`, `programs.github_branch`).
+    - Listing, checking and linking a commit take the repository from the report's program and the token from Settings. A repository name or token in the request is refused (400). Listing and checking are for recipients of the report. The fix stores where it was checked (`remediation_records.repo_name`).
+    - Without a GitHub connection a program can still be created, but only configurations can be linked. A program without its own repository (made at sign-up or before this) uses the one in Settings. If Settings moves to another owner, commits are refused until the program's repository is chosen again.
+    - The website route `/api/github/verify-commit`, which accepted any repository and token, is removed. The repository is not shown on public program pages.
+- **DEC-048 [PENDING-AUDIT] Files have areas, a configuration fix needs proof, and setup asks for GitHub (SRS FR-1.4, FR-3.5b, FR-6.3, 2026-12-26)**
+    - Asked for by Taha. The fix form starts with commits only. "It was a configuration change" is a separate choice, and it needs 1 to 5 proof files. They stay with the report, bound to the attempt (`attachments.remediation_record_id`), and are never sealed to or listed for the researcher. Attempts linked before this have no proof and say so.
+    - `attachments.area` is RESEARCHER, TEAM_SHARED, TEAM_ONLY or FIX_PROOF. It is fixed when the upload slot is reserved; a researcher cannot choose it. The researcher's lists use an allow-list, so an area added later stays hidden. Re-sealing keeps team files closed to the researcher, checked by the browser and the server. Null means an older file; those were always shared. The migration sorts older files by their audit event.
+    - The server cannot read a proof file, so it proves only that one was attached, by whom and when, not what it shows.
+    - A file is opened with a link made at that moment. Before, the link came with the list and stopped working after five minutes.
+    - Setup has eight steps; the seventh connects GitHub and may be left for later. Unfinished setup, and a missing GitHub connection, are shown on workspace pages. Finishing or leaving setup opens the workspace it was for.
+    - Exception: someone who reports to their own team with the same key can open team files, because that key is also a team key.
+    - Corrected after audit #184 (CHANGES_REQUIRED on handoff #212):
+        - F1: which keys are the team's comes from the database (active keys of the program's active defenders), on upload and on re-sealing. A re-seal that names any other key, or a key without its owner, is refused.
+        - F2: the limit of 5 counts the files already bound to the attempt. When a commit or another configuration takes a configuration's place, its proof files are released: they stay with the report as team files.
+        - F3: the sealed file name follows the same rule as the file key, and may not hide a recipient.
+        - F4: a member who sent a report and holds no key on it, whatever their role, finds none of that report's entries in the workspace history and gets no live signal for a hidden file. Workspace-wide totals (entry numbers, entries checked, storage used) still move, without saying why.
+    - Known limit: the other internal texts of a report (configuration, notes, justifications, internal messages) are never sent to the researcher, but the server does not check whose keys they are sealed to.
 
 ---
 

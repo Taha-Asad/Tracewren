@@ -11,6 +11,13 @@ const { KEY, PASS } = state;
     await o.go('/workspace?view=programs'); await o.page.getByRole('button', { name: /^(Re-)?[Ss]ign$/ }).last().click(); await box(o).getByRole('button').filter({ hasText: /draft|preview|prepare|build/i }).first().click(); await box(o).locator('input[type=file]').setInputFiles(D + '/dl/owner.asc'); await o.fill('Key passphrase', KEY); await o.fill('Authenticator code', code('owner')); await o.shot('sign'); await o.click('Sign in browser and publish'); await box(o).waitFor({ state: 'detached', timeout: 25000 });
     const t = await (await o.page.request.get(BASE + '/api/v1/programs/northstar/security.txt')).text(); eq(t.includes('BEGIN PGP SIGNED MESSAGE'), true);
   });
+  await check('settings', 'going to Settings and back loads no page and keeps the opened key; a reload closes it', async () => {
+    await o.go('/workspace?report=' + state.privDisplay); await unlockTeam(o); await o.see('SSRF in importer', { timeout: 20000 });
+    let loads = 0; const count = (q) => { if (q.isNavigationRequest()) loads += 1; }; o.page.on('request', count);
+    const nav = o.page.getByRole('navigation', { name: 'Workspace' }), open = o.page.getByRole('button', { name: 'Reports are unlocked. Lock them' });
+    await nav.getByRole('link', { name: 'Settings' }).click(); await o.page.getByRole('heading', { name: 'Your keys' }).waitFor(); await open.waitFor(); await nav.getByRole('link', { name: 'Reports' }).click(); await o.page.waitForURL(/workspace$/); await open.waitFor(); await o.page.goBack(); await o.page.getByRole('heading', { name: 'Your keys' }).waitFor(); await o.page.goBack(); await o.see('SSRF in importer'); o.page.off('request', count); eq(loads, 0);
+    await o.page.reload(); await o.page.getByRole('button', { name: 'Reports are locked. Unlock them' }).waitFor();
+  });
   await check('names', 'a researcher who gave no name is "Researcher" to the team, never an address', async () => {
     await o.go('/workspace?report=' + state.privDisplay); await o.see('From Researcher'); await o.page.getByRole('tab', { name: 'Conversation' }).click(); await o.page.locator('article').first().waitFor();
     eq((await o.page.locator('body').innerText()).includes('alex'), false);
@@ -35,7 +42,7 @@ const { KEY, PASS } = state;
     await o.go('/workspace?view=people'); await o.page.getByRole('button', { name: /Remove Olive/ }).first().click(); await box(o).getByLabel('Authenticator code').fill(code('owner')); await box(o).getByRole('button', { name: 'Remove member' }).click(); await o.see(/only person who can read/); await o.shot('last-defender');
   });
   await check('G-29 link', 'the guest replaces the private link, the new recovery file works and the old one does not', async () => {
-    const open = async (file) => { await g.go('/report/restore'); await g.page.locator('input[type=file]').first().setInputFiles(file); await g.fill('Recovery passphrase', 'guest recovery phrase'); await g.click('Open my report'); await g.page.getByTestId('restored-session-card').waitFor({ timeout: 25000 }).catch(() => {}); if (!/track/.test(g.page.url())) await g.click('Open my report'); await g.page.waitForURL(/track/); };
+    const open = async (file) => { await g.go('/report/restore'); await g.choose(/Recovery file|Choose your/, file); await g.fill('Recovery passphrase', 'guest recovery phrase'); await g.click('Open my report'); await g.page.getByTestId('restored-session-card').waitFor({ timeout: 25000 }).catch(() => {}); if (!/track/.test(g.page.url())) await g.click('Open my report'); await g.page.waitForURL(/track/); };
     await open(D + '/dl/recovery.json'); await g.page.locator('#unlock input[type=password]').fill('guest recovery phrase'); await g.page.locator('#unlock button[type=submit]').click(); await g.page.locator('#unlock').waitFor({ state: 'detached', timeout: 20000 });
     const dl = g.page.waitForEvent('download', { timeout: 30000 }); await g.click('Replace my private link'); await g.shot('rotate'); await g.fill('Recovery passphrase', 'guest recovery phrase'); await g.click('Replace the link'); const f = await dl; await f.saveAs(D + '/dl/recovery2.json'); await g.page.waitForTimeout(1500); await g.shot('rotated');
     await open(D + '/dl/recovery2.json'); await g.see('Your access', { timeout: 15000 }); await open(D + '/dl/recovery.json'); await g.see('This private link does not open anything.', { timeout: 15000 });

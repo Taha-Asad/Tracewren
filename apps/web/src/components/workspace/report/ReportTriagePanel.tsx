@@ -52,7 +52,9 @@ export function ReportTriagePanel({ report, reports, organizationId, isOwner, on
   const [totpCode, setTotpCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
+  const [done, setDone] = useState<{ from: string | undefined; to: string } | null>(null);
+  // The report has moved on since this decision, so "Recorded" would now contradict its state.
+  if (done && report.state !== done.from && report.state !== done.to) setDone(null);
 
   const choose = (action: TriageAction) => {
     setSelected(action);
@@ -107,7 +109,7 @@ export function ReportTriagePanel({ report, reports, organizationId, isOwner, on
       const result = await transitionServerReportState(report.uuid!, selected.targetState, extra);
       const stateVersion = typeof result.stateVersion === "number" ? result.stateVersion : (report.stateVersion ?? 0) + 1;
       onTransitioned({ reportUuid: report.uuid!, toState: selected.targetState, stateVersion });
-      setDone(`Recorded: ${stateLabel(selected.targetState)}.`);
+      setDone({ from: report.state, to: selected.targetState });
       setSelected(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "The decision could not be recorded.");
@@ -119,7 +121,7 @@ export function ReportTriagePanel({ report, reports, organizationId, isOwner, on
   if (actions.length === 0 && !done) return null;
   return (
     <div className={styles.stack} role="group" aria-label="Triage decision">
-      {done && <Note kind="ok" title={done} />}
+      {done && <Note kind="ok" title={`Recorded: ${stateLabel(done.to)}.`} />}
       {!selected && (
         <div className={styles.actions}>
           {actions.map((a) => <Button key={a.id} kind={a.tone === "primary" ? "primary" : "quiet"} size={a.tone === "primary" ? "lg" : "md"} onClick={() => choose(a)}>{a.label}</Button>)}
@@ -182,7 +184,7 @@ export function ReportTriagePanel({ report, reports, organizationId, isOwner, on
             {selected.needsStepUp && <StepUpCodeInput value={totpCode} onChange={setTotpCode} />}
             {error && <Note kind="bad" title="Not recorded">{error}</Note>}
             <div className="u-row">
-              <Button type="submit" disabled={busy} kind={selected.tone === "danger" ? "danger" : "primary"}>{busy ? "Working" : `Confirm: ${selected.label.toLowerCase()}`}</Button>
+              <Button type="submit" busy={busy} disabled={busy} kind={selected.tone === "danger" ? "danger" : "primary"}>{busy ? "Working" : `Confirm: ${selected.label.toLowerCase()}`}</Button>
               <Button kind="quiet" onClick={() => setSelected(null)} disabled={busy}>Back</Button>
             </div>
           </Stack>

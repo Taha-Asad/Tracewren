@@ -9,6 +9,7 @@ import { PrismaClient } from '@prisma/client';
 import * as openpgp from 'openpgp';
 import { vi } from 'vitest';
 import { AppModule } from '../../src/app.module.js';
+import { encryptGithubPat } from '../../src/crypto/secret-envelope.util.js';
 import { computeOpenPgpV6FingerprintFromArmor } from '../../src/keys/keys.service.js';
 
 export const V6 = { v6Keys: true, aeadProtect: true } as const;
@@ -105,4 +106,20 @@ export async function jsonServer(handler: (url: URL, headers: Record<string, unk
     res.writeHead(out.status ?? 200, { 'Content-Type': 'application/json' }).end(JSON.stringify(out.body));
   });
   return { url: await listen(server), close: () => server.close() };
+}
+
+/** GitHub for the commit check: every commit exists on every branch, except the one made of f's. */
+export function fakeGithub() {
+  return jsonServer((url) => {
+    const sha = /\/commits\/([0-9a-f]{40})$/.exec(url.pathname)?.[1];
+    if (sha) return sha === 'f'.repeat(40) ? { status: 404, body: { message: 'Not Found' } } : { body: { sha, commit: { message: 'Fix', verification: { verified: false } } } };
+    const repo = /^\/repos\/([^/]+\/[^/]+)$/.exec(url.pathname)?.[1];
+    if (repo) return { body: { full_name: repo, default_branch: 'main' } };
+    return { body: { status: 'ahead', ahead_by: 1, behind_by: 0, total_commits: 1, commits: [{ sha: 'e'.repeat(40) }] } };
+  });
+}
+
+/** Saves a GitHub connection as Settings does. The connection form and its step-up are tested on their own. */
+export async function connectGithub(superDb: PrismaClient, organizationId: string, selectedRepo: string): Promise<void> {
+  await superDb.organizationGithubConfig.create({ data: { organizationId, selectedRepo, tokenCipher: encryptGithubPat('ghp_live_secret') } });
 }

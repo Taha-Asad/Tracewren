@@ -4,6 +4,7 @@ import * as openpgp from "openpgp";
 import {
   extractArmoredPrivateKey,
   formatFingerprint,
+  isRecoveryKey,
   signSecurityTxtManifest,
   verifySecurityTxtInBrowser,
 } from "./security-txt";
@@ -124,5 +125,14 @@ describe("signSecurityTxtManifest + verifySecurityTxtInBrowser (FR-2.2/2.3)", ()
 
   it("formats fingerprints in readable groups of four", () => {
     expect(formatFingerprint("abcd1234ef")).toBe("ABCD 1234 EF");
+  });
+});
+
+describe("isRecoveryKey", () => {
+  it("knows the workspace's recovery key by the name setup gives it", async () => {
+    const recovery = await openpgp.generateKey({ type: "curve25519", userIDs: [{ name: "Acme Master Recovery Key", email: "recovery@acme.test" }], format: "armored", config: { v6Keys: true } });
+    expect(await isRecoveryKey(recovery.privateKey)).toBe(true);
+    expect(await isRecoveryKey(privateKeyArmored)).toBe(false);
+    expect(await isRecoveryKey("not a key")).toBe(false);
   });
 });

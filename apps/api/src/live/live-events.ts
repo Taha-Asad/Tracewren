@@ -12,6 +12,8 @@ export interface LiveSignal {
   reportId: string | null;
   /** Set for signals meant for particular people; otherwise the whole organization hears it. */
   userIds?: string[];
+  /** Someone in the organization who must not learn of this change (DEC-048). */
+  exceptUserId?: string | null;
 }
 
 const queued = new WeakMap<object, LiveSignal[]>();

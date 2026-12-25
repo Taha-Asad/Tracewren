@@ -5,7 +5,6 @@ import { useParams } from "next/navigation";
 import { ProgramMissing } from "@/components/intake/ReportForm";
 import styles from "@/components/intake/intake.module.css";
 import { ProgramAcknowledgments } from "@/components/programs/ProgramAcknowledgments";
-import { AssetArt } from "@/components/programs/ProgramRows";
 import { ProgramScopeTables } from "@/components/programs/ProgramScopeTables";
 import { SecurityTxtVerificationCard } from "@/components/programs/SecurityTxtVerificationCard";
 import { SafeMarkdown } from "@/components/SafeMarkdown";
@@ -13,7 +12,8 @@ import { SitePage } from "@/components/site/SitePage";
 import { Note, Pairs } from "@/components/ui/Bits";
 import { ButtonLink } from "@/components/ui/Button";
 import { openProgram } from "@/lib/open-program";
-import { assetKind, type PublicProgram } from "@/lib/public-programs";
+import type { PublicProgram } from "@/lib/public-programs";
+import { Loading } from "@/components/ui/Loading";
 
 export default function ProgramPage() {
   const slug = useParams<{ slug: string }>()?.slug || "";
@@ -26,7 +26,7 @@ export default function ProgramPage() {
     return () => { live = false; };
   }, [slug]);
 
-  if (program === undefined) return <SitePage><p role="status" className="u-panel">Opening the program</p></SitePage>;
+  if (program === undefined) return <SitePage><Loading>Opening the program</Loading></SitePage>;
   if (!program) return <SitePage><ProgramMissing /></SitePage>;
 
   const org = program.organization;
@@ -40,7 +40,6 @@ export default function ProgramPage() {
           {program.submissionsPaused && <Note kind="wait" title="New reports are paused.">Reports already sent are still being handled.</Note>}
           <div className="u-row">{!program.submissionsPaused && <ButtonLink href={report} size="lg" icon="lock">Report a problem</ButtonLink>}<ButtonLink href="/learn" size="lg" kind="quiet">How reporting works</ButtonLink></div>
         </div>
-        <AssetArt kind={assetKind(program)} width={260} />
       </section>
       <div className={styles.policy}>
         <div>

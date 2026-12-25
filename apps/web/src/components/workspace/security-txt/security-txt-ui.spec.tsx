@@ -8,11 +8,13 @@ import { ProgramAcknowledgments } from "@/components/programs/ProgramAcknowledgm
 
 const signMock = vi.fn();
 const verifyMock = vi.fn();
+const recoveryMock = vi.fn<(armored: string) => Promise<boolean>>(async () => false);
 vi.mock("@/lib/security-txt", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/security-txt")>();
   return {
     ...actual,
     signSecurityTxtManifest: (...args: unknown[]) => signMock(...args),
+    isRecoveryKey: (armored: string) => recoveryMock(armored),
     verifySecurityTxtInBrowser: (...args: unknown[]) => verifyMock(...args),
   };
 });
@@ -88,9 +90,10 @@ describe("SecurityTxtSignModal", () => {
 
     const file = new File([JSON.stringify({ armored_private_key: PRIVATE_KEY })], ".bbt-user-keys.json", { type: "application/json" });
     fireEvent.change(screen.getByLabelText(/Load your .bbt-user-keys.json/), { target: { files: [file] } });
-    await screen.findByText(/Loaded .bbt-user-keys.json/);
+    await screen.findByText(".bbt-user-keys.json");
     fireEvent.change(screen.getByLabelText("Key passphrase"), { target: { value: PASSPHRASE } });
     fireEvent.change(screen.getByLabelText("Authenticator code"), { target: { value: "123456" } });
+    await waitFor(() => expect(screen.getByRole("button", { name: /Sign in browser and publish/ })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: /Sign in browser and publish/ }));
 
     await waitFor(() => expect(onPublished).toHaveBeenCalled());
@@ -121,11 +124,28 @@ describe("SecurityTxtSignModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Build draft" }));
     await screen.findByTestId("security-txt-draft");
     fireEvent.change(screen.getByLabelText(/Load your .bbt-user-keys.json/), { target: { files: [new File([PRIVATE_KEY], "key.asc")] } });
-    await screen.findByText(/Loaded key.asc/);
+    await screen.findByText("key.asc");
     fireEvent.change(screen.getByLabelText("Key passphrase"), { target: { value: PASSPHRASE } });
     fireEvent.change(screen.getByLabelText("Authenticator code"), { target: { value: "654321" } });
+    await waitFor(() => expect(screen.getByRole("button", { name: /Sign in browser and publish/ })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: /Sign in browser and publish/ }));
     expect(await screen.findByText(/does not verify against your registered signing key/)).toBeInTheDocument();
+  });
+
+  it("names the problem at the file, before asking for a passphrase", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ programId: PROGRAM, slug: "acme", expiresAt: "2027-12-20T00:00:00.000Z", manifest: "Contact: x\n" }));
+    renderWithMantine(<SecurityTxtSignModal opened onClose={() => {}} orgId={ORG} programId={PROGRAM} programSlug="acme" onPublished={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Build draft" }));
+    await screen.findByTestId("security-txt-draft");
+    const input = screen.getByLabelText(/Load your .bbt-user-keys.json/);
+    fireEvent.change(input, { target: { files: [new File(["shopping list"], "notes.txt")] } });
+    expect(await screen.findByText(/There is no private key in this/)).toBeInTheDocument();
+
+    recoveryMock.mockResolvedValueOnce(true);
+    fireEvent.change(input, { target: { files: [new File([PRIVATE_KEY], "org-recovery-key.asc")] } });
+    expect(await screen.findByText(/recovery key. Choose your own key/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Remove org-recovery-key.asc" }));
+    expect(screen.queryByText(/recovery key. Choose your own key/)).not.toBeInTheDocument();
   });
 });
 

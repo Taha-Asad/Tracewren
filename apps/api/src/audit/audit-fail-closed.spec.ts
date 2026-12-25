@@ -18,7 +18,7 @@ describe('Audit ledger fail-closed wiring', () => {
       auditEvent: { findMany: vi.fn(), create: vi.fn() },
     };
     const audit = new AuditService(root);
-    await expect(audit.listAuditEvents(ORG)).rejects.toThrow(InternalServerErrorException);
+    await expect(audit.listAuditEvents(ORG, 'user-1')).rejects.toThrow(InternalServerErrorException);
     await expect(audit.verifyOrganizationChain(ORG, 'acme')).rejects.toThrow(InternalServerErrorException);
     expect(root.auditEvent.findMany).not.toHaveBeenCalled();
     expect(root.organizationAuditHead.findUnique).not.toHaveBeenCalled();

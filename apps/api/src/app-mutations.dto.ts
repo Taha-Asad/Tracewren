@@ -1,4 +1,5 @@
-import { ArrayMaxSize, IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
+import { MAX_FIX_PROOFS } from './attachments/file-areas.js';
 
 export class CreateProgramDto {
   @IsOptional()
@@ -38,6 +39,12 @@ export class CreateProgramDto {
   @IsEmail({}, { message: 'Enter a valid contact email address.' })
   @MaxLength(254)
   contactEmail?: string;
+
+  /** owner/name, from the GitHub account connected in Settings. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(256)
+  repository?: string;
 
   @IsOptional()
   @IsString()
@@ -190,6 +197,13 @@ export class PostRemediationDto {
   @IsString()
   @MaxLength(65536)
   remediationNotesCiphertext?: string;
+
+  /** DEC-048: uploaded FIX_PROOF files that prove a configuration change. */
+  @IsOptional()
+  @ArrayMaxSize(MAX_FIX_PROOFS)
+  @ArrayUnique()
+  @IsUUID('4', { each: true })
+  proofAttachmentIds?: string[];
 }
 
 export class SaveOrgGithubDto {
@@ -216,26 +230,4 @@ export class SaveOrgGithubDto {
     login?: string;
     avatarUrl?: string;
   };
-}
-
-export class VerifyOrgGithubCommitDto {
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(200)
-  repoName!: string;
-
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(64)
-  commitSha!: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(128)
-  targetBranch?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(512)
-  githubToken?: string;
 }

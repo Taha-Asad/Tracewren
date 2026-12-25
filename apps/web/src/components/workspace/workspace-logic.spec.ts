@@ -16,8 +16,7 @@ import {
   createWorkspaceApi,
   createProgramApi,
   sendMemberInviteApi,
-  verifyGitHubCommitApi,
-  executeGitHubCommitVerification,
+  checkCommitApi,
   assignReportDefenderApi,
 } from './workspace-actions';
 
@@ -190,24 +189,16 @@ describe('Workspace storage, actions, and types', () => {
     fetchSpy.mockRejectedValueOnce(new Error('offline'));
     await expect(sendMemberInviteApi(inviteParams)).rejects.toThrow('offline');
 
-    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ verified: true, data: { shortSha: 'abc1234', authorName: 'Alice', targetBranch: 'main', comparisonStatus: 'ahead' } }), { status: 200 }));
-    const v1 = await executeGitHubCommitVerification({ repoName: 'a/b', commitSha: 'abc1234', targetBranch: 'main' });
-    expect(v1.verified).toBe(true);
-
-    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ verified: false }), { status: 404 }));
-    const v2 = await executeGitHubCommitVerification({ repoName: 'a/b', commitSha: 'abc1234', targetBranch: 'main' });
-    expect(v2.verified).toBe(false);
-
-    fetchSpy.mockRejectedValueOnce(new Error('net err'));
-    const v3 = await executeGitHubCommitVerification({ repoName: 'a/b', commitSha: 'abc1234', targetBranch: 'main' });
-    expect(v3.error).toBe('net err');
-
-    fetchSpy.mockRejectedValueOnce('plain err');
-    const v4 = await executeGitHubCommitVerification({ repoName: 'a/b', commitSha: 'abc1234', targetBranch: 'main' });
-    expect(v4.error).toContain('Network error');
-
-    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ verified: true }), { status: 200 }));
-    expect(await verifyGitHubCommitApi({ repoName: 'a/b', commitSha: 'abcdef1', targetBranch: 'main' })).toEqual({ verified: true });
+    const ask = { organizationId: 'org-1', reportId: 'u-1', commitSha: 'a'.repeat(40) };
+    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ verified: true, data: { shortSha: 'aaaaaaa' } }), { status: 200 }));
+    expect((await checkCommitApi(ask)).shortSha).toBe('aaaaaaa');
+    // The report is named, never a repository or a token: the server knows both.
+    expect(fetchSpy.mock.calls.at(-1)?.[0]).toBe('/api/v1/organizations/org-1/github/verify-commit');
+    expect(JSON.parse(String(fetchSpy.mock.calls.at(-1)?.[1]?.body))).toEqual({ reportId: 'u-1', commitSha: 'a'.repeat(40) });
+    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ message: 'GitHub does not have this commit in "acme/api".' }), { status: 422 }));
+    await expect(checkCommitApi(ask)).rejects.toThrow('does not have this commit');
+    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ verified: false }), { status: 200 }));
+    await expect(checkCommitApi(ask)).rejects.toThrow('could not confirm');
 
     fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }));
     expect(await assignReportDefenderApi('REP-1', { defenderId: 'u1' })).toEqual({ success: true });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useSearchParams } from "next/navigation";
 
 /** A place on this site to go to after signing in, or null. Anything that could lead to another site is refused. */
 export function safeNextPath(value: string | null | undefined): string | null {
@@ -18,13 +19,18 @@ export function safeNextPath(value: string | null | undefined): string | null {
 
 const never = () => () => undefined;
 
-/** One value from the address, read in the browser only so the server renders the same page for everyone. */
+/**
+ * One value from the address, read in the browser only so the server renders the same page for everyone. It comes from the
+ * router: while a page is being opened, window.location still holds the old address.
+ */
 export function useQueryValue(name: string): string | null {
-  return useSyncExternalStore(never, () => new URLSearchParams(window.location.search).get(name), () => null);
+  const params = useSearchParams();
+  return useSyncExternalStore(never, () => params.get(name), () => null);
 }
 
 export function useNextPath(): string | null {
-  return useSyncExternalStore(never, () => safeNextPath(new URLSearchParams(window.location.search).get("next")), () => null);
+  const params = useSearchParams();
+  return useSyncExternalStore(never, () => safeNextPath(params.get("next")), () => null);
 }
 
 /** Adds the way back to a sign-in or sign-up link. */
