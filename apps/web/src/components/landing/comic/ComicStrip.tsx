@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type TouchEvent } from "react";
+import { Icon } from "@/components/ui/Icon";
 import { ButtonLink } from "@/components/ui/Button";
 import { frameShot, inkAt, inkInView, shotAt, type Box } from "./camera";
 import styles from "./comic.module.css";
@@ -25,6 +26,8 @@ export function ComicStrip() {
   const sheet = useRef<HTMLOListElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const rail = useRef<HTMLElement>(null);
+  const down = useRef<HTMLButtonElement>(null);
+  const finger = useRef<{ x: number; y: number } | null>(null);
   const [step, setStep] = useState(0);
 
   useEffect(() => {
@@ -50,7 +53,7 @@ export function ComicStrip() {
         panels.forEach((p, i) => ink(i, inkInView(p.getBoundingClientRect().top, window.innerHeight)));
         return;
       }
-      const vh = stage.clientHeight, vw = document.documentElement.clientWidth, foot = rail.current?.offsetHeight ?? 0, track = section.offsetHeight - vh;
+      const vh = stage.clientHeight, vw = document.documentElement.clientWidth, foot = (rail.current?.offsetHeight ?? 0) + (down.current?.offsetHeight ?? 0), track = section.offsetHeight - vh;
       const t = top > 0 ? -top / vh : Math.min(1, -top / track) * LAST;
       const side = phone.matches ? 12 : 40, most = phone.matches ? 2 : 1.3;
       const HEADER = headerOf(vw);
@@ -88,9 +91,18 @@ export function ComicStrip() {
     window.scrollTo({ top: top + ((section.offsetHeight - (stageRef.current?.clientHeight ?? window.innerHeight)) * i) / LAST, behavior: "smooth" });
   };
 
+  // The panels move sideways on a phone, so a sideways swipe has to work too.
+  const lift = (e: TouchEvent) => {
+    const from = finger.current, to = e.changedTouches[0];
+    finger.current = null;
+    if (!from || !to || !window.matchMedia(PHONE).matches) return;
+    const x = to.clientX - from.x, y = to.clientY - from.y;
+    if (Math.abs(x) > 48 && Math.abs(x) > Math.abs(y) * 1.5) goTo(Math.min(LAST, Math.max(0, step + (x < 0 ? 1 : -1))));
+  };
+
   return (
     <section ref={root} className={styles.strip} style={{ "--steps": LAST } as CSSProperties} aria-labelledby="story-title" data-end={step >= LAST || undefined}>
-      <div ref={stageRef} className={styles.stage}>
+      <div ref={stageRef} className={styles.stage} onTouchStart={(e) => { const t = e.touches[0]; finger.current = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null; }} onTouchEnd={lift} onTouchCancel={() => { finger.current = null; }}>
         <h2 id="story-title" className="u-sr">The story of one report, in six panels</h2>
         <ol ref={sheet} className={styles.page}>
           {PANELS.map((p, i) => (
@@ -105,6 +117,7 @@ export function ComicStrip() {
           <p>Every panel is a step your team can look up later: who did it, when, and how it was checked. Including the fix that failed.</p>
           <div className="u-row"><ButtonLink href="/workspace/new" size="lg" kind="deep">Start a private program</ButtonLink><ButtonLink href="/learn/teams" size="lg" kind="plain" trail="arrow">Guide for teams</ButtonLink></div>
         </div>
+        <button ref={down} type="button" className={styles.down} onClick={() => goTo(Math.min(LAST, step + 1))}>Scroll down<Icon name="downArrow" size={20} weight={2.2} /></button>
         <nav ref={rail} className={styles.rail} aria-label="Panels">
           {PANELS.map((p, i) => <button key={p.short} type="button" aria-current={step === i ? "step" : undefined} data-past={step > i || undefined} onClick={() => goTo(i)}><i aria-hidden="true" /><span>{p.short}</span></button>)}
           <button type="button" aria-current={step >= LAST ? "step" : undefined} onClick={() => goTo(LAST)}><i aria-hidden="true" /><span>Whole page</span></button>

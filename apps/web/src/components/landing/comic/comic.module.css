@@ -17,7 +17,7 @@
 .caption { position: relative; padding: 16px 20px 18px 60px; background: var(--c-washi); color: var(--c-onWashi); }
 .caption > span { position: absolute; left: 18px; top: 17px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--c-accent); color: var(--c-onAccent); font-size: var(--type-small); font-weight: 600; line-height: 1; }
 .caption h3 { font-size: 1.375rem; line-height: 1.25; letter-spacing: -0.015em; } .caption p { margin-top: 6px; font-size: var(--type-ui-lg); line-height: 1.5; }
-.end, .rail { display: none; }
+.end, .rail, .down { display: none; }
 
 /* Stacked: phones, short windows and reduced motion */
 .page { display: grid; gap: 16px; max-width: 760px; margin-inline: auto; padding: 0 var(--gutter) 24px; }
@@ -51,6 +51,11 @@
   .panel .line { stroke-width: 4.6; } .panel svg { height: 290px; aspect-ratio: auto; } .caption { flex: 1; padding: 14px 16px 16px; } .caption > span { left: 14px; top: 15px; } .caption h3 { min-height: 30px; padding-left: 40px; } .caption p { font-size: 1.0625rem; line-height: 1.42; }
   .end { position: absolute; inset: auto 0 calc(56px + 12px); max-width: none; padding: 0 var(--gutter); opacity: 0; visibility: hidden; transform: translateY(16px); transition: opacity var(--t-page), transform var(--t-page), visibility var(--t-page); }
   .strip[data-end] .end { opacity: 1; visibility: visible; transform: none; }
+  /* The page moves sideways while the finger goes down, so this says which way to go */
+  .stage { touch-action: pan-y pinch-zoom; }
+  .down { position: absolute; left: 50%; bottom: 56px; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--c-accent); color: var(--c-onAccent); font: 600 var(--type-small)/1 var(--font-sans); white-space: nowrap; transform: translateX(-50%); cursor: pointer; transition: opacity var(--t-page), visibility var(--t-page); }
+  .down svg { animation: nudge 1400ms ease-in-out infinite; } @keyframes nudge { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(4px); } }
+  .strip[data-end] .down { opacity: 0; visibility: hidden; }
   .rail { position: absolute; inset: auto 0 0; display: flex; justify-content: center; height: 56px; padding: 6px 4px; background: var(--c-night); }
   .rail button { position: relative; flex: 1 1 44px; max-width: 90px; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; } .rail span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .rail i { position: absolute; left: 4px; right: 4px; top: 20px; border-top: 4px solid var(--c-nightDim); } .rail button[data-past] i { border-color: var(--c-nightLine); } .rail button[aria-current] i { border-color: var(--c-seal); }

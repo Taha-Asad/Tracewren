@@ -5,7 +5,7 @@ import { frameShot, inkAt, shotAt } from "./comic/camera";
 import { ComicStrip } from "./comic/ComicStrip";
 import { CheckIt } from "./Checks";
 import { HowBad } from "./HowBad";
-import { SeamView } from "./SeamView";
+import { SealedReport } from "./Sealed";
 import { Voices } from "./Voices";
 
 describe("comic camera", () => {
@@ -70,10 +70,13 @@ describe("landing page", () => {
     fireEvent.click(screen.getByRole("button", { name: /Retest passed/ }));
     expect(screen.getByText("All four codes follow on.")).toBeTruthy();
   });
-  it("lets a keyboard or finger move the line over the report", () => {
-    const { container } = renderWithMantine(<SeamView />);
-    fireEvent.change(screen.getByRole("slider", { name: /what your team reads/ }), { target: { value: "80" } });
-    expect(container.querySelector<HTMLElement>("[style*='--seam']")?.style.getPropertyValue("--seam")).toBe("80%");
+  it("shows the report to the team, and stays shut on our side however often it is tried", () => {
+    renderWithMantine(<SealedReport />);
+    expect(within(screen.getByRole("article", { name: "What your team reads" })).getByText(/someone else’s file/)).toBeTruthy();
+    const ours = screen.getByRole("article", { name: "What we store" });
+    fireEvent.click(within(ours).getByRole("button", { name: "Try to open it" }));
+    expect(within(ours).getByText("It stays shut. Only your team has the key.")).toBeTruthy();
+    expect(within(ours).queryByText(/someone else’s file/)).toBeNull();
   });
   it("says that the quotes are examples", () => {
     renderWithMantine(<Voices />);

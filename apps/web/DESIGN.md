@@ -64,10 +64,10 @@ card is also lighter than the ground (`--c-nightCard`), since a shadow alone doe
 - **Public pages**: about 60% words, 40% diagrams that explain a process.
 - **Landing page**: the exception to the quiet rules, on purpose. One bug's story as a line-art comic on a night ground
   (`components/landing/comic`). Every later section has its own move, set by `--p` from `Inked`: a bug on the severity ruler,
-  a line dragged across a sealed report, and three stacked cards that can be tampered with. Soft 20 to 32 px corners, layered shadows, paper caption boxes, outlined lettering. The bug is
+  one report shown whole on paper and sealed beside it, and three stacked cards that can be tampered with. Soft 20 to 32 px corners, layered shadows, paper caption boxes, outlined lettering. The bug is
   `--c-seal` until a retest passes, then white. Scrolling
   moves a camera over the page of panels, on phones over smaller upright ones; in short windows and with reduced motion
-  the panels stack. The `--c-night*`, `--c-seal` and `--c-washi` tokens belong to this page, the Security page and the 404 page only.
+  the panels stack. On phones a "Scroll down" button and sideways swipes move it too, because the panels travel sideways. The `--c-night*`, `--c-seal` and `--c-washi` tokens belong to this page, the Security page and the 404 page only.
 - **Security page**: the same drawing style. It says what we can read, what we cannot, and what we cannot protect against.
   Every claim there must match the code.
 - **Field guide** (`/guide`): a booklet with turning pages, `components/guide`. `turning.ts` decides which page follows; the
@@ -83,7 +83,7 @@ card is also lighter than the ground (`--c-nightCard`), since a shadow alone doe
 - **Missing page** (`components/lost`): the landing page's night ground and line kit; an open jar is the 0 of 404.
 - **Files** are chosen with `FilePick`, never the browser's own file button. A wrong file is named at the picker.
 - **Blog** (`/blog`): articles in `components/blog/articles.tsx`; every article names public sources whose link and subject were checked.
-- **Example quotes** (`Voices`): made up, signed with roles, and labelled as examples in the section itself. Keep the label until
+- **Example quotes** (`Voices`): a row that slides one card at a time, with two arrows. The quotes are made up, signed with roles, and labelled as examples in the section itself. Keep the label until
   the quotes are real.
 - **Learn**: both guides are one path down the middle; words and pictures change sides.
 
