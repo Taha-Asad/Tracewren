@@ -184,7 +184,7 @@ export function ReportTriagePanel({ report, reports, organizationId, isOwner, on
             {selected.needsStepUp && <StepUpCodeInput value={totpCode} onChange={setTotpCode} />}
             {error && <Note kind="bad" title="Not recorded">{error}</Note>}
             <div className="u-row">
-              <Button type="submit" disabled={busy} kind={selected.tone === "danger" ? "danger" : "primary"}>{busy ? "Working" : `Confirm: ${selected.label.toLowerCase()}`}</Button>
+              <Button type="submit" busy={busy} disabled={busy} kind={selected.tone === "danger" ? "danger" : "primary"}>{busy ? "Working" : `Confirm: ${selected.label.toLowerCase()}`}</Button>
               <Button kind="quiet" onClick={() => setSelected(null)} disabled={busy}>Back</Button>
             </div>
           </Stack>

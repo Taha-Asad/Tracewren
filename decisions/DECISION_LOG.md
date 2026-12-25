@@ -159,6 +159,9 @@
 
 - **DEC-044 [CONFIRMED-PENDING-AUDIT] Hosting on Vercel as two services, database on Neon (2026-12-25)**
   `vercel.json` deploys `web` (Next.js) and `api` (NestJS) in one project, region `sin1`. `web` reaches `api` over a private binding (`API_URL`, set by Vercel). The API signs in to Neon as `bbt_runtime_login` (no BYPASSRLS); the owner login is used only for migrations. `NODE_OPTIONS=--experimental-require-module` is required, because `@nestjs/throttler` is CommonJS and NestJS 12 is ESM. `main.ts` must not `await bootstrap()`: on Vercel that hangs every request. Open: the hourly lifecycle job (DEC-028) has no trigger yet.
+- **DEC-045 [CONFIRMED-PENDING-AUDIT] An opened key stays open between the workspace and Settings (2026-12-25)**
+    - `/workspace` and `/settings` are one client app (`WorkspaceApp`), so moving between them no longer loads a page. Taha approved keeping the key open there.
+    - The key still closes after 15 minutes without use (DEC-041), on switching workspace, on signing out, and when the page is closed or reloaded. New: revoking the key that is open closes it at once, because the page load that used to do so is gone.
 
 ---
 

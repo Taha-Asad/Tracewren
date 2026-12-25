@@ -55,7 +55,7 @@ export function RecordInternalVerificationModal({ opened, onClose, testerName: d
           <Textarea label="Output or log (optional)" autosize minRows={2} value={evidenceLog} onChange={(e) => setEvidenceLog(e.currentTarget.value)} spellCheck={false} />
           <Checkbox checked={verifierAuthoredFix} onChange={(e) => setAuthored(e.currentTarget.checked)} label="I wrote or reviewed this fix myself" description="Shown in the record. Someone else testing it is stronger proof." />
           {error && <Note kind="bad" title="Not recorded">{error}</Note>}
-          <div className="u-row"><Button type="submit" size="lg" icon="lock" disabled={busy}>{busy ? "Recording" : "Record the result"}</Button><Button size="lg" kind="quiet" onClick={onClose} disabled={busy}>Cancel</Button></div>
+          <div className="u-row"><Button type="submit" size="lg" icon="lock" busy={busy} disabled={busy}>{busy ? "Recording" : "Record the result"}</Button><Button size="lg" kind="quiet" onClick={onClose} disabled={busy}>Cancel</Button></div>
         </Stack>
       </form>
     </Modal>

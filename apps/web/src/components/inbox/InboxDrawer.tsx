@@ -10,6 +10,7 @@ import { isLateNotice, noticeWords, type InboxAction, type InboxItem } from "@/l
 import { shortTime } from "@/lib/report-words";
 import type { Inbox } from "@/lib/use-inbox";
 import styles from "./inbox.module.css";
+import { LoadingLine } from "@/components/ui/Loading";
 
 const FAR = 96;
 const LIMIT = 180;
@@ -77,7 +78,7 @@ export function InboxDrawer({ opened, onClose, inbox, deadlines = [], onOpenRepo
         {box === "inbox" && inbox.unread > 1 && <Button kind="plain" onClick={() => void inbox.readAll()}>Mark all read</Button>}
       </div>
       {inbox.error && <div className={styles.problem}><Note kind="bad" title={inbox.error} action={<Button kind="quiet" onClick={() => void inbox.retry()}>Reload</Button>} /></div>}
-      {!inbox.loaded && !inbox.error && <p role="status" className={styles.problem}>Opening your notifications</p>}
+      {!inbox.loaded && !inbox.error && <div className={styles.problem}><LoadingLine>Opening your notifications</LoadingLine></div>}
       {inbox.loaded && items.length === 0 && <div className={styles.problem}><StatePanel art={<Figure name="queue" width={220} />} title={box === "archive" ? "Nothing archived." : "You are up to date."} /></div>}
       {items.length > 0 && (
         <ul className={styles.notices}>

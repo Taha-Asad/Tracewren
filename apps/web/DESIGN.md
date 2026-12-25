@@ -67,7 +67,7 @@ card is also lighter than the ground (`--c-nightCard`), since a shadow alone doe
   a line dragged across a sealed report, and three stacked cards that can be tampered with. Soft 20 to 32 px corners, layered shadows, paper caption boxes, outlined lettering. The bug is
   `--c-seal` until a retest passes, then white. Scrolling
   moves a camera over the page of panels, on phones over smaller upright ones; in short windows and with reduced motion
-  the panels stack. The `--c-night*`, `--c-seal` and `--c-washi` tokens belong to this page and the Security page only.
+  the panels stack. The `--c-night*`, `--c-seal` and `--c-washi` tokens belong to this page, the Security page and the 404 page only.
 - **Security page**: the same drawing style. It says what we can read, what we cannot, and what we cannot protect against.
   Every claim there must match the code.
 - **Field guide** (`/guide`): a booklet with turning pages, `components/guide`. `turning.ts` decides which page follows; the
@@ -76,6 +76,12 @@ card is also lighter than the ground (`--c-nightCard`), since a shadow alone doe
   960 px it is a plain bar with a drawer. Pages leave `--header` free at the top.
 - **Going to another page**: `PageTurn` is the outermost element of a public page, and the header stays put. The new page slides up over the old
   one in 560 ms. Blog pictures grow from the card into the article. Workspace pages switch at once.
+- **Workspace and Settings** are one app (`WorkspaceApp`) at two addresses. Moving between them never loads a page, so an opened key stays
+  open; idle, switching workspace, revoking that key, signing out or a reload closes it.
+- **Loading**: `Loading` for a page or panel (the wren hops along the trace), `LoadingLine` for one line, `busy` on a button, and
+  `RouteTrace`, a coral line across the top when the next page takes longer than 180 ms.
+- **Missing page** (`components/lost`): the landing page's night ground and line kit; an open jar is the 0 of 404.
+- **Files** are chosen with `FilePick`, never the browser's own file button. A wrong file is named at the picker.
 - **Blog** (`/blog`): articles in `components/blog/articles.tsx`; every article names public sources whose link and subject were checked.
 - **Example quotes** (`Voices`): made up, signed with roles, and labelled as examples in the section itself. Keep the label until
   the quotes are real.

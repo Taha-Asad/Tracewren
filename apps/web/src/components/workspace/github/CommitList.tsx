@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { orgRequest } from "@/lib/api-client";
 import type { ReportItem } from "../types";
 import styles from "../report/report.module.css";
+import { LoadingLine } from "@/components/ui/Loading";
 
 export const REPO_RE = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/;
 
@@ -96,7 +97,7 @@ export function CommitList({ organizationId, report, connected, repo, onRepo, br
           <TextInput label="Release branch" value={draftBranch} onChange={(e) => setDraftBranch(e.currentTarget.value)} onBlur={() => onBranch(draftBranch.trim() || "main")} spellCheck={false} />
         </div>
       ) : <Note kind="info" title="No repository is connected yet.">An owner can connect one in <a href="/settings#github">Settings</a>, and recent commits are listed here. Until then, name the repository and paste the commit.</Note>}
-      {loading && <p role="status">Loading recent commits</p>}
+      {loading && <LoadingLine>Loading recent commits</LoadingLine>}
       {!loading && state.error && <Note kind="wait" title="The commits could not be listed">{state.error} You can still paste the commit below.</Note>}
       {ready && !loading && !state.error && commits.length === 0 && <StatePanel art={<Figure name="commitMissing" width={200} />} title="No commits on this branch." />}
       {days.map(({ day, items }) => (

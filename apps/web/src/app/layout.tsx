@@ -11,6 +11,7 @@ import {
   createTheme,
   mantineHtmlProps,
 } from "@mantine/core";
+import { RouteTrace } from "@/components/site/RouteTrace";
 import { BRAND } from "@/lib/brand";
 import { geist, geistMono } from "./fonts";
 
@@ -57,6 +58,7 @@ export default async function RootLayout({
 
       <body suppressHydrationWarning>
         <MantineProvider theme={theme} defaultColorScheme="light">
+          <RouteTrace />
           {children}
         </MantineProvider>
       </body>

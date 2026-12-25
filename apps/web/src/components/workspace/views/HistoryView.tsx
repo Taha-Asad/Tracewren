@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Loading, Note } from "@/components/ui/Bits";
+import { Note } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { shortTime } from "@/lib/report-words";
@@ -9,6 +9,7 @@ import { actionLabel, actorWords, checkChain, fetchAuditEvents, type AuditEvent,
 import type { ReportItem } from "../types";
 import { PageHead } from "./PageHead";
 import styles from "./views.module.css";
+import { Loading, LoadingLine } from "@/components/ui/Loading";
 
 export function Chain({ events, reports, onOpen }: { events: AuditEvent[]; reports?: ReportItem[]; onOpen?: (id: string) => void }) {
   return (
@@ -53,7 +54,7 @@ export function HistoryView({ orgId, reports, onOpen }: { orgId: string; reports
       <PageHead title="Audit history">Every action, linked to the one before it. It never holds report text.</PageHead>
       {result?.valid && <section className={styles.proof} role="status"><Icon name="check" /><div><h2>Nothing in the history has been changed.</h2><p>{result.eventsChecked} {result.eventsChecked === 1 ? "entry was" : "entries were"} checked against each other and our signatures.</p></div><Button kind="quiet" icon="retry" onClick={() => void runCheck()}>Check again</Button></section>}
       {result && !result.valid && <div className="u-gap"><Note kind="bad" title="The history does not add up" action={<Button kind="quiet" onClick={() => void runCheck()}>Check again</Button>}>An entry was changed, removed or is out of order. Keep a copy and look into it now. {result.errors[0]}</Note></div>}
-      {check === "running" && <p role="status" className="u-panel u-gap">Checking every entry</p>}
+      {check === "running" && <div className="u-panel u-gap"><LoadingLine>Checking every entry</LoadingLine></div>}
       {check && check !== "running" && "failed" in check && <div className="u-gap"><Note kind="wait" title="The history could not be checked" action={<Button kind="quiet" onClick={() => void runCheck()}>Try again</Button>}>{check.failed}</Note></div>}
       {error && <Note kind="bad" title="The history could not be loaded">{error}</Note>}
       {events === null && !error && <Loading>Opening the history</Loading>}

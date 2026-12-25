@@ -18,6 +18,7 @@ import type { PublicProgram } from "@/lib/public-programs";
 import { problemKind, shortDate, stateWords, trackOf } from "@/lib/report-words";
 import { useInbox } from "@/lib/use-inbox";
 import styles from "./guest.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 interface Row {
   id: string;
@@ -86,7 +87,7 @@ function List() {
         </div>
       </div>
 
-      {state.status === "loading" && <p role="status" className="u-panel">Opening your reports</p>}
+      {state.status === "loading" && <Loading>Opening your reports</Loading>}
       {state.status === "signed-out" && (
         <StatePanel art={<Figure name="access" width={260} />} title="Sign in with your researcher account." actions={<><ButtonLink href="/auth/login?next=/hunter/reports">Sign in</ButtonLink><ButtonLink kind="quiet" href="/report/restore">I reported without an account</ButtonLink></>}>
           Your reports are listed here once you are signed in.

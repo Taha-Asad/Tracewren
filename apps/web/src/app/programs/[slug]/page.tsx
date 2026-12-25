@@ -9,10 +9,11 @@ import { ProgramScopeTables } from "@/components/programs/ProgramScopeTables";
 import { SecurityTxtVerificationCard } from "@/components/programs/SecurityTxtVerificationCard";
 import { SafeMarkdown } from "@/components/SafeMarkdown";
 import { SitePage } from "@/components/site/SitePage";
-import { Loading, Note, Pairs } from "@/components/ui/Bits";
+import { Note, Pairs } from "@/components/ui/Bits";
 import { ButtonLink } from "@/components/ui/Button";
 import { openProgram } from "@/lib/open-program";
 import type { PublicProgram } from "@/lib/public-programs";
+import { Loading } from "@/components/ui/Loading";
 
 export default function ProgramPage() {
   const slug = useParams<{ slug: string }>()?.slug || "";

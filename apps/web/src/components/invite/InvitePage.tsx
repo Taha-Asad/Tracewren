@@ -10,6 +10,7 @@ import { readApiError } from "@/lib/api-client";
 import { clearCachedAuthUser } from "@/lib/auth-session-cache";
 import { useQueryValue, withNext } from "@/lib/next-path";
 import { shortDate } from "@/lib/report-words";
+import { Loading } from "@/components/ui/Loading";
 
 interface Invitation {
   kind: "DEFENDER" | "RESEARCHER";
@@ -50,7 +51,7 @@ export function InvitePage() {
     return () => { live = false; };
   }, [load]);
 
-  if (state.status === "loading") return <p role="status" className="u-panel">Opening your invitation</p>;
+  if (state.status === "loading") return <Loading>Opening your invitation</Loading>;
   if (state.status === "invalid") return <StatePanel as="h1" art={<Figure name="access" width={260} />} title="This invitation link does not work." actions={<ButtonLink href="/">Go to the start page</ButtonLink>}>Part of it may be missing. Open it again from the email, or ask for a new one.</StatePanel>;
   if (state.status === "failed") return <StatePanel as="h1" art={<Figure name="offline" width={260} />} title="Your invitation could not be opened." actions={<Button onClick={() => void load()}>Try again</Button>}>{state.message}</StatePanel>;
 

@@ -7,6 +7,7 @@ import { useKeySession } from "@/components/workspace/key-session";
 import { createReportRewrapper } from "@/lib/openpgp-v6";
 import { listPendingRewraps, rewrapOneReport, type PendingRewrap } from "@/lib/report-rewrap";
 import styles from "./settings.module.css";
+import { LoadingLine } from "@/components/ui/Loading";
 
 type RowStatus = { state: "done" } | { state: "failed"; message: string } | { state: "working" };
 
@@ -62,7 +63,7 @@ export function RewrapSettings({ organizationId, stale }: { organizationId: stri
   return (
     <div className="u-stack">
       {error && <Note kind="bad" title="That did not work">{error}</Note>}
-      {pending === null && !error && <p role="status">Checking your reports</p>}
+      {pending === null && !error && <LoadingLine>Checking your reports</LoadingLine>}
       {pending?.length === 0 && <Note kind="ok" title="Every report is sealed for the right people." />}
       {pending && pending.length > 0 && (
         <>

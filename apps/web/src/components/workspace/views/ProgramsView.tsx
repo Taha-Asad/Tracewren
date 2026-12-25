@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Figure } from "@/components/figures/Figure";
-import { Loading, Note, StatePanel, Status } from "@/components/ui/Bits";
+import { Note, StatePanel, Status } from "@/components/ui/Bits";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { EditProgramModal } from "../modals/EditProgramModal";
 import { CreateProgramModal } from "../modals/CreateProgramModal";
@@ -11,6 +11,7 @@ import type { Membership, ProgramItem } from "../types";
 import type { WorkspaceData } from "../use-workspace";
 import { PageHead } from "./PageHead";
 import styles from "./views.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 export function ProgramsView({ org, data }: { org: Membership; data: WorkspaceData }) {
   const [creating, setCreating] = useState(false);

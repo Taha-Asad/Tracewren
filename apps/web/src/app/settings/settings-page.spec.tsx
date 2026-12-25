@@ -132,4 +132,27 @@ describe("Settings page (SCR-10/11)", () => {
     expect(screen.getByText("Connected")).toBeTruthy();
     expect(document.body.textContent).not.toContain(hook);
   });
+
+  it("goes to the workspace and back in place, without asking again who is signed in", async () => {
+    const fetchSpy = mockServer("ORG_OWNER");
+    const asked = (part: string) => fetchSpy.mock.calls.filter(([u]) => String(u).startsWith(part)).length;
+    open("devices");
+    await screen.findByRole("heading", { name: "Devices" }, wait);
+    const nav = screen.getAllByRole("navigation", { name: "Workspace" })[0];
+    const lists = asked("/api/v1/programs"), signIns = asked("/api/auth/me");
+    fireEvent.click(within(nav).getByRole("link", { name: "Programs" }));
+    expect(await screen.findByRole("heading", { name: "Programs", level: 1 }, wait)).toBeTruthy();
+    expect(window.location.pathname + window.location.search).toBe("/workspace?view=programs");
+    await waitFor(() => expect(asked("/api/v1/programs")).toBeGreaterThan(lists));
+    fireEvent.click(within(nav).getByRole("link", { name: "Settings" }));
+    expect(await screen.findByRole("heading", { name: "Your keys" }, wait)).toBeTruthy();
+    expect(asked("/api/auth/me")).toBe(signIns);
+  });
+
+  it("sends an old link to the member list to the team page", async () => {
+    mockServer("ORG_OWNER");
+    open("members");
+    expect(await screen.findByRole("heading", { name: "Team", level: 1 }, wait)).toBeTruthy();
+    expect(window.location.search).toBe("?view=people");
+  });
 });

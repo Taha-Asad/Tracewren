@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { StepUpCodeInput } from "@/components/workspace/StepUpCodeInput";
 import { fetchServerGithubConfig, saveServerGithubConfig } from "@/components/workspace/storage";
 import { TOTP_CODE_RE } from "@/lib/api-client";
+import { LoadingLine } from "@/components/ui/Loading";
 
 interface StoredGithubConfig {
   selectedRepo?: string | null;
@@ -79,7 +80,7 @@ export function GithubSettings({ organizationId, isOwner }: { organizationId: st
       <div className="u-row">
         <p>Status</p>
         {stored === undefined ? (
-          <p className="u-soft">Loading.</p>
+          <LoadingLine>Loading</LoadingLine>
         ) : stored?.hasToken ? (
           <span className="u-status">Connected to {stored.selectedRepo || "a repository"}</span>
         ) : (

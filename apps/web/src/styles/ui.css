@@ -141,8 +141,25 @@ li[data-state="ahead"] > .u-track-name { color: var(--c-inkSoft); font-weight: 4
 .u-seg > [aria-current="page"], .u-seg > [aria-pressed="true"], .u-seg > [aria-selected="true"] { background: var(--c-action); color: var(--c-onAction); }
 .u-seg > :is([aria-current="page"], [aria-pressed="true"], [aria-selected="true"]):focus-visible { outline-color: var(--c-onAction); }
 
-/* Loading: quiet bars in the shape of what is coming */
-.u-skeleton { display: grid; gap: 14px; } .u-skeleton i { display: block; height: 14px; border-radius: var(--radius-xs); background: var(--c-tint2); } .u-skeleton i:nth-child(2) { width: 82%; } .u-skeleton i:nth-child(3) { width: 91%; } .u-skeleton i:nth-child(4) { width: 64%; }
+/* Loading: the wren hops along the trace. Behind it the stops are filled, ahead they are open. */
+.u-load { display: grid; justify-items: center; align-content: center; gap: 18px; min-height: 260px; padding: 32px 16px; color: var(--c-inkSoft); font-size: var(--type-ui); font-weight: 500; text-align: center; }
+.u-load-art { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: 220px; padding-top: 60px; color: var(--c-brand); mask-image: linear-gradient(90deg, transparent, #000 28% 72%, transparent); }
+.u-load-bird { position: absolute; left: 50%; top: 21px; margin-left: -20px; }
+.u-load-side { display: block; height: 16px; overflow: hidden; } .u-load-side svg { display: block; fill: var(--c-canvas); stroke: var(--c-faint); stroke-width: 2; } .u-load-side path { stroke-dasharray: 2 5; }
+.u-load-side:not([data-done]) svg { margin-left: -110px; } .u-load-side[data-done] svg { fill: var(--c-accent); stroke: var(--c-accent); } .u-load-side[data-done] path { stroke: currentColor; stroke-dasharray: none; }
+.u-load-line { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--c-inkSoft); } .u-load-line .u-spin { flex: none; }
+
+/* A line across the top while the next page is on its way */
+.u-route { position: fixed; inset: 0 0 auto; z-index: 300; height: 3px; pointer-events: none; } .u-route i { display: block; height: 100%; border-radius: 0 3px 3px 0; background: var(--c-accent); transform: scaleX(0.7); transform-origin: 0 50%; }
+
+/* Choose or drop one file */
+.u-pick { display: grid; gap: 6px; } .u-pick-label { font-size: var(--type-small); font-weight: 500; color: var(--c-ink); }
+.u-pick-box { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px; border: 1.5px dashed var(--c-lineStrong); border-radius: var(--radius-lg); background: var(--c-tint); transition: background-color var(--t-state), border-color var(--t-state); }
+.u-pick-box[data-over] { border-color: var(--c-info); background: var(--c-tint2); } .u-pick-box[data-has] { border-style: solid; background: var(--c-white); } .u-pick-box[data-bad] { border: 1.5px solid var(--c-bad); background: var(--c-badSoft); }
+.u-pick-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-md); background: var(--c-tint2); color: var(--c-slate); } [data-has] > .u-pick-icon { background: var(--c-goodSoft); color: var(--c-good); } [data-bad] > .u-pick-icon { background: var(--c-white); color: var(--c-bad); }
+.u-pick-words { min-width: 0; } .u-pick-words strong { display: block; font-size: var(--type-ui); font-weight: 600; overflow-wrap: anywhere; } .u-pick-words small { display: block; font-size: var(--type-caption); line-height: 1.45; color: var(--c-inkSoft); }
+.u-pick-acts { display: flex; align-items: center; gap: 4px; } .u-pick-bad { font-size: var(--type-small); color: var(--c-bad); }
+@media (max-width: 520px) { .u-pick-box { grid-template-columns: auto minmax(0, 1fr); } .u-pick-acts { grid-column: 1 / -1; } .u-pick-acts .u-btn { flex: 1; } }
 
 /* Older helpers still used by a few forms */
 .btn-text-short { display: none; }
@@ -151,6 +168,8 @@ li[data-state="ahead"] > .u-track-name { color: var(--c-inkSoft); font-weight: 4
 @media (prefers-reduced-motion: no-preference) {
   .u-enter { animation: u-enter var(--t-page) var(--ease-out) both; }
   @keyframes u-enter { from { opacity: 0; transform: translateY(4px); } }
-  .u-skeleton i { animation: u-pulse 1.4s ease-in-out infinite alternate; }
-  @keyframes u-pulse { to { opacity: 0.5; } }
+  .u-load { animation: u-enter var(--t-page) 140ms var(--ease-out) both; }
+  .u-load-side svg { animation: u-step 800ms cubic-bezier(0.5, 0, 0.3, 1) infinite; } @keyframes u-step { 0%, 25% { transform: none; } 85%, to { transform: translateX(-44px); } }
+  .u-load-bird { animation: u-hop 800ms infinite; } @keyframes u-hop { 0%, 18% { transform: none; } 25% { transform: translateY(2px) scaleY(0.94); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); } 54% { transform: translateY(-14px) rotate(-6deg); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); } 85% { transform: translateY(2px) scaleY(0.94); } to { transform: none; } }
+  .u-route i { animation: u-route 9s cubic-bezier(0.1, 0.7, 0.2, 1) both; } @keyframes u-route { from { transform: scaleX(0); } to { transform: scaleX(0.94); } }
 }

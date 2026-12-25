@@ -173,7 +173,7 @@ export default function LoginPage() {
             />
           )}
           <Checkbox label="Keep me signed in for 30 days" checked={rememberMe} onChange={(e) => setRememberMe(e.currentTarget.checked)} disabled={loading} />
-          <Button type="submit" size="lg" disabled={loading}>{loading ? "Signing in" : showMfa ? "Continue" : "Sign in"}</Button>
+          <Button type="submit" size="lg" busy={loading} disabled={loading}>{loading ? "Signing in" : showMfa ? "Continue" : "Sign in"}</Button>
           {showMfa ? (
             <div className="u-row">
               <Button kind="plain" icon="key" onClick={() => { setLostPhone(!lostPhone); setErrorMessage(null); setMfaAsked(false); }}>{lostPhone ? "Use the authenticator app" : "I lost my phone"}</Button>

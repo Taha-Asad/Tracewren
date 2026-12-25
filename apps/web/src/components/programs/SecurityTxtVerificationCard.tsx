@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Note } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
 import { formatFingerprint, verifySecurityTxtInBrowser, type BrowserVerificationResult } from "@/lib/security-txt";
+import { LoadingLine } from "@/components/ui/Loading";
 
 interface PublicSecurityTxtRecord {
   slug: string;
@@ -93,7 +94,7 @@ export function SecurityTxtVerificationCard({ slug }: { slug: string }) {
         <h2 style={{ fontSize: "var(--type-h3)" }}>Check their key</h2>
         {record && <span className="u-status" data-kind={SERVER_STATUS[record.status].kind}>{SERVER_STATUS[record.status].label}</span>}
       </div>
-      {state === "loading" && <p className="u-soft">Loading signature details.</p>}
+      {state === "loading" && <LoadingLine>Loading signature details</LoadingLine>}
       {state === "missing" && <p className="u-soft">This program has not published a signed security.txt yet, so its contact details cannot be verified by signature.</p>}
       {state === "error" && <Note kind="wait" title="Signature details are unavailable right now." />}
 

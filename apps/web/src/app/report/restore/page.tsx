@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FileInput, PasswordInput, Stack, Textarea } from "@mantine/core";
+import { PasswordInput, Stack, Textarea } from "@mantine/core";
 import { Figure } from "@/components/figures/Figure";
 import { AuthFrame } from "@/components/auth/AuthFrame";
 import { Note, Pairs } from "@/components/ui/Bits";
@@ -16,6 +16,7 @@ import {
   GuestRecoveryPackage,
 } from "@/lib/openpgp-v6";
 import { saveEncryptedKey } from "@/lib/key-vault";
+import { FilePick } from "@/components/ui/FilePick";
 
 export default function GuestReportRestorePage() {
   const router = useRouter();
@@ -25,7 +26,9 @@ export default function GuestReportRestorePage() {
   const [error, setError] = useState<string | null>(null);
   const [restored, setRestored] = useState<GuestRecoveryBundleInner | null>(null);
 
+  const [file, setFile] = useState<File | null>(null);
   const handleFile = (file: File | null) => {
+    setFile(file);
     if (!file) return setRawJson("");
     const reader = new FileReader();
     reader.onload = () => {
@@ -106,13 +109,13 @@ export default function GuestReportRestorePage() {
       <form onSubmit={handleRestore} noValidate>
         <Stack gap={18}>
           {error && <Note kind="bad" title="That did not open the file">{error}</Note>}
-          <FileInput label="Recovery file" placeholder="Choose your .bbt-recovery.json" accept=".json,application/json" leftSection={<Icon name="file" size={18} />} clearable onChange={handleFile} />
+          <FilePick label="Recovery file" hint="It ends in .bbt-recovery.json" accept=".json,application/json" file={file} onPick={handleFile} />
           <details>
             <summary className="u-link" style={{ cursor: "pointer" }}>Paste the file’s contents instead</summary>
             <Textarea label="Contents of .bbt-recovery.json" autosize minRows={4} maxRows={8} value={rawJson} onChange={(e) => setRawJson(e.currentTarget.value)} spellCheck={false} />
           </details>
           <PasswordInput label="Recovery passphrase" value={passphrase} onChange={(e) => setPassphrase(e.currentTarget.value)} required autoComplete="off" />
-          <Button type="submit" size="lg" disabled={restoring || !rawJson.trim() || !passphrase}>{restoring ? "Opening" : "Open my report"}</Button>
+          <Button type="submit" size="lg" busy={restoring} disabled={restoring || !rawJson.trim() || !passphrase}>{restoring ? "Opening" : "Open my report"}</Button>
         </Stack>
       </form>
     </AuthFrame>

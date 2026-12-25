@@ -11,6 +11,13 @@ const { KEY, PASS } = state;
     await o.go('/workspace?view=programs'); await o.page.getByRole('button', { name: /^(Re-)?[Ss]ign$/ }).last().click(); await box(o).getByRole('button').filter({ hasText: /draft|preview|prepare|build/i }).first().click(); await box(o).locator('input[type=file]').setInputFiles(D + '/dl/owner.asc'); await o.fill('Key passphrase', KEY); await o.fill('Authenticator code', code('owner')); await o.shot('sign'); await o.click('Sign in browser and publish'); await box(o).waitFor({ state: 'detached', timeout: 25000 });
     const t = await (await o.page.request.get(BASE + '/api/v1/programs/northstar/security.txt')).text(); eq(t.includes('BEGIN PGP SIGNED MESSAGE'), true);
   });
+  await check('settings', 'going to Settings and back loads no page and keeps the opened key; a reload closes it', async () => {
+    await o.go('/workspace?report=' + state.privDisplay); await unlockTeam(o); await o.see('SSRF in importer', { timeout: 20000 });
+    let loads = 0; const count = (q) => { if (q.isNavigationRequest()) loads += 1; }; o.page.on('request', count);
+    const nav = o.page.getByRole('navigation', { name: 'Workspace' }), open = o.page.getByRole('button', { name: 'Reports are unlocked. Lock them' });
+    await nav.getByRole('link', { name: 'Settings' }).click(); await o.page.getByRole('heading', { name: 'Your keys' }).waitFor(); await open.waitFor(); await nav.getByRole('link', { name: 'Reports' }).click(); await o.page.waitForURL(/workspace$/); await open.waitFor(); await o.page.goBack(); await o.page.getByRole('heading', { name: 'Your keys' }).waitFor(); await o.page.goBack(); await o.see('SSRF in importer'); o.page.off('request', count); eq(loads, 0);
+    await o.page.reload(); await o.page.getByRole('button', { name: 'Reports are locked. Unlock them' }).waitFor();
+  });
   await check('names', 'a researcher who gave no name is "Researcher" to the team, never an address', async () => {
     await o.go('/workspace?report=' + state.privDisplay); await o.see('From Researcher'); await o.page.getByRole('tab', { name: 'Conversation' }).click(); await o.page.locator('article').first().waitFor();
     eq((await o.page.locator('body').innerText()).includes('alex'), false);

@@ -53,17 +53,17 @@ export function Wren({ flip }: { flip?: boolean }) {
 }
 
 /** A specimen jar, 210 wide. `lid` lifts it off. */
-export function Jar({ at = 0, lid = 0, sealed, children }: { at?: number; lid?: number; sealed?: boolean; children?: ReactNode }) {
+export function Jar({ at = 0, lid = 0, open, sealed, children }: { at?: number; lid?: number; /** Drawn without its lid. */ open?: boolean; sealed?: boolean; children?: ReactNode }) {
   return (
     <g>
       <Line solid at={at} d="M-76 -92C-76 -72 -104 -70 -104 -40V112C-104 134 -92 146 -70 146H70C92 146 104 134 104 112V-40C104 -70 76 -72 76 -92Z" />
       {children}
       <Line at={at + 0.15} d="M-84 -30V64M-84 82V96" />
-      <g transform={`translate(${lid * 0.6} ${-lid}) rotate(${lid / 6})`}>
+      {!open && <g transform={`translate(${lid * 0.6} ${-lid}) rotate(${lid / 6})`}>
         <Line solid at={at + 0.05} d="M-90 -132H90V-92H-90Z" />
         <Line at={at + 0.15} d="M-66 -132V-92M-42 -132V-92M-18 -132V-92M18 -132V-92M42 -132V-92M66 -132V-92" />
         {sealed && <At y={-112} s={0.72}><Padlock at={at + 0.2} /></At>}
-      </g>
+      </g>}
     </g>
   );
 }

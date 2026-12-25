@@ -10,17 +10,16 @@ import { useOnboardingFlow } from "@/components/onboarding/use-onboarding-flow";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Note } from "@/components/ui/Bits";
 import { Icon } from "@/components/ui/Icon";
+import { Loading } from "@/components/ui/Loading";
 
 const SCREENS = [WorkspaceStep, TwoStepStep, DomainStep, PersonalKeyStep, RecoveryKeyStep, PeopleStep, OpenStep];
 
-function Loading() {
-  return <p className={styles.page} role="status">Opening setup</p>;
-}
+const Opening = () => <div className={styles.page}><Loading>Opening setup</Loading></div>;
 
 function OnboardingContent() {
   const flow = useOnboardingFlow();
   const { loading, loadError, retryLoad, activeStep, setActiveStep, maxUnlockedStep, isStepCompleted } = flow;
-  if (loading) return <Loading />;
+  if (loading) return <Opening />;
   if (loadError) {
     return (
       <div className={styles.page}>
@@ -70,5 +69,5 @@ function OnboardingContent() {
 }
 
 export default function OnboardingPage() {
-  return <Suspense fallback={<Loading />}><OnboardingContent /></Suspense>;
+  return <Suspense fallback={<Opening />}><OnboardingContent /></Suspense>;
 }

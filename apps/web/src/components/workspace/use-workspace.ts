@@ -52,8 +52,9 @@ export function useSession() {
     }
   }, []);
   const retry = useCallback(() => { setSession({ status: "loading" }); setAttempt((n) => n + 1); }, []);
+  const onMfa = useCallback(() => setSession((s) => s.status === "ready" ? { ...s, user: { ...s.user, mfaEnabled: true } } : s), []);
   const org = session.status === "ready" ? session.memberships.find((m) => m.organizationId === orgId) ?? null : null;
-  return { session, org, switchOrg, signOut, retry };
+  return { session, org, switchOrg, signOut, retry, onMfa };
 }
 
 interface Lists { orgId: string; reports: ReportItem[] | null; total: number; programs: ProgramItem[] | null; people: TriageMemberItem[] | null; loaded: boolean }

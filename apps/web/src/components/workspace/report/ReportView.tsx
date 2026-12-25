@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Drawer } from "@mantine/core";
 import { Figure } from "@/components/figures/Figure";
-import { Loading, Note, Severity, severityOf, StatePanel } from "@/components/ui/Bits";
+import { Note, Severity, severityOf, StatePanel } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Track } from "@/components/ui/Track";
@@ -25,6 +25,7 @@ import { FindingTab } from "./tabs/FindingTab";
 import { FixesTab } from "./tabs/FixesTab";
 import { useReportDetail } from "./use-report-detail";
 import styles from "./report.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 /** Tab names used in links before the redesign. */
 const OLD_TABS: Record<string, string> = { discussions: "conversation", remediation: "fixes", audit: "activity" };

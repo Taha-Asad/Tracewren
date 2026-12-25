@@ -107,7 +107,7 @@ export default function RegisterPage() {
           <PasswordInput label="Key passphrase" description="At least 12 characters, and not your password." value={keyPassphrase} onChange={(e) => setKeyPassphrase(e.currentTarget.value)} autoComplete="new-password" required />
           <PasswordInput label="Confirm key passphrase" value={keyConfirm} onChange={(e) => setKeyConfirm(e.currentTarget.value)} autoComplete="new-password" required />
           <div className="u-row">
-            <Button type="submit" size="lg" disabled={busy}>{busy ? "Making your key" : "Create account"}</Button>
+            <Button type="submit" size="lg" busy={busy} disabled={busy}>{busy ? "Making your key" : "Create account"}</Button>
             <Button size="lg" kind="quiet" disabled={busy} onClick={() => { setError(null); setStep(1); }}>Back</Button>
           </div>
           <p className="u-sm u-soft">Creating the account downloads your key file.</p>

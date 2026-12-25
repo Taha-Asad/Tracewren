@@ -6,6 +6,7 @@ import { SafeMarkdown } from "@/components/SafeMarkdown";
 import { SitePage } from "@/components/site/SitePage";
 import { StatePanel } from "@/components/ui/Bits";
 import { ButtonLink } from "@/components/ui/Button";
+import { Loading } from "@/components/ui/Loading";
 
 type State = { status: "loading" | "missing" | "failed" } | { status: "ready"; version: string; markdown: string };
 
@@ -26,7 +27,7 @@ export function LegalPage({ doc, title }: { doc: "terms" | "privacy"; title: str
 
   return (
     <SitePage>
-      {state.status === "loading" && <p role="status" className="u-panel">Opening the {title}</p>}
+      {state.status === "loading" && <Loading>Opening the {title}</Loading>}
       {state.status === "missing" && <StatePanel as="h1" art={<Figure name="empty" width={260} />} title={`The ${title} has not been published yet.`} actions={<ButtonLink href="/">Go to the start page</ButtonLink>}>Nobody is asked to accept it until it is here to read.</StatePanel>}
       {state.status === "failed" && <StatePanel as="h1" art={<Figure name="offline" width={260} />} title="This page did not load." actions={<ButtonLink href="/">Go to the start page</ButtonLink>}>Check your connection and open it again.</StatePanel>}
       {state.status === "ready" && (

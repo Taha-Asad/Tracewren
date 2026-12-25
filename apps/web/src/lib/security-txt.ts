@@ -27,9 +27,23 @@ export function extractArmoredPrivateKey(fileText: string): string {
   }
   const match = trimmed.match(PRIVATE_KEY_BLOCK);
   if (!match) {
-    throw new Error("Paste or load an OpenPGP private key block or your .bbt-user-keys.json file.");
+    throw new Error("There is no private key in this. Use your .bbt-user-keys.json or .asc file.");
   }
   return match[0];
+}
+
+/**
+ * Setup names the recovery key "<workspace> Master Recovery Key". The server refuses it as a personal key, so this only
+ * saves the person a wasted passphrase and code; a key that cannot be read here is left for signing to report.
+ */
+export async function isRecoveryKey(armored: string): Promise<boolean> {
+  try {
+    const openpgp = await import("openpgp");
+    const key = await openpgp.readPrivateKey({ armoredKey: armored });
+    return key.getUserIDs().some((id) => id.includes("Master Recovery Key"));
+  } catch {
+    return false;
+  }
 }
 
 /**

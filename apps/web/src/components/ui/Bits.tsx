@@ -49,11 +49,6 @@ export function Status({ kind, children }: { kind?: StatusKind; children: ReactN
   return <span className="u-status" data-kind={kind}>{children}</span>;
 }
 
-/** Quiet bars while something loads, with the reason for a screen reader. */
-export function Loading({ children }: { children: ReactNode }) {
-  return <div className="u-panel" role="status"><span className="u-sr">{children}</span><div className="u-skeleton" aria-hidden="true"><i /><i /><i /><i /></div></div>;
-}
-
 /** Empty, error and end states: a small diagram, the plain facts, and always a way forward. */
 export function StatePanel({ art, title, children, more, actions, as: Heading = "h2" }: { art: ReactNode; title: ReactNode; children?: ReactNode; /** Anything longer than a sentence, below it. */ more?: ReactNode; actions?: ReactNode; as?: "h1" | "h2" }) {
   return (

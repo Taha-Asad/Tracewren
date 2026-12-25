@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { routeHref } from "@/app/workspace/workspace-helpers";
 import { Figure } from "@/components/figures/Figure";
-import { Loading, Note, Severity, severityOf, StatePanel, type SeverityName } from "@/components/ui/Bits";
+import { Note, Severity, severityOf, StatePanel, type SeverityName } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
 import { shortTime } from "@/lib/report-words";
 import { actionLabel, fetchAuditEvents, type AuditEvent } from "../audit-api";
@@ -15,6 +15,7 @@ import type { WorkspaceData } from "../use-workspace";
 import { PageHead } from "./PageHead";
 import { ReportLink, titleWords } from "./ReportLink";
 import styles from "./overview.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 const LEVELS: SeverityName[] = ["Critical", "High", "Medium", "Low", "Unscored"];
 

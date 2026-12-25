@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Figure } from "@/components/figures/Figure";
-import { Loading, Note, StatePanel, Status } from "@/components/ui/Bits";
+import { Note, StatePanel, Status } from "@/components/ui/Bits";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { isClosed } from "@/lib/report-words";
 import { ChangeRoleModal } from "../modals/ChangeRoleModal";
@@ -12,6 +12,7 @@ import { formatRole, type Membership, type TriageMemberItem } from "../types";
 import type { WorkspaceData } from "../use-workspace";
 import { PageHead } from "./PageHead";
 import styles from "./views.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 /** FR-3.8a: who can read reports, by program. Adding or removing someone needs a fresh authenticator code. */
 export function PeopleView({ org, data }: { org: Membership; data: WorkspaceData }) {

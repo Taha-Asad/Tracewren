@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import { useRef, useState } from "react";
 import { Modal, PasswordInput, Select, Stack, TextInput } from "@mantine/core";
 import { Note } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
-import { extractArmoredPrivateKey, signSecurityTxtManifest } from "@/lib/security-txt";
+import { FilePick } from "@/components/ui/FilePick";
+import { extractArmoredPrivateKey, isRecoveryKey, signSecurityTxtManifest } from "@/lib/security-txt";
 import {
   publishSignedSecurityTxt,
   requestSecurityTxtDraft,
@@ -32,7 +33,9 @@ export function SecurityTxtSignModal({ opened, onClose, orgId, programId, progra
   const [validity, setValidity] = useState<string>("365");
   const [draft, setDraft] = useState<SecurityTxtDraftResponse | null>(null);
   const [keyText, setKeyText] = useState("");
-  const [keyFileName, setKeyFileName] = useState<string | null>(null);
+  const [keyFile, setKeyFile] = useState<File | null>(null);
+  const [keyError, setKeyError] = useState<string | null>(null);
+  const latest = useRef<File | null>(null);
   const [passphrase, setPassphrase] = useState("");
   const [totpCode, setTotpCode] = useState("");
   const [busy, setBusy] = useState<"draft" | "sign" | null>(null);
@@ -41,7 +44,9 @@ export function SecurityTxtSignModal({ opened, onClose, orgId, programId, progra
   const reset = () => {
     setDraft(null);
     setKeyText("");
-    setKeyFileName(null);
+    setKeyFile(null);
+    setKeyError(null);
+    latest.current = null;
     setPassphrase("");
     setTotpCode("");
     setError(null);
@@ -53,17 +58,24 @@ export function SecurityTxtSignModal({ opened, onClose, orgId, programId, progra
     onClose();
   };
 
-  const handleKeyFile = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const loadKey = async (file: File | null) => {
+    setError(null);
+    setKeyError(null);
+    setKeyText("");
+    setKeyFile(file);
+    latest.current = file;
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setKeyText(reader.result);
-        setKeyFileName(file.name);
-      }
-    };
-    reader.readAsText(file);
+    try {
+      const text = await file.text();
+      const armored = extractArmoredPrivateKey(text);
+      const recovery = await isRecoveryKey(armored);
+      // A slow file must not replace one chosen after it.
+      if (latest.current !== file) return;
+      if (recovery) setKeyError("This is the workspace's recovery key. Choose your own key, the one you made for yourself.");
+      else setKeyText(text);
+    } catch (err: unknown) {
+      if (latest.current === file) setKeyError(err instanceof Error ? err.message : "That file could not be read.");
+    }
   };
 
   const buildDraft = async () => {
@@ -124,7 +136,7 @@ export function SecurityTxtSignModal({ opened, onClose, orgId, programId, progra
             allowDeselect={false}
             style={{ flex: 1, minWidth: 180 }}
           />
-          <Button kind="quiet" disabled={busy === "draft"} onClick={() => void buildDraft()}>
+          <Button kind="quiet" busy={busy === "draft"} disabled={busy === "draft"} onClick={() => void buildDraft()}>
             {draft ? "Rebuild draft" : "Build draft"}
           </Button>
         </div>
@@ -136,19 +148,7 @@ export function SecurityTxtSignModal({ opened, onClose, orgId, programId, progra
               </pre></div>
 
             <Stack gap={10}>
-              <strong>Your personal key</strong>
-              <input
-                type="file"
-                accept=".json,.asc,.key,.txt"
-                aria-label="Load your .bbt-user-keys.json or private key file"
-                onChange={handleKeyFile}
-
-              />
-              {keyFileName && (
-                <p className="u-soft">
-                  Loaded {keyFileName}
-                </p>
-              )}
+              <FilePick label="Your personal key" hint="The file you saved when you made your key: .bbt-user-keys.json or .asc" accept=".json,.asc,.key,.txt" icon="key" inputLabel="Load your .bbt-user-keys.json or private key file" file={keyFile} onPick={(f) => void loadKey(f)} error={keyError} />
               <PasswordInput
                 label="Key passphrase"
                 value={passphrase}
@@ -179,6 +179,7 @@ export function SecurityTxtSignModal({ opened, onClose, orgId, programId, progra
           </Button>
           <Button
             icon="lock"
+            busy={busy === "sign"}
             disabled={!canSign || busy === "sign"}
             onClick={() => void signAndPublish()}
           >

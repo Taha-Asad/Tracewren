@@ -12,6 +12,7 @@ import { TurnstileWidget } from "./TurnstileWidget";
 import { BRAND } from "@/lib/brand";
 import { downloadJson, SEVERITY_DEFAULT_VECTORS, useSubmission, type SeverityChoice } from "./use-submission";
 import styles from "./intake.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 const STAGES = {
   keys: { title: "Finding the right locks.", text: "We fetch the public keys of the people who may open this.", part: 0.3, art: "unseal" },
@@ -31,7 +32,7 @@ export function ReportForm({ slug }: { slug: string }) {
   const s = useSubmission(slug);
   const { program, researcher, signedIn } = s;
 
-  if (s.loading) return <p role="status" className="u-panel">Opening the report form</p>;
+  if (s.loading) return <Loading>Opening the report form</Loading>;
   if (!program) return <ProgramMissing />;
   const here = `/programs/${encodeURIComponent(program.slug)}/report`;
   const team = program.organization?.name || program.name;

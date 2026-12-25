@@ -120,7 +120,7 @@ export function SignInSettings({ email, mfaEnabled, onEnrolled }: { email: strin
               : (doing === "enrol" || left > 0) && <TextInput label={doing === "replace" ? "Six-digit code from the new app" : "Six-digit code"} required inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.currentTarget.value.replace(/\D/g, ""))} className={frame.code} />}
             {error && <Note kind="bad" title="Nothing was changed">{error}</Note>}
             <div className="u-row">
-              {(doing !== "replace" || left > 0) && <Button type="submit" disabled={busy || (doing === "replace" && (!password || !recoveryCode.trim()))}>{busy ? "Checking" : doing === "enrol" ? "Turn it on" : doing === "codes" ? "Make ten codes" : "Use the new app"}</Button>}
+              {(doing !== "replace" || left > 0) && <Button type="submit" busy={busy} disabled={busy || (doing === "replace" && (!password || !recoveryCode.trim()))}>{busy ? "Checking" : doing === "enrol" ? "Turn it on" : doing === "codes" ? "Make ten codes" : "Use the new app"}</Button>}
               {cancel}
             </div>
           </Stack>

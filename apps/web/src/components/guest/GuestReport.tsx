@@ -9,6 +9,7 @@ import { KeySessionProvider, useKeySession } from "@/components/workspace/key-se
 import { ReportCase } from "./ReportCase";
 import { useGuestReport } from "./use-guest-report";
 import styles from "./guest.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 type Guest = ReturnType<typeof useGuestReport>;
 
@@ -48,7 +49,7 @@ function GuestUnlock({ g }: { g: Guest }) {
       <p className="u-soft">{g.privateKeyArmored ? "Your key is in this browser. The passphrase you chose for the recovery file opens it." : "Your key is not in this browser. Open your recovery file, or paste the key below."}</p>
       <PasswordInput label="Recovery passphrase" value={passphrase} onChange={(e) => setPassphrase(e.currentTarget.value)} autoComplete="off" />
       {error && <Note kind="bad" title={error} />}
-      <div className="u-row"><Button type="submit" size="lg" icon="unlock" disabled={busy || !g.privateKeyArmored.trim() || !passphrase}>{busy ? "Unlocking" : "Unlock"}</Button>{!g.privateKeyArmored && <ButtonLink size="lg" kind="quiet" href="/report/restore">Use recovery file</ButtonLink>}</div>
+      <div className="u-row"><Button type="submit" size="lg" icon="unlock" busy={busy} disabled={busy || !g.privateKeyArmored.trim() || !passphrase}>{busy ? "Unlocking" : "Unlock"}</Button>{!g.privateKeyArmored && <ButtonLink size="lg" kind="quiet" href="/report/restore">Use recovery file</ButtonLink>}</div>
       <ManualAccess g={g} />
     </form>
   );
@@ -90,7 +91,7 @@ function Guest() {
   const key = useKeySession();
   const { report } = g;
 
-  if (!g.ready || (g.loading && !report)) return <p role="status" className="u-panel">Opening your report</p>;
+  if (!g.ready || (g.loading && !report)) return <Loading>Opening your report</Loading>;
   if (!report) {
     return (
       <>

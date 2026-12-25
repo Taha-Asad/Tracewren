@@ -2,7 +2,7 @@
 
 import { Figure } from "@/components/figures/Figure";
 import { SafeMarkdown } from "@/components/SafeMarkdown";
-import { Loading, Note } from "@/components/ui/Bits";
+import { Note } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
 import { BRAND } from "@/lib/brand";
 import { readableReportBody } from "@/lib/report-body";
@@ -10,6 +10,7 @@ import { useKeySession, type SealedText } from "../../key-session";
 import type { ReportItem } from "../../types";
 import { FilesPanel } from "./FilesPanel";
 import styles from "../report.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 export function SealedPanel({ what }: { what: string }) {
   const { askToUnlock } = useKeySession();

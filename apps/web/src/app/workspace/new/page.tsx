@@ -267,7 +267,7 @@ export default function CreateWorkspacePage() {
                 className={frame.code}
               />
               <div className="u-row">
-                <Button type="submit" size="lg" disabled={loading}>{loading ? "Creating the workspace" : "Create workspace"}</Button>
+                <Button type="submit" size="lg" busy={loading} disabled={loading}>{loading ? "Creating the workspace" : "Create workspace"}</Button>
                 <Button size="lg" kind="quiet" onClick={back(2)} disabled={loading}>Back</Button>
               </div>
             </>

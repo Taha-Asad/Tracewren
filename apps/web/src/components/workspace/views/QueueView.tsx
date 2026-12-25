@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import type { QueueFocus } from "@/app/workspace/workspace-helpers";
 import { Figure } from "@/components/figures/Figure";
-import { Loading, StatePanel } from "@/components/ui/Bits";
+import { StatePanel } from "@/components/ui/Bits";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { useSealed } from "../key-session";
 import { queueHeadline, splitQueue } from "../queue";
@@ -15,6 +15,7 @@ import { PageHead } from "./PageHead";
 import { QueueTable, type QueueGroup } from "./QueueTable";
 import { QueueToolbar } from "./QueueToolbar";
 import styles from "./queue.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 const PAGE = 25;
 

@@ -5,10 +5,11 @@ import { TextInput } from "@mantine/core";
 import { Figure } from "@/components/figures/Figure";
 import { ProgramRows } from "@/components/programs/ProgramRows";
 import { SitePage } from "@/components/site/SitePage";
-import { Loading, StatePanel } from "@/components/ui/Bits";
+import { StatePanel } from "@/components/ui/Bits";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { loadPublicPrograms, type PublicProgram } from "@/lib/public-programs";
+import { Loading } from "@/components/ui/Loading";
 
 export default function PublicProgramsPage() {
   const [programs, setPrograms] = useState<PublicProgram[] | null | undefined>(undefined);
