@@ -6,7 +6,7 @@ import styles from "./site.module.css";
 /** Header, one content column and footer for every public page except the landing page. */
 export function SitePage({ children, footer = true }: { children: ReactNode; footer?: boolean }) {
   return (
-    <div className={styles.page} id="top">
+    <div className={`u-public ${styles.page}`} id="top">
       <Navbar />
       <main id="content" className={`u-wrap ${styles.content}`}>{children}</main>
       {footer && <Footer />}

@@ -81,7 +81,7 @@ export const PANELS: Panel[] = [
   {
     short: "Back again", wide: true,
     title: "The first fix doesn’t hold.",
-    text: "The researcher runs the same steps on the live system, and the bug walks straight back in. The report goes back to your team, and the failed try stays on the record.",
+    text: "On the live system the bug walks straight back in. The report returns to your team, and the failed try stays on the record.",
     art: (
       <>
         <At x={210} y={210}><Bricks w={840} h={400} /></At>

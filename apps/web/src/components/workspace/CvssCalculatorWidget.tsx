@@ -15,11 +15,11 @@ export interface CvssCalculatorWidgetProps {
   compact?: boolean;
 }
 
-/** The standard's bands on a line from 0 to 10, with the score marked on it. */
+/** The severity colours run along the line as far as the score. The numbers are the standard's limits. */
 function Scale({ score }: { score: number }) {
   return (
     <div className={styles.scale} aria-hidden="true">
-      <div>{([["Low", 3.9], ["Medium", 3], ["High", 2], ["Critical", 1.1]] as const).map(([name, width]) => <i key={name} data-level={name} data-on={severityOf(score) === name ? "" : undefined} style={{ flexGrow: width }} />)}</div>
+      <div><i style={{ left: `${score * 10}%` }} /></div>
       <b style={{ left: `${score * 10}%` }} />
       <p><span>0</span><span>4.0</span><span>7.0</span><span>9.0</span><span>10</span></p>
     </div>

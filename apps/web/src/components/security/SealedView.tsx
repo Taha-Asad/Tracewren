@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
-import styles from "./landing.module.css";
+import styles from "./security.module.css";
 
 const SEALED: Array<[string, string, string]> = [
   ["Title", "Workspace export crosses the authorization boundary", "tOaT0lu3ioop9h8ONukwaZ0xNRWagL8sXRTu+QaRE3ISQJmPOlL6"],

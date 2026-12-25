@@ -16,7 +16,7 @@ const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffec
 const NAV_LINKS = [
   { label: "Learn", href: "/learn" },
   { label: "Programs", href: "/programs" },
-  { label: "Security", href: "/#security" },
+  { label: "Security", href: "/security" },
   { label: "CVSS calculator", href: "/cvss" },
 ];
 

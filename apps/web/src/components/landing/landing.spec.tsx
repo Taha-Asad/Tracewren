@@ -3,7 +3,9 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithMantine } from "@/test-utils";
 import { frameShot, inkAt, shotAt } from "./comic/camera";
 import { ComicStrip } from "./comic/ComicStrip";
+import { CheckIt } from "./Checks";
 import { HowBad } from "./HowBad";
+import { SeamView } from "./SeamView";
 
 describe("comic camera", () => {
   const view = { x: 40, y: 80, w: 1000, h: 600 };
@@ -46,5 +48,30 @@ describe("landing page", () => {
     pick("Can they change data?", "None");
     expect(screen.getByText("0.0")).toBeTruthy();
     expect(screen.getByText(/nothing to score/)).toBeTruthy();
+  });
+  it("moves the bug to the score on the ruler", () => {
+    const { container } = renderWithMantine(<HowBad />);
+    expect(container.querySelector<HTMLElement>("[style*='--score']")?.style.getPropertyValue("--score")).toBe("8.1");
+  });
+  it("catches a swapped key group", () => {
+    renderWithMantine(<CheckIt />);
+    fireEvent.click(screen.getByRole("button", { name: "Swap one group" }));
+    expect(screen.getByText("One group is different. Do not send.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Put it back" }));
+    expect(screen.getByText("All 16 match. Safe to send.")).toBeTruthy();
+  });
+  it("breaks the changed entry and every later one, and no earlier one", () => {
+    renderWithMantine(<CheckIt />);
+    fireEvent.click(screen.getByRole("button", { name: /Retest failed/ }));
+    expect(screen.getByText("The codes break from entry 2 on.")).toBeTruthy();
+    expect(screen.getByText("5d02 8e71")).toBeTruthy();
+    for (const code of ["a19c 40b7", "b7e4 1c08", "03fa d215"]) expect(screen.queryByText(code)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Retest passed/ }));
+    expect(screen.getByText("All four codes follow on.")).toBeTruthy();
+  });
+  it("lets a keyboard or finger move the line over the report", () => {
+    const { container } = renderWithMantine(<SeamView />);
+    fireEvent.change(screen.getByRole("slider", { name: /what your team reads/ }), { target: { value: "80" } });
+    expect(container.querySelector<HTMLElement>("[style*='--seam']")?.style.getPropertyValue("--seam")).toBe("80%");
   });
 });

@@ -59,6 +59,9 @@
   --c-sevMedium: #A9781A;
   --c-sevLow: #315F8C;
 
+  /* The only gradient: the severity scale, placed on the standard's limits 4, 7 and 9 */
+  --g-severity: linear-gradient(90deg, var(--c-sevLow) 0%, var(--c-sevLow) 22%, var(--c-sevMedium) 48%, var(--c-sevHigh) 74%, var(--c-sevCritical) 92%);
+
   --c-scrim: #101D30;
   --shadow-float: 0 12px 32px rgba(16, 29, 48, 0.16), 0 2px 6px rgba(16, 29, 48, 0.08);
 

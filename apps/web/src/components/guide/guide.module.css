@@ -1,0 +1,39 @@
+/* A booklet on a dark desk. The spine is the middle of .book; a leaf lies in the right half and swings over it. */
+.desk { padding: clamp(24px, 3.4vw, 44px) 0 clamp(32px, 4vw, 56px); background: var(--c-night); color: var(--c-nightLine); overflow-x: clip; }
+.frame { width: 100%; max-width: 1200px; margin-inline: auto; padding-inline: var(--gutter); perspective: 2600px; }
+.book { display: grid; grid-template-columns: 1fr 1fr; transform-style: preserve-3d; } .book[data-shut="front"] { transform: translateX(-25%); } .book[data-shut="back"] { transform: translateX(25%); }
+.leaf { grid-area: 1 / 2; z-index: var(--z); display: grid; transform-style: preserve-3d; transform-origin: 0 50%; } .leaf[data-over] { transform: rotateY(-180deg); }
+.page { grid-area: 1 / 1; display: grid; min-width: 0; min-height: min(740px, calc(100vh - 252px)); border: 3px solid var(--c-onWashi); background: var(--c-washi); color: var(--c-onWashi); backface-visibility: hidden; --c-nightLine: var(--c-onWashi); --c-night: var(--c-washi); --c-brand: var(--c-onWashi); } .page[data-back] { transform: rotateY(180deg); }
+.page::after { content: ""; position: absolute; inset: 0; background: var(--c-onWashi); opacity: 0; pointer-events: none; }
+.book[data-live] { transition: transform 900ms var(--turn); --turn: cubic-bezier(0.45, 0.05, 0.55, 0.95); } .book[data-live] .leaf { transition: transform 900ms var(--turn) calc(var(--d) * 80ms), z-index 0s linear calc(var(--d) * 80ms + 450ms); }
+/* The paper darkens as it stands up, then clears as it lands. Two names, so that turning back plays it again. */
+.book[data-live] .leaf .page::after { animation: shade-back 900ms linear calc(var(--d) * 80ms); } .book[data-live] .leaf[data-over] .page::after { animation-name: shade; }
+@keyframes shade { 50% { opacity: 0.42; } } @keyframes shade-back { 50% { opacity: 0.42; } }
+
+.inside { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; padding: clamp(20px, 2.6vw, 40px); padding-bottom: 20px; }
+.art { display: block; width: 100%; max-height: 230px; margin-bottom: 4px; } .art :global(path) { stroke-width: 3; }
+.inside h2 { font-size: clamp(1.75rem, 1.4rem + 1.3vw, 2.5rem); line-height: 1.08; letter-spacing: -0.03em; }
+.inside > ul { display: grid; gap: 10px; margin: 6px 0; padding: 0; list-style: none; } .inside > ul li { position: relative; padding-left: 28px; line-height: 1.45; } .inside > ul li::before { content: ""; position: absolute; left: 2px; top: 0.42em; width: 12px; height: 12px; border: 3px solid var(--c-onWashi); }
+.inside dl { display: grid; width: 100%; margin: 8px 0 0; } .inside dl > div { padding: 12px 0; border-top: 2px solid color-mix(in srgb, var(--c-onWashi) 24%, transparent); } .inside dt { font-size: 1.25rem; font-weight: 600; line-height: 1.3; } .inside dd { margin: 2px 0 0; line-height: 1.45; }
+.folio { display: flex; justify-content: space-between; width: 100%; margin-top: auto; padding-top: 14px; font-size: var(--type-small); } .page[data-back] .folio { flex-direction: row-reverse; }
+.contents { width: 100%; margin: 0; padding: 0; list-style: none; } .contents b { display: block; padding: 14px 0 2px; font-size: 1.25rem; }
+.contents button { display: flex; align-items: baseline; gap: 8px; width: 100%; min-height: 34px; padding: 5px 0; border: 0; background: none; color: inherit; font: 500 var(--type-body)/1.3 var(--font-sans); text-align: left; cursor: pointer; } .contents button i { flex: 1; border-bottom: 2px dotted color-mix(in srgb, var(--c-onWashi) 45%, transparent); } .contents button:hover span { text-decoration: underline; text-underline-offset: 4px; }
+
+.cover { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding: clamp(24px, 3vw, 44px); background: var(--c-deep2); color: var(--c-onDeep); --c-nightLine: var(--c-onDeep); --c-night: var(--c-deep2); --c-brand: var(--c-onDeep); } .cover svg:first-child { width: 100%; max-height: 380px; } .cover h1, .cover h2 { font-size: clamp(2.25rem, 1.6rem + 2.4vw, 4rem); line-height: 1; letter-spacing: -0.035em; } .cover p { font-size: var(--type-lead); line-height: 1.5; }
+.cover:has(> h2) svg:first-child { max-height: 250px; }
+.ways { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.controls { display: flex; align-items: center; justify-content: center; gap: 16px clamp(16px, 3vw, 40px); margin-top: 28px; padding-inline: var(--gutter); } .controls p { min-width: 190px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* Phones: one page fills the width, the book slides under it */
+@media (max-width: 999px) {
+  .frame { max-width: 600px; } .book, .book[data-shut] { width: 200%; } .book[data-side="right"] { transform: translateX(-50%); } .book[data-side="left"] { transform: none; }
+  .page { min-height: max(500px, calc(100svh - 176px)); }
+  /* Only where each part starts: the rest is one turn away */
+  .contents li { border-top: 2px solid color-mix(in srgb, var(--c-onWashi) 24%, transparent); } .contents li[data-minor] { display: none; } .contents button { min-height: 56px; }
+  .art { max-height: 170px; } .cover svg:first-child { max-height: 260px; }
+  .desk { padding-block: 16px 0; overflow: clip; scroll-margin-top: -16px; } .controls { position: sticky; bottom: 0; z-index: 30; justify-content: space-between; gap: 8px; margin-top: 14px; padding-block: 10px; background: var(--c-night); } .controls p { flex: 1; min-width: 0; font-size: 1rem; line-height: 1.2; } .controls :global(.u-btn) { padding-inline: 14px; white-space: nowrap; }
+}
+@media (max-width: 359px) { .controls { flex-wrap: wrap; } .controls p { order: -1; flex: 1 0 100%; } }
+/* Without scripts the pages simply follow each other */
+@media (scripting: none) { .book, .book[data-shut] { display: block; width: 100%; max-width: 640px; margin-inline: auto; transform: none; } .leaf, .page, .page[data-back] { display: block; transform: none; } .page { position: relative; margin-bottom: 16px; min-height: 0; } .controls { display: none; } }
+@media (prefers-reduced-motion: reduce) { .book[data-live], .book[data-live] .leaf { transition: none; } .book[data-live] .leaf .page::after { animation: none !important; } }

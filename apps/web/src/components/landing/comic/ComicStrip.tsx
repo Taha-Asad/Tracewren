@@ -6,63 +6,75 @@ import { frameShot, inkAt, inkInView, shotAt, type Box } from "./camera";
 import styles from "./comic.module.css";
 import { PANELS } from "./panels";
 
-/** Must match the media query in comic.module.css that turns the page of panels into a stage. */
-const STAGE = "(min-width: 1024px) and (min-height: 620px) and (prefers-reduced-motion: no-preference)";
+/** Must match the two media queries in comic.module.css that turn the page of panels into a stage. */
+const MOVES = "(prefers-reduced-motion: no-preference) and (scripting: enabled)";
+const WIDE = `(min-width: 1024px) and (min-height: 620px) and ${MOVES}`;
+const PHONE = `(max-width: 1023px) and (min-height: 540px) and ${MOVES}`;
 const LAST = PANELS.length;
-const HEADER = 65, RAIL = 76;
+const HEADER = 65;
 
 /**
- * One report as a page of six panels. On a large screen the page is pinned and scrolling moves a camera
- * from panel to panel, then back to show the whole page. Elsewhere the panels stack and draw as they
- * scroll in. Without scripts, or with reduced motion, everything is simply there.
+ * One report as a page of six panels. The page is pinned and scrolling moves a camera from panel to panel,
+ * then back to show the whole page. Phones get the same camera over smaller, upright panels. In short windows
+ * the panels stack and draw as they scroll in. Without scripts, or with reduced motion, everything is simply there.
  */
 export function ComicStrip() {
   const root = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLOListElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+  const rail = useRef<HTMLElement>(null);
   const [step, setStep] = useState(0);
 
   useEffect(() => {
-    const section = root.current, page = sheet.current;
-    if (!section || !page) return;
-    const stage = window.matchMedia(STAGE), still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const section = root.current, page = sheet.current, stage = stageRef.current, end = endRef.current;
+    if (!section || !page || !stage || !end) return;
+    const wide = window.matchMedia(WIDE), phone = window.matchMedia(PHONE), still = window.matchMedia("(prefers-reduced-motion: reduce)");
     const panels = Array.from(page.children) as HTMLElement[];
     let frame = 0;
+    const inks: string[] = [];
+    /** Writes only what changed: a new --p redraws every line of its panel. */
+    const ink = (i: number, p: number) => { const v = p.toFixed(2); if (inks[i] !== v) panels[i].style.setProperty("--p", (inks[i] = v)); };
 
     const draw = () => {
       frame = 0;
       if (still.matches) {
         page.style.transform = "";
-        panels.forEach((p) => p.style.removeProperty("--p"));
+        panels.forEach((_, i) => ink(i, 1));
         return;
       }
-      const vh = window.innerHeight, top = section.getBoundingClientRect().top;
-      if (!stage.matches) {
+      const top = section.getBoundingClientRect().top;
+      if (!wide.matches && !phone.matches) {
         page.style.transform = "";
-        panels.forEach((p) => p.style.setProperty("--p", inkInView(p.getBoundingClientRect().top, vh).toFixed(3)));
+        panels.forEach((p, i) => ink(i, inkInView(p.getBoundingClientRect().top, window.innerHeight)));
         return;
       }
-      const vw = document.documentElement.clientWidth, track = section.offsetHeight - vh;
+      const vh = stage.clientHeight, vw = document.documentElement.clientWidth, foot = rail.current?.offsetHeight ?? 0, track = section.offsetHeight - vh;
       const t = top > 0 ? -top / vh : Math.min(1, -top / track) * LAST;
-      const view: Box = { x: 40, y: HEADER + 16, w: vw - 80, h: vh - HEADER - RAIL - 24 };
+      const side = phone.matches ? 12 : 40, most = phone.matches ? 2 : 1.3;
+      const view: Box = { x: side, y: HEADER + 12, w: vw - side * 2, h: vh - HEADER - foot - 20 };
       const boxes = panels.map((p) => ({ x: p.offsetLeft, y: p.offsetTop, w: p.offsetWidth, h: p.offsetHeight }));
-      // The last shot leaves the left third free for the closing words.
-      const all = frameShot({ x: 0, y: 0, w: page.offsetWidth, h: page.offsetHeight }, { ...view, x: vw * 0.38, w: vw * 0.62 - 40 });
-      const shot = shotAt([...boxes.map((b) => frameShot(b, view)), all], t);
+      // The last shot leaves room for the closing words: beside the page, or under it on phones.
+      const room = phone.matches ? { ...view, h: Math.max(90, end.offsetTop - HEADER - 32) } : { ...view, x: vw * 0.38, w: vw * 0.62 - 40 };
+      const all = frameShot({ x: 0, y: 0, w: page.offsetWidth, h: page.offsetHeight }, room);
+      const shot = shotAt([...boxes.map((b) => frameShot(b, view, most)), all], t);
       page.style.transform = `translate(${shot.x.toFixed(1)}px, ${shot.y.toFixed(1)}px) scale(${shot.s.toFixed(4)})`;
-      panels.forEach((p, i) => p.style.setProperty("--p", inkAt(i, t).toFixed(3)));
+      panels.forEach((_, i) => ink(i, inkAt(i, t)));
       setStep(Math.round(Math.max(0, t)));
     };
     const ask = () => { frame ||= requestAnimationFrame(draw); };
     draw();
     window.addEventListener("scroll", ask, { passive: true });
     window.addEventListener("resize", ask);
-    stage.addEventListener("change", ask);
+    wide.addEventListener("change", ask);
+    phone.addEventListener("change", ask);
     still.addEventListener("change", ask);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", ask);
       window.removeEventListener("resize", ask);
-      stage.removeEventListener("change", ask);
+      wide.removeEventListener("change", ask);
+      phone.removeEventListener("change", ask);
       still.removeEventListener("change", ask);
     };
   }, []);
@@ -71,12 +83,12 @@ export function ComicStrip() {
     const section = root.current;
     if (!section) return;
     const top = section.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: top + ((section.offsetHeight - window.innerHeight) * i) / LAST, behavior: "smooth" });
+    window.scrollTo({ top: top + ((section.offsetHeight - (stageRef.current?.clientHeight ?? window.innerHeight)) * i) / LAST, behavior: "smooth" });
   };
 
   return (
     <section ref={root} className={styles.strip} style={{ "--steps": LAST } as CSSProperties} aria-labelledby="story-title" data-end={step >= LAST || undefined}>
-      <div className={styles.stage}>
+      <div ref={stageRef} className={styles.stage}>
         <h2 id="story-title" className="u-sr">The story of one report, in six panels</h2>
         <ol ref={sheet} className={styles.page}>
           {PANELS.map((p, i) => (
@@ -86,14 +98,14 @@ export function ComicStrip() {
             </li>
           ))}
         </ol>
-        <div className={styles.end}>
+        <div ref={endRef} className={styles.end}>
           <p className={styles.endTitle}>One bug, start to finish.</p>
           <p>Every panel is a step your team can look up later: who did it, when, and how it was checked. Including the fix that failed.</p>
           <div className="u-row"><ButtonLink href="/workspace/new" size="lg" kind="deep">Start a private program</ButtonLink><ButtonLink href="/learn/teams" size="lg" kind="plain" trail="arrow">Guide for teams</ButtonLink></div>
         </div>
-        <nav className={styles.rail} aria-label="Panels">
-          {PANELS.map((p, i) => <button key={p.short} type="button" aria-current={step === i ? "step" : undefined} data-past={step > i || undefined} onClick={() => goTo(i)}><i aria-hidden="true" />{p.short}</button>)}
-          <button type="button" aria-current={step >= LAST ? "step" : undefined} onClick={() => goTo(LAST)}><i aria-hidden="true" />Whole page</button>
+        <nav ref={rail} className={styles.rail} aria-label="Panels">
+          {PANELS.map((p, i) => <button key={p.short} type="button" aria-current={step === i ? "step" : undefined} data-past={step > i || undefined} onClick={() => goTo(i)}><i aria-hidden="true" /><span>{p.short}</span></button>)}
+          <button type="button" aria-current={step >= LAST ? "step" : undefined} onClick={() => goTo(LAST)}><i aria-hidden="true" /><span>Whole page</span></button>
         </nav>
       </div>
     </section>

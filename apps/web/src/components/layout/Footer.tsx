@@ -5,9 +5,9 @@ import { Icon, Mark } from "@/components/ui/Icon";
 import styles from "@/components/site/site.module.css";
 
 const INDEX = [
-  { title: "I found something", links: [["Find a program", "/programs"], ["Get back to a report", "/report/restore"], ["Guide for researchers", "/learn"]] },
+  { title: "I found something", links: [["Find a program", "/programs"], ["Get back to a report", "/report/restore"], ["Guide for researchers", "/learn"], ["The field guide", "/guide"]] },
   { title: "I run a program", links: [["Start a program", "/workspace/new"], ["Guide for teams", "/learn/teams"], ["Sign in", "/auth/login"]] },
-  { title: "About us", links: [["What we can read", "/#security"], ["Our security.txt", "/.well-known/security.txt"], ["CVSS calculator", "/cvss"]] },
+  { title: "About us", links: [["What we can read", "/security"], ["Report a hole in ours", "/security#contact"], ["CVSS calculator", "/cvss"]] },
 ] as const;
 
 export function Footer() {
@@ -21,7 +21,7 @@ export function Footer() {
         {INDEX.map((row) => (
           <nav key={row.title} className={styles.index} aria-label={row.title}>
             <h2>{row.title}</h2>
-            {row.links.map(([label, href]) => <Link key={href} href={href} prefetch={href.startsWith("/.") ? false : undefined}>{label}</Link>)}
+            {row.links.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
             {row.title === "About us" && <LegalLinks />}
           </nav>
         ))}
