@@ -19,7 +19,7 @@ const { KEY, PASS } = state;
     await o.page.reload(); await o.page.getByRole('button', { name: 'Reports are locked. Unlock them' }).waitFor();
   });
   await check('names', 'a researcher who gave no name is "Researcher" to the team, never an address', async () => {
-    await o.go('/workspace?report=' + state.privDisplay); await o.see('From Researcher'); await o.page.getByRole('tab', { name: 'Conversation' }).click(); await o.page.locator('article').first().waitFor();
+    await o.go('/workspace?report=' + state.privDisplay); await o.page.locator('header dl > div', { hasText: /^From\s*Researcher$/ }).waitFor(); await o.page.getByRole('tab', { name: 'Conversation' }).click(); await o.page.locator('article').first().waitFor();
     eq((await o.page.locator('body').innerText()).includes('alex'), false);
   });
   await check('remove', 'removing a teammate asks for re-sealing and ends their access', async () => {
