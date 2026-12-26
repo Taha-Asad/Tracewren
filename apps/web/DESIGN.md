@@ -64,7 +64,8 @@ card is also lighter than the ground (`--c-nightCard`), since a shadow alone doe
   with one main action and quieter ways out, then the facts that are not on the cover. In one column the next step comes first. On phones the
   trace stays one line and names only the stop it is at.
 - **Program page**: scope, rules and time limits first. Then whom to ask (a soft coral card with the address) beside whom the program
-  thanks (names on wires with the wren on the first one). Problems are never invited by email there.
+  thanks: a contribution graph like GitHub's (`ThanksGraph`), one square a day in shades of `--c-good`, then the names month by month with a
+  pattern made from each name. On phones the graph scrolls sideways and opens at the newest name. Problems are never invited by email there.
 - **Small tables**: on phones, facts and time limits are tables with a heading row or one fact per line, never two columns of pairs.
   Addresses, file names and vectors go through `Breaks`, so they only continue on a new line after a separator.
 - **CVSS**: two groups of metrics on the left, a result panel with the calculation on the right.

@@ -208,4 +208,20 @@ describe("ProgramAcknowledgments (security.txt Acknowledgments target)", () => {
     renderWithMantine(<ProgramAcknowledgments slug="acme" organizationName="Acme" />);
     expect(await screen.findByText("The list could not be loaded.")).toBeInTheDocument();
   });
+
+  it("draws the graph: a square answers when pointed at, older years can be opened, long lists unfold", async () => {
+    const now = Date.now(), old = new Date().getFullYear() - 3;
+    const rows = [...Array.from({ length: 8 }, (_, i) => ({ name: `finder${i}`, acknowledgedAt: new Date(now).toISOString() })), { name: "veteran", acknowledgedAt: `${old}-06-15T12:00:00Z` }];
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(JSON.stringify(rows), { status: 200 }));
+    const { container } = renderWithMantine(<ProgramAcknowledgments slug="acme" organizationName="Acme" />);
+    expect(await screen.findByText("8 acknowledgments in the last 12 months")).toBeInTheDocument();
+    fireEvent.pointerOver(container.querySelector("[data-newest]")!);
+    expect(screen.getByText(/finder0, finder1/)).toBeInTheDocument();
+    expect(screen.queryByText("finder7")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show all 8" }));
+    expect(screen.getByText("finder7")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: String(old) }));
+    expect(screen.getByText(`1 acknowledgment in ${old}`)).toBeInTheDocument();
+    expect(screen.getByText("veteran")).toBeInTheDocument();
+  });
 });

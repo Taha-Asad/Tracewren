@@ -1,13 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { shortDate } from "@/lib/report-words";
-import { Breaks } from "@/components/ui/Breaks";
+import type { Thanks } from "@/lib/thanks-graph";
 import { ButtonLink } from "@/components/ui/Button";
-import { Mark } from "@/components/ui/Icon";
-import styles from "./programs.module.css";
-
-interface Thanks { name: string; acknowledgedAt: string }
+import { ThanksGraph } from "./ThanksGraph";
+import styles from "./thanks.module.css";
 
 /**
  * Target of the signed security.txt `Acknowledgments:` directive (FR-2.1): `/programs/<slug>#acknowledgments`.
@@ -25,17 +22,13 @@ export function ProgramAcknowledgments({ slug, organizationName, report }: { slu
   }, [slug]);
   const some = thanks && thanks.length > 0;
   return (
-    <section id="acknowledgments" className={`on-deep ${styles.wall}`} data-testid="program-acknowledgments">
-      <div className={styles.wallWords}>
+    <section id="acknowledgments" className={styles.thanks} data-testid="program-acknowledgments">
+      <header>
         <h2>Acknowledgments</h2>
-        <p>{some ? `${organizationName} thanks these researchers for reports that led to a fix.` : thanks === null ? "The list could not be loaded." : `Researchers that ${organizationName} publicly thanks are listed here. No one has been listed yet.`}</p>
-      </div>
-      {/* The names hang on wires, and the wren sits on the first one. */}
-      <div className={styles.wires}>
-        <Mark size={92} />
-        {some && <ul>{thanks.map((t) => <li key={`${t.name} ${t.acknowledgedAt}`}><strong><Breaks text={t.name} /></strong><small>{shortDate(t.acknowledgedAt)}</small></li>)}</ul>}
-        {report && <p className={styles.next}><span>{some ? "Your name could be next." : "Yours could be the first name."}</span><ButtonLink href={report} icon="lock">Report a problem</ButtonLink></p>}
-      </div>
+        <p>{some ? `${organizationName} thanks these researchers for reports that led to a fix.` : thanks === null ? "The list could not be loaded." : thanks === undefined ? "Loading the list." : `Researchers that ${organizationName} publicly thanks are listed here. No one has been listed yet.`}</p>
+      </header>
+      {thanks && <ThanksGraph thanks={thanks} />}
+      {report && <p className={styles.next}><span>{some ? "Your name could be next." : "Yours could be the first name."}</span><ButtonLink href={report} icon="lock">Report a problem</ButtonLink></p>}
     </section>
   );
 }
