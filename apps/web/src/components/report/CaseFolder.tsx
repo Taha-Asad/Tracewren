@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { severityOf, type SeverityName } from "@/components/ui/Bits";
 import { Track, type TrackState } from "@/components/ui/Track";
 import styles from "./folder.module.css";
@@ -37,7 +37,7 @@ export function CaseFolder({ id, program, title, facts, score, suggested, standi
           <h1>{title}</h1>
           <div className={styles.score} data-level={level}>
             <p>{scored ? <b>{score.toFixed(1)}</b> : null}<span>{scored ? level : "Not scored yet"}{scored && suggested && <small>Suggested</small>}</span></p>
-            <span className={styles.steps} aria-hidden="true">{[1, 2, 3, 4].map((n) => <i key={n} data-on={n <= LEVEL[level] ? "" : undefined} style={{ "--n": n } as CSSProperties} />)}</span>
+            <span className={styles.steps} aria-hidden="true">{[1, 2, 3, 4].map((n) => <i key={n} data-on={n <= LEVEL[level] ? "" : undefined} />)}</span>
           </div>
         </div>
         <dl className={styles.facts}>{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
