@@ -30,7 +30,7 @@ export function FindingTab({ report, body, organizationId, canWrite }: { report:
       {body.state === "locked" && <SealedPanel what="This report" />}
       {body.state === "opening" && <Loading>Opening the report on this device</Loading>}
       {body.state === "unreadable" && <NotForYourKey />}
-      {body.state === "plain" && <section className={`u-panel ${styles.finding}`} aria-labelledby="finding-title"><h2 id="finding-title" className="u-sr">The finding</h2><SafeMarkdown content={readableReportBody(body.text)} /></section>}
+      {body.state === "plain" && <section className={`u-panel ${styles.finding}`} aria-labelledby="finding-title"><h2 id="finding-title">What was found</h2><SafeMarkdown content={readableReportBody(body.text)} /></section>}
       <FilesPanel report={report} organizationId={organizationId} canWrite={canWrite} />
     </>
   );

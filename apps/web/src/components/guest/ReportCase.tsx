@@ -4,12 +4,13 @@ import { useState, type ReactNode } from "react";
 import { Textarea, TextInput } from "@mantine/core";
 import { Figure } from "@/components/figures/Figure";
 import { SealedFiles } from "@/components/files/SealedFiles";
+import { CaseFolder } from "@/components/report/CaseFolder";
 import { isFromResearcher } from "@/lib/attachments-client";
 import { SafeMarkdown } from "@/components/SafeMarkdown";
 import { Note, Pairs, Severity, severityOf, StatePanel } from "@/components/ui/Bits";
+import { Breaks } from "@/components/ui/Breaks";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { Track } from "@/components/ui/Track";
 import { useKeySession, useSealed, type SealedText } from "@/components/workspace/key-session";
 import { readableReportBody } from "@/lib/report-body";
 import { isClosed, problemKind, shortDate, shortTime, stateWords, trackOf } from "@/lib/report-words";
@@ -171,16 +172,12 @@ export function ReportCase({ c, unlock, access }: ReportCaseProps) {
 
   return (
     <div data-testid="guest-report-view">
-      <section className={styles.head}>
-        <div className={styles.title}>
-          <div>
-            <h1>{title.text || problemKind(report.operationalLabel)}</h1>
-            <div className={styles.meta}><span className="u-mono">{report.displayId || report.id.slice(0, 8)}</span>{report.program.name && <span>{report.program.name}</span>}{report.assetScope && <span className="u-break">{report.assetScope}</span>}{shortDate(report.createdAt) && <span>Reported {shortDate(report.createdAt)}</span>}</div>
-          </div>
-          <Severity level={severityOf(score)} score={score} suggested={score !== null && (report.cvssHistory ?? []).length === 0} />
-        </div>
-        <Track {...trackOf(report.state, failed)} notes={[shortDate(report.createdAt), null, report.remediations?.[0]?.deployedVersion, null, closed ? stateWords(report.state) : null]} />
-      </section>
+      <CaseFolder
+        id={report.displayId || report.id.slice(0, 8)} program={report.program.name} title={title.text || problemKind(report.operationalLabel)}
+        facts={[["System", report.assetScope && <span className="u-mono"><Breaks text={report.assetScope} /></span>], ["Kind of problem", problemKind(report.operationalLabel)], ["Reported", shortDate(report.createdAt)]]}
+        score={score} suggested={score !== null && (report.cvssHistory ?? []).length === 0} standing={stateWords(report.state)}
+        track={trackOf(report.state, failed)} notes={[shortDate(report.createdAt), null, report.remediations?.[0]?.deployedVersion]}
+      />
 
       {c.error && <div style={{ marginBottom: 20 }}><Note kind="bad" title="That did not go through">{c.error}</Note></div>}
       {c.notice && <div style={{ marginBottom: 20 }}><Note kind="ok" title={c.notice} /></div>}

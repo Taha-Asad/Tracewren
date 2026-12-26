@@ -58,8 +58,15 @@ card is also lighter than the ground (`--c-nightCard`), since a shadow alone doe
 - **Workspace**: 248 px navy sidebar (workspace, sections, person) and a sticky bar that says where you are, with
   search, key state and notifications. Below 1024 px the sidebar becomes a drawer.
 - **Reports queue**: one table, grouped by who has to act. Below 1240 px each row becomes a stacked entry.
-- **Report**: header band with identity and lifecycle, tabs, then a wide reading column and a 340 px rail with the
-  next step and the facts. In one column the next step comes first, then the report, then the facts.
+- **Report**: a case folder (`components/report/CaseFolder`), the same for the team and the researcher. The ear carries the number and
+  the program; the navy cover carries the title, the score, a line of facts, where the report stands and its trace. The team's tabs are dividers
+  along the bottom edge, and the open one has the colour of the page. Below it a wide reading column and a 340 px rail: the next step
+  with one main action and quieter ways out, then the facts that are not on the cover. In one column the next step comes first. On phones the
+  trace stays one line and names only the stop it is at.
+- **Program page**: scope, rules and time limits first. Then whom to ask (a soft coral card with the address) beside whom the program
+  thanks (names on wires with the wren on the first one). Problems are never invited by email there.
+- **Small tables**: on phones, facts and time limits are tables with a heading row or one fact per line, never two columns of pairs.
+  Addresses, file names and vectors go through `Breaks`, so they only continue on a new line after a separator.
 - **CVSS**: two groups of metrics on the left, a result panel with the calculation on the right.
 - **Public pages**: about 60% words, 40% diagrams that explain a process.
 - **Landing page**: the exception to the quiet rules, on purpose. One bug's story as a line-art comic on a night ground

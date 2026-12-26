@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import { Drawer } from "@mantine/core";
 import { Figure } from "@/components/figures/Figure";
-import { Note, Severity, severityOf, StatePanel } from "@/components/ui/Bits";
+import { CaseFolder } from "@/components/report/CaseFolder";
+import { Note, StatePanel } from "@/components/ui/Bits";
+import { Breaks } from "@/components/ui/Breaks";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { Track } from "@/components/ui/Track";
-import { isClosed, shortDate, shortTime, stateWords, trackOf } from "@/lib/report-words";
+import { isClosed, problemKind, shortDate, shortTime, stateWords, trackOf } from "@/lib/report-words";
 import { useSealed } from "../key-session";
 import { nextClock } from "../queue";
 import type { Membership, UserProfile } from "../types";
@@ -66,19 +67,19 @@ export function ReportView({ reportId, tab, org, user, data, onTab, onBack }: Re
   return (
     <>
       <div className={styles.back}><Button kind="plain" icon="back" onClick={onBack}>All reports</Button></div>
-      <header className={styles.head}>
-        <div className={styles.title}>
-          <h1>{titleWords(title)}</h1>
-          <p className={styles.meta}><span className="u-mono">{report.id}</span><span>{report.programName || report.programSlug}</span><span>From {report.reporter}</span><span>Arrived {shortTime(report.createdAt) ?? "on an unknown date"}</span></p>
-        </div>
-        <div className={styles.standing}>
-          <strong>{stateWords(report.state)}</strong>
-          <Severity level={severityOf(score)} score={score} suggested={suggested} />
-          {clock && <span className={styles.clock} data-late={clock.overdue ? "" : undefined} data-soon={clock.dueSoon ? "" : undefined}><Icon name={clock.overdue ? "warn" : "clock"} size={16} />{clock.text}</span>}
-        </div>
-        <Track {...trackOf(report.state, failed)} notes={[shortDate(report.createdAt), null, detail.fix?.deployedVersion, null, closed ? stateWords(report.state) : null]} />
-      </header>
-      <ReportTabs here={here} onTab={onTab} />
+      <CaseFolder
+        id={report.id} program={report.programName || report.programSlug} title={titleWords(title)}
+        facts={[
+          ["System", report.targetAsset ? <span className="u-mono"><Breaks text={report.targetAsset} /></span> : "Not given"],
+          ["Kind of problem", problemKind(report.operationalLabel)],
+          ["From", report.reporter],
+          ["Arrived", shortTime(report.createdAt) ?? "On an unknown date"],
+        ]}
+        score={score} suggested={suggested} standing={stateWords(report.state)}
+        aside={clock && <span className={styles.clock} data-late={clock.overdue ? "" : undefined} data-soon={clock.dueSoon ? "" : undefined}><Icon name={clock.overdue ? "warn" : "clock"} size={18} />{clock.text}</span>}
+        track={trackOf(report.state, failed)} notes={[shortDate(report.createdAt), null, detail.fix?.deployedVersion]}
+        dividers={<ReportTabs here={here} onTab={onTab} />}
+      />
 
       <div className={styles.cols}>
         <div id="report-panel" role="tabpanel" aria-labelledby={`tab-${here}`}>

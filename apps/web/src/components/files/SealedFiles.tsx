@@ -37,6 +37,9 @@ export interface SealedFilesProps {
   bare?: boolean;
 }
 
+/** The ending of a file name, when it is short enough to be one. */
+const kindOfFile = (name?: string | null) => name?.match(/\.([a-z0-9]{1,4})$/i)?.[1].toUpperCase() ?? null;
+
 interface Message { group: string; kind: "ok" | "bad"; title: string; text?: string }
 
 /** FR-3.5b: files are sealed here before upload and opened here after download, once their fingerprint matches. */
@@ -102,7 +105,7 @@ export function SealedFiles({ list, groups, version, onLocked, bare }: SealedFil
               <ul className={styles.files}>
                 {mine.map(({ file: f, name }) => (
                   <li key={f.id}>
-                    <Icon name="file" />
+                    <span className={styles.tile} aria-hidden="true">{kindOfFile(name) ?? <Icon name={name ? "file" : "lock"} />}</span>
                     <span className="u-break">{name || "Sealed file"}<small>{[formatBytes(f.fileBytes), shortTime(f.createdAt), g.tag?.(f)].filter(Boolean).join(", ")}</small></span>
                     {f.downloadUrl ? <button type="button" className="u-iconbtn" disabled={busy !== null} aria-label={`Open ${name || "sealed file"}`} onClick={() => open(g.id, f)}>{busy === f.id ? <span className="u-spin" aria-hidden="true" /> : <Icon name="download" />}</button> : <span className="u-sm u-soft">No access</span>}
                   </li>

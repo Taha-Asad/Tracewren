@@ -67,6 +67,11 @@
   --c-sevHigh: #B4551F;
   --c-sevMedium: #A9781A;
   --c-sevLow: #315F8C;
+  /* The same four on navy, in both themes */
+  --c-sevCriticalDeep: #E77878;
+  --c-sevHighDeep: #E39058;
+  --c-sevMediumDeep: #D8AE52;
+  --c-sevLowDeep: #86B1DB;
 
   /* The only gradient: the severity scale, placed on the standard's limits 4, 7 and 9 */
   --g-severity: linear-gradient(90deg, var(--c-sevLow) 0%, var(--c-sevLow) 22%, var(--c-sevMedium) 48%, var(--c-sevHigh) 74%, var(--c-sevCritical) 92%);

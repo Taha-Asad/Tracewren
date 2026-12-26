@@ -1,3 +1,4 @@
+import { Breaks } from "@/components/ui/Breaks";
 import { Icon } from "@/components/ui/Icon";
 import styles from "@/components/intake/intake.module.css";
 
@@ -11,7 +12,7 @@ function ScopeList({ title, rows, empty, no }: { title: string; rows: string[]; 
     <section className="u-panel">
       <h2 style={{ fontSize: "var(--type-h3)" }}>{title}</h2>
       {rows.length === 0 ? <p className="u-soft" style={{ marginTop: 10 }}>{empty}</p> : (
-        <ul className={styles.scope} data-no={no ? "" : undefined}>{rows.map((asset) => <li key={asset} className="u-mono"><Icon name={no ? "x" : "check"} size={18} weight={2} />{asset}</li>)}</ul>
+        <ul className={styles.scope} data-no={no ? "" : undefined}>{rows.map((asset) => <li key={asset} className="u-mono"><Icon name={no ? "x" : "check"} size={18} weight={2} /><span><Breaks text={asset} /></span></li>)}</ul>
       )}
     </section>
   );

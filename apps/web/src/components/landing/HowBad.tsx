@@ -43,6 +43,7 @@ export function HowBad() {
             </fieldset>
           ))}
         </div>
+        <p className={styles.columns} aria-hidden="true"><span>Severity</span><span>First reply</span><span>Fix</span></p>
         <ul className={styles.levels} aria-label="Time allowed for each severity">
           {LEVELS.map(([name, from, range]) => { const t = targetsFor(from); return (
             <li key={name} data-here={(!nothing && name === level) || undefined}>

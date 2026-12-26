@@ -33,7 +33,7 @@ async function register(p, email) {
   });
   const v = await person('visitor', { fresh: true });
   await check('G-23', 'public program page shows contact, targets from the server and scope', async () => {
-    await v.go('/programs/northstar'); await v.see('security@northstar.test'); await v.see('Reply in 48 hours, fix in 14 days'); await v.see('status.northstar.test'); await v.see(/No one has been listed yet/); await v.shot('public-program');
+    await v.go('/programs/northstar'); await v.see('security@northstar.test'); await v.page.getByRole('row', { name: 'Critical 48 hours 14 days' }).waitFor(); await v.see('status.northstar.test'); await v.see(/No one has been listed yet/); await v.shot('public-program');
   });
   await check('G-05', 'published Terms are readable and linked in the footer', async () => { await v.page.getByRole('contentinfo').getByRole('link', { name: 'Terms of Use' }).click(); await v.see('Version test-1'); });
   await check('private', 'owner opens an invitation-only program', async () => {

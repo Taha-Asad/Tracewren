@@ -17,6 +17,7 @@
 .asks label { position: relative; cursor: pointer; } .asks input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; } .asks label span { display: flex; align-items: center; min-height: 46px; padding: 6px 14px; border-radius: 12px; font-size: var(--type-ui); font-weight: 500; line-height: 1.25; transition: background-color var(--t-state), color var(--t-state); }
 .asks label:hover span { background: color-mix(in srgb, var(--c-onWashi) 9%, transparent); } .asks input:checked + span { background: var(--c-onWashi); color: var(--c-washi); } .asks input:focus-visible + span { outline: 3px solid var(--c-seal); outline-offset: -4px; }
 
+.columns { display: none; }
 .levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 12px 0 0; border-top: 1px solid var(--rule); list-style: none; } .levels li { padding: 14px 24px; border-radius: 14px; transition: background-color var(--t-swipe); } .levels li[data-here] { background: var(--c-washi); }
 .levels li > p { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; } .levels :global(.u-sev) { min-height: 32px; margin-left: -10px; padding: 0 10px; border-radius: 8px; font-size: 1.0625rem; font-weight: 600; } .levels :global(.u-sev), .levels :global(.u-sev) * { color: inherit; } .levels li[data-here] :global(.u-sev) { background: var(--c-accent); color: var(--c-onAccent); } .levels li[data-here] :global(.u-sev .u-sev-bars) { color: var(--c-onAccent); } .levels :global(.u-sev-bars i) { background: color-mix(in srgb, currentColor 25%, transparent); } .levels :global(.u-sev-bars i[data-on]) { background: currentColor; }
 .levels small { font-size: var(--type-small); } .levels dl { margin: 8px 0 0; } .levels dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; } .levels dd { margin: 0; font-weight: 600; }
@@ -41,9 +42,10 @@
   .sheet { padding: 6px 14px; border-radius: 20px; } .asks fieldset { padding: 16px 0; } .asks legend { padding: 0 0 10px; }
   .asks fieldset > div { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 4px; border-radius: 14px; background: var(--c-washi); } .asks fieldset > div:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .asks label { display: grid; } .asks label span { justify-content: center; padding: 6px 4px; border-radius: 10px; text-align: center; text-wrap: balance; }
-  .levels { grid-template-columns: minmax(0, 1fr); padding: 8px 0; } .levels li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-inline: -8px; padding: 10px 8px; }
-  .levels li > p { display: grid; justify-items: start; gap: 0; } .levels :global(.u-sev) { min-height: 28px; margin-left: 0; padding: 0; } .levels li[data-here] :global(.u-sev) { padding: 0 8px; }
-  .levels dl { display: grid; grid-template-columns: 76px 68px; gap: 8px; margin: 0; } .levels dl > div { display: block; padding: 0; } .levels dt { font-size: var(--type-small); }
+  .columns { display: grid; padding: 16px 0 8px; border-top: 1px solid var(--rule); border-bottom: 2px solid var(--c-onWashi); font-size: var(--type-small); font-weight: 600; } .columns, .levels li { grid-template-columns: minmax(0, 1fr) 84px 76px; gap: 8px; }
+  .levels { grid-template-columns: minmax(0, 1fr); padding: 0; border: 0; } .levels li { display: grid; align-items: center; margin-inline: -14px; padding: 12px 14px; border-radius: 0; } .levels li + li { border-top: 1px solid var(--rule); } .levels li:last-child { border-radius: 0 0 14px 14px; }
+  .levels li > p { display: grid; justify-items: start; gap: 2px; } .levels :global(.u-sev) { min-height: 28px; margin-left: 0; padding: 0; } .levels li[data-here] :global(.u-sev) { padding: 0 8px; }
+  .levels dl { display: contents; } .levels dl > div { display: block; padding: 0; font-variant-numeric: tabular-nums; } .levels dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .more :global(.u-btn) { width: 100%; }
 }
-@media (max-width: 379px) { .asks label span { padding-inline: 2px; font-size: var(--type-small); } }
+@media (max-width: 379px) { .columns, .levels li { grid-template-columns: minmax(0, 1fr) 76px 66px; gap: 6px; } .columns, .levels dl > div { font-size: 0.875rem; } .levels :global(.u-sev) { gap: 6px; font-size: 1rem; } .asks label span { padding-inline: 2px; font-size: var(--type-small); } }

@@ -5,11 +5,14 @@ import { useParams } from "next/navigation";
 import { ProgramMissing } from "@/components/intake/ReportForm";
 import styles from "@/components/intake/intake.module.css";
 import { ProgramAcknowledgments } from "@/components/programs/ProgramAcknowledgments";
+import { ProgramContact } from "@/components/programs/ProgramContact";
+import { ProgramLimits } from "@/components/programs/ProgramLimits";
+import programs from "@/components/programs/programs.module.css";
 import { ProgramScopeTables } from "@/components/programs/ProgramScopeTables";
 import { SecurityTxtVerificationCard } from "@/components/programs/SecurityTxtVerificationCard";
 import { SafeMarkdown } from "@/components/SafeMarkdown";
 import { SitePage } from "@/components/site/SitePage";
-import { Note, Pairs } from "@/components/ui/Bits";
+import { Note } from "@/components/ui/Bits";
 import { ButtonLink } from "@/components/ui/Button";
 import { openProgram } from "@/lib/open-program";
 import type { PublicProgram } from "@/lib/public-programs";
@@ -51,19 +54,12 @@ export default function ProgramPage() {
         </div>
         <div>
           {program.visibility === "PUBLIC" ? <SecurityTxtVerificationCard slug={program.slug} /> : <Note kind="lock" title="A private program">Only researchers it invited can see this page. Do not share what is on it.</Note>}
-          <section className="u-stack">
-            <h2 style={{ fontSize: "var(--type-h4)" }}>What to expect</h2>
-            <Pairs rows={(program.targets ?? []).map((t) => [t.severity[0] + t.severity.slice(1).toLowerCase(), `Reply in ${t.firstReplyHours > 72 ? `${t.firstReplyHours / 24} days` : `${t.firstReplyHours} hours`}, fix in ${t.fixDays} days`])} />
-            <p className="u-sm u-soft">These targets are the same for every program. Rewards, if any, are set and paid by the program.</p>
-          </section>
-          {program.contactEmail && (
-            <section className="u-stack">
-              <h2 style={{ fontSize: "var(--type-h4)" }}>Questions</h2>
-              <p className="u-sm u-soft">Write to <a href={`mailto:${program.contactEmail}`}>{program.contactEmail}</a> about the rules. Send problems you found as a report, never by email.</p>
-            </section>
-          )}
-          {program.visibility === "PUBLIC" && <ProgramAcknowledgments slug={program.slug} organizationName={org?.name || program.name} />}
+          <ProgramLimits targets={program.targets ?? []} />
         </div>
+      </div>
+      <div className={programs.people}>
+        {program.contactEmail && <ProgramContact email={program.contactEmail} report={program.submissionsPaused ? undefined : report} />}
+        {program.visibility === "PUBLIC" && <ProgramAcknowledgments slug={program.slug} organizationName={org?.name || program.name} report={program.submissionsPaused ? undefined : report} />}
       </div>
     </SitePage>
   );

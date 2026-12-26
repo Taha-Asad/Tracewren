@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Textarea } from "@mantine/core";
 import { Note } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
+import { Icon, type IconName } from "@/components/ui/Icon";
 import { shortDate, stateWords } from "@/lib/report-words";
 import { RecordInternalVerificationModal } from "../modals/RecordInternalVerificationModal";
 import type { ReportItem } from "../types";
@@ -34,6 +35,8 @@ const HEAD: Record<string, [string, string]> = {
   RETEST_PENDING: ["Waiting for the retest.", "The researcher is testing the live fix. Your team can also test it."],
 };
 
+const ICON: Record<string, IconName> = { NEW: "eye", TRIAGING: "scope", NEED_MORE_INFO: "clock", ACCEPTED: "commit", FIX_PROPOSED: "globe", RETEST_PENDING: "retry" };
+
 /** One card that always answers "what now?", whoever's move it is. */
 export function NextStepCard({ report, reports, organizationId, userName, isOwner, canWrite, fix, onChanged, onTransitioned }: NextStepCardProps) {
   const [open, setOpen] = useState<"fix" | "deploy" | "verify" | "cancel" | null>(null);
@@ -59,8 +62,8 @@ export function NextStepCard({ report, reports, organizationId, userName, isOwne
   };
 
   return (
-    <section className={`u-panel ${styles.stack}`} aria-label="Next step">
-      <div><h2 style={{ fontSize: "var(--type-h3)" }}>{title}</h2><p className="u-soft" style={{ marginTop: 6 }}>{text}{state === "RETEST_PENDING" && shortDate(report.retestTimeoutDue) && ` Until ${shortDate(report.retestTimeoutDue)}.`}</p></div>
+    <section className={`u-panel ${styles.stack} ${styles.next}`} aria-label="Next step">
+      <div className={styles.nextHead}><span><Icon name={ICON[state] ?? "check"} size={22} /></span><h2>{title}</h2><p className="u-soft">{text}{state === "RETEST_PENDING" && shortDate(report.retestTimeoutDue) && ` Until ${shortDate(report.retestTimeoutDue)}.`}</p></div>
       {report.capacityDeadlinePaused && <Note kind="wait" title="Deadlines are paused.">Storage is full. They start again when there is space.</Note>}
       {!canWrite ? <p className="u-sm u-soft">Your role can read this report but not change it.</p> : (
         <>
