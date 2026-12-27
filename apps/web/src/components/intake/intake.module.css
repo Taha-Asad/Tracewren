@@ -9,6 +9,6 @@
 .bar { height: 8px; border-radius: var(--radius-xs); background: var(--c-line); overflow: hidden; } .bar i { display: block; height: 100%; border-radius: var(--radius-xs); background: var(--c-action); transform-origin: left; transition: transform var(--t-seal) var(--ease-out); }
 .sent { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: center; gap: 48px; padding: clamp(24px, 4vw, 56px); border: 1px solid var(--c-line); border-radius: var(--radius-lg); background: var(--c-white); } .sent > div { display: grid; gap: 18px; }
 
-.hero { padding-bottom: 28px; margin-bottom: 28px; border-bottom: 1px solid var(--c-lineStrong); } .hero > div { max-width: 760px; display: grid; gap: 16px; justify-items: start; }
+.hero { padding-block: clamp(8px, 2vw, 32px) clamp(36px, 4.4vw, 68px); margin-bottom: clamp(36px, 4.4vw, 68px); border-bottom: 1px solid var(--c-lineStrong); } .hero > div { max-width: 960px; display: grid; gap: 20px; justify-items: start; } .hero h1 { font-size: clamp(2.25rem, 1.5rem + 3.4vw, 4.25rem); line-height: 1.04; letter-spacing: -0.035em; text-wrap: balance; overflow-wrap: anywhere; }
 @media (max-width: 960px) { .cols, .sealing, .sent, .hero { grid-template-columns: 1fr; } .aside { position: static; } .sent > :global(.fig), .sealing > :global(.fig) { max-width: 320px; } }
 @media (max-width: 560px) { .pair { grid-template-columns: 1fr; } }

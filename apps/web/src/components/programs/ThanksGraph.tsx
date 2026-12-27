@@ -21,7 +21,7 @@ function pattern(name: string): { cells: number[]; tone: number } {
 function Identicon({ name }: { name: string }) {
   const { cells, tone } = pattern(name);
   return (
-    <svg className={styles.face} data-tone={tone} viewBox="-1 -1 7 7" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
+    <svg className={styles.face} data-tone={tone} viewBox="0 0 5 5" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
       {cells.flatMap((i) => { const y = Math.floor(i / 3), x = i % 3; return [x, 4 - x].map((cx, side) => (side && cx === x ? null : <rect key={`${cx} ${y}`} x={cx} y={y} width="1" height="1" />)); })}
     </svg>
   );

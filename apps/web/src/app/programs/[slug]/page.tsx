@@ -46,15 +46,13 @@ export default function ProgramPage() {
         </div>
       </section>
       {program.visibility !== "PUBLIC" && <div className={programs.secret}><Note kind="lock" title="A private program">Only researchers it invited can see this page. Do not share what is on it.</Note></div>}
-      <div className={programs.sheet}>
+      <div className={programs.page}>
         <ProgramScopeTables inScope={program.inScope ?? []} outOfScope={program.outOfScope ?? []} />
         <SheetRow title="Their rules">
           {program.policyMarkdown ? <SafeMarkdown content={program.policyMarkdown} /> : <p className="u-soft">This program has not published its rules yet. Ask before you test anything.</p>}
         </SheetRow>
         <ProgramLimits targets={program.targets ?? []} />
         {program.visibility === "PUBLIC" && <SecurityTxtVerificationCard slug={program.slug} />}
-      </div>
-      <div className={programs.people}>
         {program.contactEmail && <ProgramContact email={program.contactEmail} report={program.submissionsPaused ? undefined : report} />}
         {program.visibility === "PUBLIC" && <ProgramAcknowledgments slug={program.slug} organizationName={org?.name || program.name} report={program.submissionsPaused ? undefined : report} />}
       </div>
