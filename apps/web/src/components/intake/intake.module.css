@@ -10,7 +10,5 @@
 .sent { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: center; gap: 48px; padding: clamp(24px, 4vw, 56px); border: 1px solid var(--c-line); border-radius: var(--radius-lg); background: var(--c-white); } .sent > div { display: grid; gap: 18px; }
 
 .hero { padding-bottom: 28px; margin-bottom: 28px; border-bottom: 1px solid var(--c-lineStrong); } .hero > div { max-width: 760px; display: grid; gap: 16px; justify-items: start; }
-.policy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 28px clamp(28px, 4vw, 56px); align-items: start; } .policy > div { display: grid; gap: 28px; min-width: 0; }
-.scope { margin: 10px 0 0; padding: 0; list-style: none; } .scope li { display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--c-line); overflow-wrap: anywhere; } .scope svg { color: var(--c-good); } .scope[data-no] svg { color: var(--c-bad); }
-@media (max-width: 960px) { .cols, .sealing, .sent, .policy, .hero { grid-template-columns: 1fr; } .aside { position: static; } .sent > :global(.fig), .sealing > :global(.fig) { max-width: 320px; } }
+@media (max-width: 960px) { .cols, .sealing, .sent, .hero { grid-template-columns: 1fr; } .aside { position: static; } .sent > :global(.fig), .sealing > :global(.fig) { max-width: 320px; } }
 @media (max-width: 560px) { .pair { grid-template-columns: 1fr; } }

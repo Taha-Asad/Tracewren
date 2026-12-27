@@ -9,6 +9,7 @@ import { ProgramContact } from "@/components/programs/ProgramContact";
 import { ProgramLimits } from "@/components/programs/ProgramLimits";
 import programs from "@/components/programs/programs.module.css";
 import { ProgramScopeTables } from "@/components/programs/ProgramScopeTables";
+import { SheetRow } from "@/components/programs/SheetRow";
 import { SecurityTxtVerificationCard } from "@/components/programs/SecurityTxtVerificationCard";
 import { SafeMarkdown } from "@/components/SafeMarkdown";
 import { SitePage } from "@/components/site/SitePage";
@@ -44,18 +45,14 @@ export default function ProgramPage() {
           <div className="u-row">{!program.submissionsPaused && <ButtonLink href={report} size="lg" icon="lock">Report a problem</ButtonLink>}<ButtonLink href="/learn" size="lg" kind="quiet">How reporting works</ButtonLink></div>
         </div>
       </section>
-      <div className={styles.policy}>
-        <div>
-          <ProgramScopeTables inScope={program.inScope ?? []} outOfScope={program.outOfScope ?? []} />
-          <section className="u-panel u-stack">
-            <h2 style={{ fontSize: "var(--type-h3)" }}>Their rules</h2>
-            {program.policyMarkdown ? <SafeMarkdown content={program.policyMarkdown} /> : <p className="u-soft">This program has not published its rules yet. Ask before you test anything.</p>}
-          </section>
-        </div>
-        <div>
-          {program.visibility === "PUBLIC" ? <SecurityTxtVerificationCard slug={program.slug} /> : <Note kind="lock" title="A private program">Only researchers it invited can see this page. Do not share what is on it.</Note>}
-          <ProgramLimits targets={program.targets ?? []} />
-        </div>
+      {program.visibility !== "PUBLIC" && <div className={programs.secret}><Note kind="lock" title="A private program">Only researchers it invited can see this page. Do not share what is on it.</Note></div>}
+      <div className={programs.sheet}>
+        <ProgramScopeTables inScope={program.inScope ?? []} outOfScope={program.outOfScope ?? []} />
+        <SheetRow title="Their rules">
+          {program.policyMarkdown ? <SafeMarkdown content={program.policyMarkdown} /> : <p className="u-soft">This program has not published its rules yet. Ask before you test anything.</p>}
+        </SheetRow>
+        <ProgramLimits targets={program.targets ?? []} />
+        {program.visibility === "PUBLIC" && <SecurityTxtVerificationCard slug={program.slug} />}
       </div>
       <div className={programs.people}>
         {program.contactEmail && <ProgramContact email={program.contactEmail} report={program.submissionsPaused ? undefined : report} />}

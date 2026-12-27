@@ -63,7 +63,8 @@ card is also lighter than the ground (`--c-nightCard`), since a shadow alone doe
   along the bottom edge, and the open one has the colour of the page. Below it a wide reading column and a 340 px rail: the next step
   with one main action and quieter ways out, then the facts that are not on the cover. In one column the next step comes first. On phones the
   trace stays one line and names only the stop it is at.
-- **Program page**: scope, rules and time limits first. Then whom to ask (a soft coral band with the address), and below it, over the full width, whom the program
+- **Program page**: one full-width sheet first: what may be tested beside what may not, then rules, time limits and the key check, each with its
+  title on the left (`SheetRow`) and no box of its own. Then whom to ask (a soft coral band with the address), and below it, over the full width, whom the program
   thanks: a contribution graph like GitHub's (`ThanksGraph`), one square a day in shades of `--c-good`, then the names month by month with a
   pattern made from each name. On phones the graph scrolls sideways and opens at the newest name. Problems are never invited by email there.
 - **Small tables**: on phones, facts and time limits are tables with a heading row or one fact per line, never two columns of pairs.

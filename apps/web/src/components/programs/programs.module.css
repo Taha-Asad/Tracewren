@@ -5,11 +5,21 @@
 .rows h3 { font-size: var(--type-ui-lg); overflow-wrap: anywhere; } .rows small { font-size: var(--type-small); color: var(--c-inkSoft); } .rows a > span { font-size: var(--type-small); }
 @media (max-width: 860px) { .rows a { grid-template-columns: 32px minmax(0, 1fr) 20px; gap: 4px 16px; padding-block: 16px; } .rows a > span { grid-column: 2; } .rows a > svg:last-child { grid-column: 3; grid-row: 1; } }
 
+/* What a researcher needs to know, on one sheet: what may be tested, then one part per question */
+.secret { margin-bottom: 20px; }
+.sheet { padding: clamp(24px, 3vw, 44px); border-radius: var(--radius-card); background: var(--c-white); box-shadow: var(--shadow-card); }
+.sheet h2 { font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.625rem); line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; }
+.both { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px clamp(32px, 5vw, 80px); } .both p { margin-top: 12px; }
+.scope { margin: 12px 0 0; padding: 0; list-style: none; } .scope li { display: flex; align-items: center; gap: 12px; min-height: 48px; padding-block: 10px; overflow-wrap: anywhere; } .scope li + li { border-top: 1px solid var(--c-line); } .scope svg { flex: none; color: var(--c-good); } .scope[data-no] svg { color: var(--c-bad); }
+.part { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px clamp(24px, 3vw, 48px); margin-top: clamp(24px, 2.6vw, 36px); padding-top: clamp(24px, 2.6vw, 36px); border-top: 1px solid var(--c-line); } .part > header { display: grid; gap: 10px; align-content: start; justify-items: start; } .part > div { display: flex; flex-direction: column; gap: 16px; min-width: 0; } .part > div > :not(table) { max-width: 75ch; }
+@media (max-width: 860px) { .part { grid-template-columns: minmax(0, 1fr); } } @media (max-width: 640px) { .both { grid-template-columns: minmax(0, 1fr); } }
+
 /* Time limits: a table at every width */
-.limits { display: grid; gap: 12px; } .limits h2 { font-size: var(--type-h3); } .limits table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; } .limits :is(th, td) { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--c-line); font-size: var(--type-small); text-align: left; white-space: nowrap; } .limits thead th { padding-block: 6px; font-size: var(--type-caption); font-weight: 500; color: var(--c-inkSoft); } .limits td { font-weight: 600; } .limits :is(th, td):last-child { padding-right: 0; }
+.limits { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; } .limits :is(th, td) { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--c-line); font-size: var(--type-small); text-align: left; white-space: nowrap; } .limits thead th { padding-top: 0; font-size: var(--type-caption); font-weight: 500; color: var(--c-inkSoft); } .limits td { font-weight: 600; } .limits :is(th, td):last-child { padding-right: 0; } .limits tbody tr:last-child > * { border-bottom: 0; }
+@media (max-width: 360px) { .sheet { padding-inline: 16px; } .limits :is(th, td) { padding-right: 8px; } }
 
 /* The people behind the program: whom to ask, and whom it thanks */
-.people { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: clamp(28px, 4vw, 56px); } .people > * { padding: clamp(24px, 3vw, 44px); border-radius: var(--radius-card); }
+.people { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 20px; } .people > * { padding: clamp(24px, 3vw, 44px); border-radius: var(--radius-card); }
 .contact { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; background: var(--c-accentSoft); color: var(--c-ink); }
 .stamp { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 16px; background: var(--c-accent); color: var(--c-onAccent); }
 .contact h2 { font-size: clamp(1.625rem, 1.3rem + 1.4vw, 2.375rem); line-height: 1.1; letter-spacing: -0.03em; text-wrap: balance; }
