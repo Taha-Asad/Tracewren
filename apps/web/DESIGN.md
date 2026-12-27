@@ -73,7 +73,7 @@ card is also lighter than the ground (`--c-nightCard`), since a shadow alone doe
   Four surfaces at most, never one inside another. No tab, type or button for something that does not exist. Problems are never invited by email.
 - **Pages of words** (`components/text/TextPage`: safe harbor, terms, privacy): a navy opening with one line drawing (`art.tsx`), then the text
   with its contents beside it (`SectionBar side`), which becomes the sliding bar below 961 px. Published documents are shown word for word;
-  their contents list comes from their own headings. A document that is not published yet says so and offers two pages to read meanwhile.
+  their contents list comes from their own headings. While a document is not published its page shows a draft (`content/legal-drafts.ts`) under a notice that it is not in effect.
 - **Small tables**: on phones, facts and time limits are tables with a heading row or one fact per line, never two columns of pairs.
   Addresses, file names and vectors go through `Breaks`, so they only continue on a new line after a separator.
 - **CVSS**: two groups of metrics on the left, a result panel with the calculation on the right.

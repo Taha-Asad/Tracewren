@@ -1,10 +1,6 @@
-"use client";
-
 import Link from "next/link";
-import { useLegalVersions } from "@/lib/legal";
 
-/** Footer links to the documents that are published. */
+/** Always in the footer. While a document is not published its page shows a draft and says so. */
 export function LegalLinks() {
-  const { terms, privacy } = useLegalVersions();
-  return <>{terms && <Link href="/terms">Terms of Use</Link>}{privacy && <Link href="/privacy">Privacy Policy</Link>}</>;
+  return <><Link href="/terms">Terms of Use</Link><Link href="/privacy">Privacy Policy</Link></>;
 }
