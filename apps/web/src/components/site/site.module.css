@@ -34,5 +34,6 @@
 
 .page { min-height: 100vh; display: flex; flex-direction: column; }
 .content { flex: 1; padding-block: calc(var(--header) + clamp(28px, 4vw, 48px)) clamp(48px, 6vw, 80px); }
+.wide { flex: 1; min-width: 0; }
 .plainPage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); align-items: center; gap: 48px; min-height: 60vh; } .plainPage > div { display: grid; justify-items: start; gap: 16px; }
 @media (max-width: 860px) { .plainPage { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 24px; } .plainPage > :global(.fig) { order: -1; max-width: min(240px, 100%); } }

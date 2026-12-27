@@ -6,7 +6,6 @@ import { Note } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
 import { formatFingerprint, verifySecurityTxtInBrowser, type BrowserVerificationResult } from "@/lib/security-txt";
 import { LoadingLine } from "@/components/ui/Loading";
-import { SheetRow } from "./SheetRow";
 
 interface PublicSecurityTxtRecord {
   slug: string;
@@ -90,7 +89,11 @@ export function SecurityTxtVerificationCard({ slug }: { slug: string }) {
   const fileUrl = `/api/v1/programs/${encodeURIComponent(slug)}/security.txt`;
 
   return (
-    <SheetRow title="Check their key" testId="security-txt-verification" beside={record && <span className="u-status" data-kind={SERVER_STATUS[record.status].kind}>{SERVER_STATUS[record.status].label}</span>}>
+    <section data-testid="security-txt-verification">
+      <div className="u-row u-between">
+        <h2>Check their key</h2>
+        {record && <span className="u-status" data-kind={SERVER_STATUS[record.status].kind}>{SERVER_STATUS[record.status].label}</span>}
+      </div>
       {state === "loading" && <LoadingLine>Loading signature details</LoadingLine>}
       {state === "missing" && <p className="u-soft">This program has not published a signed security.txt yet, so its contact details cannot be verified by signature.</p>}
       {state === "error" && <Note kind="wait" title="Signature details are unavailable right now." />}
@@ -123,6 +126,6 @@ export function SecurityTxtVerificationCard({ slug }: { slug: string }) {
           )}
         </>
       )}
-    </SheetRow>
+    </section>
   );
 }

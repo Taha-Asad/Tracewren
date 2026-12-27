@@ -63,11 +63,12 @@ card is also lighter than the ground (`--c-nightCard`), since a shadow alone doe
   along the bottom edge, and the open one has the colour of the page. Below it a wide reading column and a 340 px rail: the next step
   with one main action and quieter ways out, then the facts that are not on the cover. In one column the next step comes first. On phones the
   trace stays one line and names only the stop it is at.
-- **Program page**: no cards. Everything stands on the page itself; a thin line and space start each part, and its title is on the left
-  (`SheetRow`). Order: what may be tested beside what may not, rules, time limits, the key check, whom to ask (the address in large coral
-  letters), then whom the program thanks: a contribution graph like GitHub's (`ThanksGraph`), one square a day in shades of `--c-good`, and
-  the names month by month with a pattern made from each name. On phones the graph scrolls sideways and opens at the newest name.
-  Problems are never invited by email there.
+- **Program page** (`components/programs/page.module.css`): a navy opening from edge to edge (`ProgramHero`) with the program's name, whether its
+  domain is proven, and the way to report. On wide screens a board of squares shows the picture made from the program's name (`Identicon`), the same
+  way researchers get theirs; it lights up once. Below it `SectionBar` stays in view and marks the part being read. Then scope (one surface,
+  two halves), rules as open text and time limits, with one column beside them for contact and the key check. The thanks take the full width:
+  the count, a contribution graph like GitHub's (`ThanksGraph`) in shades of `--c-good`, and the names month by month.
+  Four surfaces at most, never one inside another. No tab, type or button for something that does not exist. Problems are never invited by email.
 - **Small tables**: on phones, facts and time limits are tables with a heading row or one fact per line, never two columns of pairs.
   Addresses, file names and vectors go through `Breaks`, so they only continue on a new line after a separator.
 - **CVSS**: two groups of metrics on the left, a result panel with the calculation on the right.

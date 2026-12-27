@@ -4,20 +4,3 @@
 .rows a:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); } .rows a:hover h3 { text-decoration: underline; text-underline-offset: 4px; }
 .rows h3 { font-size: var(--type-ui-lg); overflow-wrap: anywhere; } .rows small { font-size: var(--type-small); color: var(--c-inkSoft); } .rows a > span { font-size: var(--type-small); }
 @media (max-width: 860px) { .rows a { grid-template-columns: 32px minmax(0, 1fr) 20px; gap: 4px 16px; padding-block: 16px; } .rows a > span { grid-column: 2; } .rows a > svg:last-child { grid-column: 3; grid-row: 1; } }
-
-/* The program page has no cards. Everything stands on the page itself: a line and space start each part, its title is on the left. */
-.secret { margin-bottom: 28px; }
-.page { --part: clamp(36px, 4.4vw, 68px); } .page > * + * { margin-top: var(--part); padding-top: var(--part); border-top: 1px solid var(--c-line); }
-.page h2 { font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem); line-height: 1.15; letter-spacing: -0.03em; text-wrap: balance; }
-.both { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px clamp(32px, 6vw, 104px); } .both p { margin-top: 16px; }
-.scope { margin: 16px 0 0; padding: 0; list-style: none; } .scope li { display: flex; align-items: center; gap: 14px; min-height: 52px; padding-block: 10px; font-size: var(--type-ui-lg); overflow-wrap: anywhere; } .scope li + li { border-top: 1px solid var(--c-line); } .scope svg { flex: none; color: var(--c-good); } .scope[data-no] svg { color: var(--c-bad); }
-.part { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 20px clamp(32px, 5vw, 88px); } .part > header { display: grid; gap: 12px; align-content: start; justify-items: start; } .part > div { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; min-width: 0; } .part > div > :not(table) { max-width: 75ch; }
-@media (max-width: 860px) { .part { grid-template-columns: minmax(0, 1fr); } } @media (max-width: 640px) { .both { grid-template-columns: minmax(0, 1fr); } }
-
-/* Time limits: a table at every width */
-.limits { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; } .limits :is(th, td) { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--c-line); font-size: var(--type-small); text-align: left; white-space: nowrap; } .limits thead th { padding-top: 0; font-size: var(--type-caption); font-weight: 500; color: var(--c-inkSoft); } .limits td { font-weight: 600; } .limits :is(th, td):last-child { padding-right: 0; } .limits tbody tr:last-child > * { border-bottom: 0; }
-@media (max-width: 360px) { .limits :is(th, td) { padding-right: 8px; } }
-
-/* Whom to ask: the address itself is the largest thing in its part */
-.part .address { display: inline-flex; flex-wrap: wrap; align-items: center; max-width: 100%; min-height: 44px; font-size: clamp(1.375rem, 0.9rem + 2.2vw, 2.75rem); font-weight: 600; line-height: 1.15; letter-spacing: -0.03em; color: var(--c-accentInk); text-decoration-thickness: 2px; text-underline-offset: 0.18em; overflow-wrap: anywhere; } .part .address:hover { color: var(--c-ink); }
-.never { display: flex; align-items: flex-start; gap: 12px; line-height: 1.5; } .never svg { flex: none; margin-top: 3px; } .never a { font-weight: 600; text-underline-offset: 4px; }

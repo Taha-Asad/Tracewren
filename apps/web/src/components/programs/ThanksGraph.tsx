@@ -3,29 +3,11 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { graphDays, graphMonths, periods, within, type Period, type Thanks } from "@/lib/thanks-graph";
 import { Breaks } from "@/components/ui/Breaks";
+import { Identicon } from "./Identicon";
 import styles from "./thanks.module.css";
 
 const SHOWN = 6;
 const long = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-
-/** Which squares and which colour belong to a name. Always eight of the fifteen squares, so no picture is empty or solid. */
-function pattern(name: string): { cells: number[]; tone: number } {
-  let h = 2166136261;
-  const next = (n: number) => (h = Math.imul((h ^ n) ^ ((h ^ n) >>> 15), 2246822519) >>> 0);
-  for (const c of name) next(c.codePointAt(0) ?? 0);
-  const tone = next(1) % 4;
-  return { tone, cells: Array.from({ length: 15 }, (_, i) => ({ i, at: next(i) })).sort((x, y) => x.at - y.at).slice(0, 8).map((c) => c.i) };
-}
-
-/** A small symmetric picture made from the name, so the same name always has the same one. */
-function Identicon({ name }: { name: string }) {
-  const { cells, tone } = pattern(name);
-  return (
-    <svg className={styles.face} data-tone={tone} viewBox="0 0 5 5" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
-      {cells.flatMap((i) => { const y = Math.floor(i / 3), x = i % 3; return [x, 4 - x].map((cx, side) => (side && cx === x ? null : <rect key={`${cx} ${y}`} x={cx} y={y} width="1" height="1" />)); })}
-    </svg>
-  );
-}
 
 /** A year of thanks, one square a day, and below it who was thanked, month by month. */
 export function ThanksGraph({ thanks }: { thanks: Thanks[] }) {
@@ -47,7 +29,8 @@ export function ThanksGraph({ thanks }: { thanks: Thanks[] }) {
     if (box) box.scrollLeft = newest ? newest.offsetLeft - box.clientWidth * 0.7 : box.scrollWidth;
   }, [period, days]);
 
-  const count = `${list.length} ${list.length === 1 ? "acknowledgment" : "acknowledgments"} ${period === "recent" ? "in the last 12 months" : `in ${period}`}`;
+  const about = `${list.length === 1 ? "acknowledgment" : "acknowledgments"} ${period === "recent" ? "in the last 12 months" : `in ${period}`}`;
+  const count = `${list.length} ${about}`;
   const newest = days.findLast((d) => d.level > 0)?.key;
   const day = days.find((d) => d.key === picked);
   const point = (e: PointerEvent) => { const key = (e.target as HTMLElement).dataset.day; if (key) setPicked(key); };
@@ -61,7 +44,7 @@ export function ThanksGraph({ thanks }: { thanks: Thanks[] }) {
   return (
     <div className={styles.graph}>
       <div className={styles.bar}>
-        <h3>{count}</h3>
+        <h3><b>{list.length}</b> <span>{about}</span></h3>
         {thanks.length > within(thanks, "recent", today).length && (
           <div className={styles.years} role="group" aria-label="Period">
             {offered.map((p) => <button key={p} type="button" aria-pressed={p === period} onClick={() => { setChosen(p); setPicked(null); setAll(false); }}>{p === "recent" ? "12 months" : p}</button>)}
@@ -86,7 +69,7 @@ export function ThanksGraph({ thanks }: { thanks: Thanks[] }) {
           {months.map(([month, people]) => (
             <li key={month}>
               <h4>{month}</h4>
-              <ul>{people.map((t, i) => <li key={`${t.name} ${t.acknowledgedAt} ${i}`}><Identicon name={t.name} /><p><strong><Breaks text={t.name} /></strong><span>helped fix a problem</span></p><time dateTime={t.acknowledgedAt}>{new Date(t.acknowledgedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</time></li>)}</ul>
+              <ul>{people.map((t, i) => <li key={`${t.name} ${t.acknowledgedAt} ${i}`}><Identicon name={t.name} className={styles.face} /><p><strong><Breaks text={t.name} /></strong><span>helped fix a problem</span></p><time dateTime={t.acknowledgedAt}>{new Date(t.acknowledgedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</time></li>)}</ul>
             </li>
           ))}
         </ol>
