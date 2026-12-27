@@ -31,6 +31,13 @@
 .bar a::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--c-accent); transform: scaleX(0); transition: transform var(--t-page) var(--ease-out); } .bar [aria-current] { color: var(--c-ink); font-weight: 600; } .bar [aria-current]::after { transform: scaleX(1); }
 @media (min-width: 961px) { .bar { top: var(--header); } .bar[data-stuck]::before { content: ""; position: absolute; inset: auto 0 100%; height: var(--header); background: var(--c-white); } .bar [data-narrow] { display: none; } }
 
+/* The same parts as a list beside a long text */
+@media (min-width: 961px) {
+  .bar[data-side] { top: calc(var(--header) + 28px); z-index: 1; margin-top: clamp(48px, 5vw, 80px); background: none; box-shadow: none; } .bar[data-side]::before { content: none; }
+  .bar[data-side] > div { flex-direction: column; gap: 0; max-height: calc(100vh - var(--header) - 60px); padding: 0; overflow: hidden auto; box-shadow: inset 2px 0 0 var(--c-line); }
+  .bar[data-side] a { min-height: 44px; padding: 9px 12px 9px 20px; line-height: 1.35; } .bar[data-side] a::after { inset: 6px auto 6px 0; width: 3px; height: auto; border-radius: 0 3px 3px 0; transform: scaleY(0); } .bar[data-side] [aria-current]::after { transform: scaleY(1); }
+}
+
 .body { padding-block: clamp(32px, 4vw, 64px) clamp(56px, 6vw, 96px); } /* On top of the room the site keeps for its header: the section bar. */
 .body section[id] { scroll-margin-top: 86px; } @media (max-width: 960px) { .body section[id] { scroll-margin-top: 54px; } }
 .body h2 { font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem); line-height: 1.15; letter-spacing: -0.03em; text-wrap: balance; }

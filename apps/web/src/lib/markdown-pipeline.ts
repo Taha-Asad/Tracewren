@@ -71,3 +71,27 @@ export function markdownToSafeHast(markdown: string): Root {
   guardLinks(tree.children);
   return tree;
 }
+
+const wordsOf = (node: ElementContent | RootContent): string => (node.type === 'text' ? node.value : 'children' in node ? node.children.map((c) => wordsOf(c as ElementContent)).join('') : '');
+
+export interface TextOutline { tree: Root; parts: Array<{ id: string; label: string }> }
+
+/**
+ * A whole published document with a contents list. The ids are counted here and never taken from the text.
+ * A first heading that only repeats the page title is left out, and the headings then start at the top level.
+ */
+export function outlineMarkdown(markdown: string, title: string): TextOutline {
+  const tree = markdownToSafeHast(markdown);
+  const level = (n: RootContent) => (n.type === 'element' && /^h[1-6]$/.test(n.tagName) ? Number(n.tagName[1]) : 0);
+  const first = tree.children.find((n) => n.type === 'element');
+  if (first && level(first) === 1 && wordsOf(first).trim().toLowerCase() === title.toLowerCase()) tree.children.splice(tree.children.indexOf(first), 1);
+  const heads = tree.children.filter((n): n is Element => level(n) > 0);
+  const top = Math.min(...heads.map(level));
+  const parts: TextOutline['parts'] = [];
+  for (const h of heads) {
+    const own = level(h);
+    h.tagName = `h${own - top + 1}`;
+    if (own === top) { h.properties = { id: `part-${parts.length + 1}` }; parts.push({ id: `part-${parts.length + 1}`, label: wordsOf(h).trim() }); }
+  }
+  return { tree, parts: parts.filter((p) => p.label) };
+}
