@@ -190,6 +190,11 @@
     - Banners of invitation-only programs are read only by the team and admitted researchers. Setting and removing are in the audit log. Nobody checks what a picture shows.
     - `/safe-harbor` holds the standard terms: the disclose.io safe harbor text, word for word (CC0 1.0, commit 0a19d51 of disclose/dioterms). Until now programs without rules of their own said "Standard safe harbor terms applied." and no such text existed. The page now links it for them, including programs made before. A first version was adapted by an AI, which audit #192 blocked under the rule that AI must not write legal text (BYP-007). Taha chose the original text on 2026-12-27. A test compares the page with the unchanged file. It has not been reviewed by a lawyer.
     - The ranking counts the published thanks of one program. It is not points, levels or badges, so DEF-004 stays deferred. Only the chosen name is public, so equal names count as one person, and the ranking covers the 200 newest thanks the API returns. Pictures are made from the name; there is no upload for researchers yet.
+- **DEC-050 [PENDING-AUDIT] Drafts of the Privacy Policy and Terms of Use (SRS FR-1.7, BYP-007, 2026-12-27)**
+    - Taha asked for drafts on 2026-12-27, which is an exception to the rule that AI must not write legal text. It covers drafts only. The published text must still be approved by Taha or a lawyer.
+    - The drafts are shown only while nothing is published, under a notice that they are not in effect, were written with the help of AI and were not checked by a lawyer. They live in the web app, not in `apps/api/legal`, so nobody is asked to accept them and no acceptance is stored.
+    - The privacy draft says what the code does today, including what is missing: no automatic end date for data and no delete button. Each draft ends with what the owner still has to decide.
+    - The footer links to both pages at all times. BYP-007 stays open until an approved text is published.
 
 ---
 

@@ -19,14 +19,16 @@ describe("Published documents", () => {
     expect(screen.getByRole("heading", { level: 3, name: "Detail" })).not.toHaveAttribute("id");
     expect(screen.getByText("Hello.")).toBeInTheDocument();
     expect(screen.getByText("Version 3")).toBeInTheDocument();
+    expect(screen.queryByRole("note")).toBeNull();
     expect(document.querySelector("main script")).toBeNull();
   });
 
-  it("says so when nothing is published, and when it could not be loaded", async () => {
+  it("shows a marked draft when nothing is published, and says when it could not be loaded", async () => {
     answer({}, 404);
     const view = renderWithMantine(<LegalPage doc="privacy" title="Privacy Policy" />);
-    expect(await screen.findByText(/The Privacy Policy has not been published yet/)).toBeInTheDocument();
-    expect(within(screen.getByRole("main")).getByRole("link", { name: /What we can read/ })).toHaveAttribute("href", "/security");
+    expect(await screen.findByRole("note")).toHaveTextContent(/This is a draft and not in effect.*Nobody is asked to accept it/);
+    expect(screen.getByRole("heading", { level: 2, name: "9. Still to be decided" })).toBeInTheDocument();
+    expect(screen.queryByText(/^Version/)).toBeNull();
     view.unmount();
     answer({}, 500);
     renderWithMantine(<LegalPage doc="privacy" title="Privacy Policy" />);
