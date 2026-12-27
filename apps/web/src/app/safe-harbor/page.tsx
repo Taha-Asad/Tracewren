@@ -5,61 +5,45 @@ import { HarborArt } from "@/components/text/art";
 import { TextPage } from "@/components/text/TextPage";
 import styles from "@/components/text/text.module.css";
 
-export const metadata: Metadata = { title: "Standard safe harbor terms", description: "What a program promises researchers when it uses the standard terms, and what it expects of them." };
+export const metadata: Metadata = { title: "Standard safe harbor terms", description: "The disclose.io safe harbor text, for programs that use the standard terms." };
 
-/** Changing the wording changes what companies have promised: give it a new date, and tell the programs that use it. */
-const VERSION = "27 December 2026";
+/**
+ * SRS BR-2.4, DEC-049: the disclose.io text, word for word (CC0 1.0). Do not edit, shorten or explain it inside the section
+ * "terms": programs have promised exactly these words. The unchanged file is content/disclose-io-safe-harbor.en-US.md, and
+ * safe-harbor.spec.tsx compares the two.
+ */
+const SOURCE = "https://github.com/disclose/dioterms/blob/0a19d515c89e9905b15f280cfdcaf78d86cc5b32/terms/safe-harbor/en-US.md";
 
-const PARTS = [
-  { id: "promises", label: "What we promise" },
-  { id: "expectations", label: "What we expect of you" },
-  { id: "limits", label: "What these terms cannot do" },
+const POINTS: Array<{ icon: IconName; start: string; rest: string }> = [
+  { icon: "unlock", start: "Authorized concerning any applicable anti-hacking laws,", rest: "and we will not initiate or support legal action against you for accidental, good-faith violations of this policy;" },
+  { icon: "key", start: "Authorized concerning any relevant anti-circumvention laws,", rest: "and we will not bring a claim against you for circumvention of technology controls;" },
+  { icon: "file", start: "Exempt from restrictions in our Terms of Service (TOS) and/or Acceptable Usage Policy (AUP)", rest: "that would interfere with conducting security research, and we waive those restrictions on a limited basis; and" },
+  { icon: "check", start: "Lawful, helpful to the overall security of the Internet,", rest: "and conducted in good faith." },
 ];
 
-const PROMISES: Array<{ icon: IconName; title: string; text?: string }> = [
-  { icon: "unlock", title: "Authorized under anti-hacking laws.", text: "We will not start or support legal action against you for accidental, good-faith violations of the rules." },
-  { icon: "key", title: "Authorized under anti-circumvention laws.", text: "We will not bring a claim against you for getting around technical controls." },
-  { icon: "file", title: "Exempt from our own terms of use", text: "where they would get in the way of security research. We waive those restrictions for this work only." },
-  { icon: "check", title: "Lawful, helpful to the security of the internet, and done in good faith." },
-];
-
-const ASKS: Array<[IconName, string]> = [
-  ["scope", "Test only what the program lists as in scope."],
-  ["people", "Avoid harming people’s privacy, destroying data or interrupting the service."],
-  ["eye", "Look at no more data than you need to show the problem, and stop when you reach somebody’s personal data."],
-  ["clock", "Report what you find through the program’s page, and give the team time to fix it before you tell others."],
-  ["globe", "Follow the laws that apply to you."],
-];
-
-/** SRS BR-2.4: adapted from the disclose.io core terms, which are in the public domain (CC0 1.0). */
 export default function SafeHarborPage() {
   return (
     <TextPage
-      title="Standard safe harbor terms" art={<HarborArt />} parts={PARTS}
-      lead="A program that uses these terms makes the promises below to everybody who looks for security problems in good faith and keeps to its rules."
-      facts={<>Version of {VERSION}. “We” is the company that runs the program. “You” is the researcher.</>}
+      title="Standard safe harbor terms" art={<HarborArt />} parts={[{ id: "terms", label: "Safe Harbor" }, { id: "about", label: "About this text" }]}
+      lead="For programs that did not write terms of their own. This is the open text from disclose.io, word for word."
+      facts="English version of 5 July 2026"
     >
-      <section id="promises">
-        <h2>What we promise</h2>
-        <p>When you do research under our program’s rules, we consider it to be:</p>
+      <section id="terms">
+        <h2>Safe Harbor</h2>
+        <p>When conducting vulnerability research, according to this policy, we consider this research conducted under this policy to be:</p>
         <ul className={styles.promises}>
-          {PROMISES.map((p) => <li key={p.title}><Icon name={p.icon} size={30} /><div><strong>{p.title}</strong>{p.text}</div></li>)}
+          {POINTS.map((p) => <li key={p.start}><Icon name={p.icon} size={30} /><div><strong>{p.start}</strong> {p.rest}</div></li>)}
         </ul>
-        <p>If somebody else takes legal action against you and you kept to the rules, we will take steps to make known that you did.</p>
+        <p>You are expected, as always, to comply with all applicable laws. If legal action is initiated by a third party against you and you have complied with this policy, we will take steps to make it known that your actions were conducted in compliance with this policy.</p>
+        <p>If at any time you have concerns or are uncertain whether your security research is consistent with this policy, please submit a report through one of our Official Channels before going any further.</p>
+        <blockquote className={styles.paper}>Note that the Safe Harbor applies only to legal claims under the control of the organization participating in this policy, and that the policy does not bind independent third parties.</blockquote>
       </section>
-      <section id="expectations">
-        <h2>What we expect of you</h2>
-        <ul className={styles.asks}>{ASKS.map(([icon, text]) => <li key={text}><Icon name={icon} size={26} />{text}</li>)}</ul>
-        <p className={styles.ask}>Not sure whether something is allowed? Ask before you go further.</p>
-      </section>
-      <section id="limits" className={styles.paper}>
-        <h2>What these terms cannot do</h2>
-        <p>They cover only legal claims that the company itself controls. They do not bind other companies, such as its hosting provider, or public authorities. A program’s own scope and rules apply as well, and where a program wrote its own terms, those count instead of these.</p>
-      </section>
-      <footer className={styles.end}>
-        <p className="u-soft">Adapted from the <a href="https://github.com/disclose/dioterms" target="_blank" rel="noopener noreferrer">disclose.io terms</a>, which are free for everyone to use (CC0 1.0). This page is not legal advice.</p>
+      <section id="about">
+        <h2>About this text</h2>
+        <p>The company that runs the program is the one speaking above, not us. Its scope and rules are on its program page, and reports are sent from there.</p>
+        <p>The words come from the <a href={SOURCE} target="_blank" rel="noopener noreferrer">disclose.io terms</a>, which everyone may use (CC0 1.0). We changed only how they look. This section is not part of the terms, and nothing on this page is legal advice.</p>
         <div className="u-row"><ButtonLink href="/programs">Find a program</ButtonLink><ButtonLink href="/learn" kind="quiet">Guide for researchers</ButtonLink></div>
-      </footer>
+      </section>
     </TextPage>
   );
 }

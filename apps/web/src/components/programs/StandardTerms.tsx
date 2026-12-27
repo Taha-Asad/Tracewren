@@ -6,7 +6,7 @@ export function StandardTerms() {
   return (
     <>
       <p><Link href="/safe-harbor" className={styles.terms}>Standard safe harbor terms</Link> applied.</p>
-      <p>If you act in good faith and stay within the scope, this program will not take legal action against you. The terms say exactly what it promises and what it expects of you.</p>
+      <p>This program did not write terms of its own. It uses the open text from disclose.io. Read it before you test.</p>
     </>
   );
 }

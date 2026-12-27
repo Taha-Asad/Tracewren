@@ -52,7 +52,7 @@ async function register(p, email) {
     await v.go('/programs/northstar'); await v.page.locator('#rules').waitFor(); eq(await drawn(), 1440); await v.shot('public-program-banner');
     await o.click('Edit Northstar Disclosure'); await o.click('Remove the banner'); await o.fill('Authenticator code', code('owner')); await o.click('Save changes'); await o.page.getByRole('dialog').waitFor({ state: 'hidden' });
     eq(sql(`select count(*) from program_banners b join programs p on p.id=b.program_id where p.slug='northstar'`), '0');
-    await v.go('/safe-harbor'); await v.see('What these terms cannot do');
+    await v.go('/safe-harbor'); await v.see(/helpful to the overall security of the Internet/);
   });
   const invite = async (email, role, program) => {
     await o.go('/workspace?view=people'); await o.click(/Add someone/);

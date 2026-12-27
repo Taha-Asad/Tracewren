@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Tooltip } from "@mantine/core";
 import { Breaks } from "@/components/ui/Breaks";
 import type { Contributor } from "@/lib/contributors";
@@ -34,13 +34,14 @@ export function TopContributors({ people }: { people: Contributor[] }) {
 /** One picture with its name. The dates open when it is pointed at, reached with the keyboard, or tapped. */
 function Person({ person }: { person: Contributor }) {
   const [open, setOpen] = useState(false);
+  const wasOpen = useRef(false); // Before this tap. The tap itself focuses the button, which opens it.
   const more = person.dates.length - DATES;
   return (
     <Tooltip
       opened={open} withArrow multiline maw={260} classNames={{ tooltip: styles.tip }}
       label={<>Thanked on {person.dates.slice(0, DATES).map((d, i) => <span key={i}>{day(d)}</span>)}{more > 0 && <span>and {more} more {more === 1 ? "time" : "times"}</span>}</>}
     >
-      <button type="button" className={styles.person} onPointerEnter={(e) => { if (e.pointerType === "mouse") setOpen(true); }} onPointerLeave={(e) => { if (e.pointerType === "mouse") setOpen(false); }} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onClick={() => setOpen(true)} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
+      <button type="button" className={styles.person} onPointerEnter={(e) => { if (e.pointerType === "mouse") setOpen(true); }} onPointerLeave={(e) => { if (e.pointerType === "mouse") setOpen(false); }} onPointerDown={(e) => { wasOpen.current = e.pointerType !== "mouse" && open; }} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onClick={() => { setOpen(!wasOpen.current); wasOpen.current = false; }} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
         <Face name={person.name} />
         <span className={styles.name}><Breaks text={person.name} /></span>
       </button>

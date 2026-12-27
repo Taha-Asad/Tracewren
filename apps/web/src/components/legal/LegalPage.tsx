@@ -19,7 +19,7 @@ type State = { status: "loading" | "missing" | "failed" } | { status: "ready"; v
 
 const MEANWHILE: Array<[href: string, title: string, text: string]> = [
   ["/security", "What we can read", "Which parts of a report are open to us, and which stay sealed."],
-  ["/safe-harbor", "Standard safe harbor terms", "What a program that uses them promises researchers."],
+  ["/safe-harbor", "Standard safe harbor terms", "The disclose.io text, for programs that did not write their own."],
 ];
 
 /** Shows the owner's published text word for word. Until there is one, it says so. */

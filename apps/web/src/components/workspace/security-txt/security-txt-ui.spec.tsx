@@ -239,6 +239,12 @@ describe("ProgramAcknowledgments (security.txt Acknowledgments target)", () => {
     expect(screen.getByText("1 November 2026")).toBeInTheDocument();
     fireEvent.keyDown(ana, { key: "Escape" });
     await waitFor(() => expect(screen.queryByText("9 November 2026")).not.toBeInTheDocument());
+    // On a phone the second tap closes it again.
+    const tap = () => { fireEvent.pointerDown(ana, { pointerType: "touch" }); fireEvent.focus(ana); fireEvent.click(ana); };
+    tap();
+    expect(await screen.findByText("9 November 2026")).toBeInTheDocument();
+    tap();
+    await waitFor(() => expect(screen.queryByText("9 November 2026")).not.toBeInTheDocument());
     expect(screen.getByRole("link", { name: "Report a problem" })).toHaveAttribute("href", "/programs/acme/report");
   });
 });
