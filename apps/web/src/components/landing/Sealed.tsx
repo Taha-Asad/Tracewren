@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Breaks } from "@/components/ui/Breaks";
 import { Icon } from "@/components/ui/Icon";
 import { At, Jar, Beetle, Padlock } from "./comic/ink";
 import { Inked } from "./Inked";
@@ -37,7 +38,7 @@ export function SealedReport() {
         </div>
         <div className={styles.label}>
           <h3>The label is all we can read</h3>
-          <dl>{LABEL.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+          <dl>{LABEL.map(([k, v]) => <div key={k}><dt>{k}</dt><dd><Breaks text={v} /></dd></div>)}</dl>
         </div>
       </article>
     </Inked>

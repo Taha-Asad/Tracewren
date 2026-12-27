@@ -1,3 +1,4 @@
 .groups { display: grid; gap: var(--space-5, 20px); }
 .panel { display: grid; gap: 16px; } .panel h2 { font-size: var(--type-h4); }
-.files { display: grid; margin: 0; padding: 0; list-style: none; } .files li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 60px; border-bottom: 1px solid var(--c-line); } .files small { display: block; color: var(--c-inkSoft); }
+.files { display: grid; margin: 0; padding: 0; list-style: none; } .files li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 68px; padding-block: 10px; } .files li + li { border-top: 1px solid var(--c-line); } .files small { display: block; color: var(--c-inkSoft); }
+.tile { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--c-tint2); color: var(--c-slate); font: 600 0.75rem/1 var(--font-mono); }

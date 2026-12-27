@@ -201,11 +201,50 @@ describe("ProgramAcknowledgments (security.txt Acknowledgments target)", () => {
   it("lists the people a program agreed to thank, and says when the list is missing", async () => {
     const spy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(JSON.stringify([{ name: "nightowl", acknowledgedAt: "2026-12-20T00:00:00Z" }]), { status: 200 }));
     const view = renderWithMantine(<ProgramAcknowledgments slug="acme" organizationName="Acme" />);
-    expect(await screen.findByText("nightowl")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "nightowl" })).toBeInTheDocument();
     expect(String(spy.mock.calls[0][0])).toBe("/api/v1/public/programs/acme/acknowledgments");
     view.unmount();
     spy.mockResolvedValueOnce(new Response("{}", { status: 500 }));
     renderWithMantine(<ProgramAcknowledgments slug="acme" organizationName="Acme" />);
     expect(await screen.findByText("The list could not be loaded.")).toBeInTheDocument();
+  });
+
+  it("draws the graph: a square answers when pointed at, and older years can be opened", async () => {
+    const now = Date.now(), old = new Date().getFullYear() - 3;
+    const rows = [...Array.from({ length: 8 }, (_, i) => ({ name: `finder${i}`, acknowledgedAt: new Date(now).toISOString() })), { name: "veteran", acknowledgedAt: `${old}-06-15T12:00:00Z` }];
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(JSON.stringify(rows), { status: 200 }));
+    const { container } = renderWithMantine(<ProgramAcknowledgments slug="acme" organizationName="Acme" />);
+    expect(await screen.findByRole("heading", { name: "8 acknowledgments in the last 12 months" })).toBeInTheDocument();
+    fireEvent.pointerOver(container.querySelector("[data-newest]")!);
+    expect(screen.getByText(/finder0, finder1/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: String(old) }));
+    expect(screen.getByRole("heading", { name: `1 acknowledgment in ${old}` })).toBeInTheDocument();
+  });
+
+  it("ranks the people thanked most, names everybody once, and shows a date only when asked", async () => {
+    const at = (day: number) => `2026-11-${String(day).padStart(2, "0")}T12:00:00Z`;
+    const rows = [["Ana", 1], ["ana ", 9], ["Ben", 5], ["Cy", 7], ["Ben", 3], ...Array.from({ length: 25 }, (_, i) => [`late${i}`, 2])].map(([name, day]) => ({ name, acknowledgedAt: at(day as number) }));
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(JSON.stringify(rows), { status: 200 }));
+    renderWithMantine(<ProgramAcknowledgments slug="acme" organizationName="Acme" report="/programs/acme/report" />);
+    const places = (await screen.findByRole("heading", { name: "Top contributors" })).parentElement!.querySelectorAll("li");
+    expect([...places].map((li) => li.textContent)).toEqual(["Place 1ana2 fixes", "Place 1Ben2 fixes", "Place 3Cy1 fix", "Place 3late01 fix", "Place 3late11 fix"]);
+    expect(screen.queryByRole("button", { name: "late24" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show all 28" }));
+    expect(screen.getByRole("button", { name: "late24" })).toBeInTheDocument();
+
+    expect(screen.queryByText("9 November 2026")).not.toBeInTheDocument();
+    const ana = screen.getByRole("button", { name: "ana" });
+    fireEvent.click(ana);
+    expect(await screen.findByText("9 November 2026")).toBeInTheDocument();
+    expect(screen.getByText("1 November 2026")).toBeInTheDocument();
+    fireEvent.keyDown(ana, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByText("9 November 2026")).not.toBeInTheDocument());
+    // On a phone the second tap closes it again.
+    const tap = () => { fireEvent.pointerDown(ana, { pointerType: "touch" }); fireEvent.focus(ana); fireEvent.click(ana); };
+    tap();
+    expect(await screen.findByText("9 November 2026")).toBeInTheDocument();
+    tap();
+    await waitFor(() => expect(screen.queryByText("9 November 2026")).not.toBeInTheDocument());
+    expect(screen.getByRole("link", { name: "Report a problem" })).toHaveAttribute("href", "/programs/acme/report");
   });
 });

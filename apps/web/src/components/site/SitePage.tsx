@@ -5,12 +5,12 @@ import { PageTurn } from "@/components/site/PageTurn";
 import styles from "./site.module.css";
 
 /** Header, one content column and footer for every public page except the landing page. */
-export function SitePage({ children, footer = true }: { children: ReactNode; footer?: boolean }) {
+export function SitePage({ children, footer = true, wide }: { children: ReactNode; footer?: boolean; /** The page sets its own columns, for a ground that runs from edge to edge. */ wide?: boolean }) {
   return (
     <PageTurn>
       <div className={`u-public ${styles.page}`} id="top">
         <Navbar />
-        <main id="content" className={`u-wrap ${styles.content}`}>{children}</main>
+        <main id="content" className={wide ? styles.wide : `u-wrap ${styles.content}`}>{children}</main>
         {footer && <Footer />}
       </div>
     </PageTurn>

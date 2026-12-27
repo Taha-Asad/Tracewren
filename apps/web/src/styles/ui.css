@@ -112,7 +112,7 @@ li[data-state="ahead"] > .u-track-name { color: var(--c-inkSoft); font-weight: 4
 .u-loop { position: relative; display: flex; align-items: center; justify-content: center; height: 20px; margin-right: -9px; border: solid var(--c-badFill); border-width: 0 1.5px 1.5px; border-radius: 0 0 8px 8px; }
 .u-loop::before { content: ""; position: absolute; left: -5px; top: -4px; width: 7px; height: 7px; border: solid var(--c-badFill); border-width: 1.5px 0 0 1.5px; transform: rotate(45deg); }
 .u-loop span { transform: translateY(10px); padding: 0 8px; background: var(--bg); font-size: var(--type-caption); font-weight: 500; color: var(--c-bad); white-space: nowrap; }
-.on-deep :is(.u-loop, .u-loop::before) { border-color: var(--c-onDeepSoft); }
+.on-deep .u-loop, .on-deep .u-loop::before { border-color: var(--c-onDeepSoft); }
 .on-deep .u-loop span { color: var(--c-onDeep); }
 @media (max-width: 640px) {
   .u-track { grid-template-columns: minmax(0, 1fr); }

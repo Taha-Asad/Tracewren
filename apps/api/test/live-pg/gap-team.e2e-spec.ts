@@ -269,6 +269,55 @@ describe('Team gaps (live)', () => {
     expect(await actions()).toEqual(expect.arrayContaining(['PROGRAM_UPDATED', 'PROGRAM_PAUSED', 'PROGRAM_RESUMED']));
   });
 
+  it('DEC-049: an admin sets the banner; the public, invited researchers and other companies see only what they may', async () => {
+    const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200 * 1024, 7)]);
+    const path = `/api/v1/programs/${PROGRAM}/banner`, open = '/api/v1/public/programs/team-main/banner';
+    const put = (token: string, body: Buffer = jpeg, org = ORG) => http().put(path).set('Authorization', `Bearer ${token}`).set('x-organization-id', org).set('Content-Type', 'image/jpeg').send(body);
+    expect((await http().get(open)).status).toBe(404);
+    expect((await http().get('/api/v1/public/programs/team-main')).body.banner).toBeNull();
+    expect((await http().put(path).set('Content-Type', 'image/jpeg').send(jpeg)).status).toBe(401);
+    expect((await put(def)).status).toBe(403);
+    expect((await put(await sessionFor(db, OWNER, false))).status).toBe(403);
+    expect((await put(owner, Buffer.from('<svg onload="x"/>'))).status).toBe(415);
+    expect((await put(owner, Buffer.concat([jpeg, Buffer.alloc(320 * 1024)]))).status).toBe(413);
+
+    // Somebody who runs another company cannot reach this program, whichever organization they name.
+    const stranger = randomUUID();
+    await db.user.create({ data: { id: stranger, email: 'sam@other.test', passwordHash: 'x' } });
+    await db.userMembership.create({ data: { userId: stranger, organizationId: ORG_B, role: 'ORG_OWNER', status: 'ACTIVE' } });
+    const other = await sessionFor(db, stranger);
+    expect((await put(other, jpeg, ORG_B)).status).toBe(404);
+    expect((await put(other)).status).toBe(403);
+    expect(await db.programBanner.count()).toBe(0);
+
+    const saved = await put(owner);
+    expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+    const shown = (await http().get('/api/v1/public/programs/team-main')).body.banner as string;
+    expect(shown).toBe(`${open}?v=${saved.body.bannerVersion}`);
+    const seen = await http().get(shown).buffer(true);
+    expect([seen.status, seen.headers['content-type'], seen.headers['x-content-type-options'], seen.headers['content-security-policy']]).toEqual([200, 'image/jpeg', 'nosniff', "default-src 'none'"]);
+    expect(Buffer.compare(seen.body, jpeg)).toBe(0);
+    expect((await as(http().get('/api/v1/programs'), owner)).body.find((x: { id: string }) => x.id === PROGRAM).bannerVersion).toBe(saved.body.bannerVersion);
+
+    // Invitation only: closed to the public and to strangers, open to a researcher who was admitted.
+    await db.program.update({ where: { id: PROGRAM }, data: { visibility: 'INVITE_ONLY' } });
+    try {
+      expect((await http().get(open)).status).toBe(404);
+      const hunter = (token: string) => http().get('/api/v1/hunter/programs/team-main/banner').set('Authorization', `Bearer ${token}`);
+      expect((await hunter(other)).status).toBe(403);
+      await db.programResearcher.create({ data: { programId: PROGRAM, userId: stranger, organizationId: ORG } });
+      const mine = await hunter(other);
+      expect([mine.status, mine.headers['cache-control']]).toEqual([200, 'private, max-age=3600']);
+      expect((await http().get(path).set('Authorization', `Bearer ${other}`).set('x-organization-id', ORG_B)).status).toBe(404);
+    } finally {
+      await db.program.update({ where: { id: PROGRAM }, data: { visibility: 'PUBLIC' } });
+    }
+    expect((await as(http().delete(path), def)).status).toBe(403);
+    expect((await as(http().delete(path), owner)).body).toEqual({ success: true, bannerVersion: null });
+    expect((await http().get(open)).status).toBe(404);
+    expect(await actions()).toEqual(expect.arrayContaining(['PROGRAM_BANNER_SET', 'PROGRAM_BANNER_REMOVED']));
+  });
+
   it('G-12: only the owner decides who is an administrator, and ownership cannot be moved', async () => {
     const row = await db.programDefender.findFirstOrThrow({ where: { userId: DEF } });
     const ownerRow = await db.programDefender.findFirstOrThrow({ where: { userId: OWNER } });

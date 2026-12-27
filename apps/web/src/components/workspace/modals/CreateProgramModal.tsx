@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { Modal, Select, Stack, Textarea, TextInput } from "@mantine/core";
 import { Note } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
 import { REPO_RE, RepositoryField, useRepositories } from "../github/RepositoryField";
-import { createProgramApi } from "../workspace-actions";
+import { BannerField, type BannerChoice } from "./BannerField";
+import { createProgramApi, saveBannerApi } from "../workspace-actions";
 import { StepUpCodeInput } from "../StepUpCodeInput";
 import type { ProgramItem } from "../types";
 
@@ -14,7 +16,7 @@ export interface CreateProgramModalProps {
   onClose: () => void;
   organizationId: string;
   /** Called with the program exactly as the server stored it. */
-  onCreated: (program: ProgramItem) => void;
+  onCreated: (program: ProgramItem, /** Why the banner is missing, if it is. */ bannerProblem?: string) => void;
 }
 
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])$/;
@@ -35,6 +37,7 @@ export function CreateProgramModal({ opened, onClose, organizationId, onCreated 
   const [outOfScope, setOutOfScope] = useState("");
   const [policy, setPolicy] = useState("");
   const [typedRepo, setTypedRepo] = useState<string | null>(null);
+  const [banner, setBanner] = useState<BannerChoice>(undefined);
   const [code, setCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +47,7 @@ export function CreateProgramModal({ opened, onClose, organizationId, onCreated 
   const repository = typedRepo ?? repositories.defaultRepository ?? "";
 
   const reset = () => {
-    setName(""); setSlug(""); setVisibility("PUBLIC"); setInScope(""); setOutOfScope(""); setPolicy(""); setTypedRepo(null); setCode(""); setError(null);
+    setName(""); setSlug(""); setVisibility("PUBLIC"); setInScope(""); setOutOfScope(""); setPolicy(""); setTypedRepo(null); setBanner(undefined); setCode(""); setError(null);
   };
   const close = () => {
     if (submitting) return;
@@ -80,7 +83,9 @@ export function CreateProgramModal({ opened, onClose, organizationId, onCreated 
         organizationId,
         totpCode: code,
       });
-      onCreated(program);
+      // The program exists from here on, so a banner that fails must not look like a program that failed.
+      const bannerProblem = banner ? await saveBannerApi(organizationId, program.id, banner).then(() => undefined, (err: unknown) => (err instanceof Error ? err.message : "The banner was not saved.")) : undefined;
+      onCreated(program, bannerProblem);
       reset();
       onClose();
     } catch (err) {
@@ -111,6 +116,7 @@ export function CreateProgramModal({ opened, onClose, organizationId, onCreated 
             disabled={submitting}
             onChange={(e) => setSlug(e.currentTarget.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
           />
+          <BannerField name={name} value={banner} onChange={setBanner} disabled={submitting} />
           <RepositoryField repositories={repositories} value={repository} onChange={setTypedRepo} disabled={submitting} />
           <Select
             label="Visibility"
@@ -126,7 +132,7 @@ export function CreateProgramModal({ opened, onClose, organizationId, onCreated 
             value={inScope} disabled={submitting} onChange={(e) => setInScope(e.currentTarget.value)} />
           <Textarea label="Out of scope (one per line)" placeholder={"Third-party services\nDenial of service testing"} autosize minRows={2}
             value={outOfScope} disabled={submitting} onChange={(e) => setOutOfScope(e.currentTarget.value)} />
-          <Textarea label="Safe harbor and rules (optional)" description="Shown on the public program page. Leave empty for the standard terms."
+          <Textarea label="Safe harbor and rules (optional)" description={<>Shown on the public program page. Leave empty for the <Link href="/safe-harbor" target="_blank">standard terms</Link>.</>}
             autosize minRows={2} value={policy} disabled={submitting} onChange={(e) => setPolicy(e.currentTarget.value)} />
           <StepUpCodeInput value={code} onChange={setCode} disabled={submitting}
             description="You become its first defender, so you can read its reports. Add teammates under People." />

@@ -89,9 +89,9 @@ export function SecurityTxtVerificationCard({ slug }: { slug: string }) {
   const fileUrl = `/api/v1/programs/${encodeURIComponent(slug)}/security.txt`;
 
   return (
-    <section className="u-panel u-stack" data-testid="security-txt-verification">
-      <div className="u-row" style={{ justifyContent: "space-between" }}>
-        <h2 style={{ fontSize: "var(--type-h3)" }}>Check their key</h2>
+    <section data-testid="security-txt-verification">
+      <div className="u-row u-between">
+        <h2>Check their key</h2>
         {record && <span className="u-status" data-kind={SERVER_STATUS[record.status].kind}>{SERVER_STATUS[record.status].label}</span>}
       </div>
       {state === "loading" && <LoadingLine>Loading signature details</LoadingLine>}

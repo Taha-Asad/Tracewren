@@ -35,6 +35,8 @@ export interface PublicProgram {
   createdAt: Date;
   contactEmail: string | null;
   submissionsPaused: boolean;
+  /** Where the company's banner is (DEC-049). Only on a single program, not in the list. */
+  banner?: string | null;
   /** Working targets every program is held to (FR-5.4), so researchers know when to expect an answer. */
   targets: ReturnType<typeof publicTargets>;
   organization: { id: string; name: string; slug: string; domain: string | null; domainVerified: boolean };
@@ -84,5 +86,8 @@ export async function fetchPublicProgramBySlug(prisma: PrismaService, slug: stri
   const clean = typeof slug === 'string' ? slug.toLowerCase().trim() : '';
   if (!clean) return null;
   const rows = await prisma.$queryRaw<DirectoryRow[]>`SELECT * FROM bbt_core.fn_public_program_directory_v2(${clean})`;
-  return rows[0] ? mapDirectoryRow(rows[0]) : null;
+  if (!rows[0]) return null;
+  const banners = await prisma.$queryRaw<Array<{ sha256: string }>>`SELECT sha256 FROM bbt_core.fn_public_program_banner(${clean}, false)`;
+  const version = banners[0]?.sha256.slice(0, 16);
+  return { ...mapDirectoryRow(rows[0]), banner: version ? `/api/v1/public/programs/${encodeURIComponent(clean)}/banner?v=${version}` : null };
 }

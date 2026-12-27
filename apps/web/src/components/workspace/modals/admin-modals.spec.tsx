@@ -54,7 +54,7 @@ describe("Owner admin modals (FR-1.3c step-up, FR-2.4, FR-3.8a)", () => {
     typeInto(/Authenticator code/i, "12a3456");
     fireEvent.click(screen.getByRole("button", { name: /Create program/i }));
 
-    await waitFor(() => expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ id: "p-db", outOfScope: ["Status page"] })));
+    await waitFor(() => expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ id: "p-db", outOfScope: ["Status page"] }), undefined));
     expect(sent[0][0]).toBe("/api/auth/mfa/step-up");
     expect(JSON.parse(String(sent[0][1]?.body))).toEqual({ totpCode: "123456" });
     const body = JSON.parse(String(sent[1][1]?.body));
@@ -107,6 +107,43 @@ describe("Owner admin modals (FR-1.3c step-up, FR-2.4, FR-3.8a)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(2));
     expect(JSON.parse(String(sent[3][1]?.body))).toEqual({ name: "Core two", repository: "acme/web" });
+  });
+
+  it("the banner is sent as a picture: with a new program, on its own when edited, and can be taken away", async () => {
+    vi.stubGlobal("createImageBitmap", vi.fn(async (f: File) => ({ width: f.name === "small.png" ? 400 : 3000, height: 300, close: () => {} })));
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:made", revokeObjectURL: () => {} }));
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ fillRect: vi.fn(), drawImage: vi.fn() } as never);
+    const drawn: number[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(function (this: HTMLCanvasElement, done, type) { drawn.push(this.width); done(new Blob(["x"], { type: type === "image/webp" ? "image/png" : type })); });
+    const choose = (name: string, type = "image/png") => fireEvent.change(screen.getByLabelText("Company banner (optional)", { selector: "input" }), { target: { files: [new File(["x"], name, { type })] } });
+
+    const sent = serve(repos, json({ verified: true }), json({ success: true, program: { id: "p-db", slug: "core", name: "Core" } }, 201), json({ message: "The banner is larger than 500 KB." }, 413));
+    const onCreated = vi.fn();
+    const first = renderWithMantine(<CreateProgramModal opened onClose={vi.fn()} organizationId="org-1" onCreated={onCreated} />);
+    await screen.findByLabelText(/^Repository/, { selector: "input" });
+    choose("drawing.svg", "image/svg+xml");
+    expect(await screen.findByText(/Choose a JPEG, PNG/)).toBeTruthy();
+    choose("small.png");
+    expect(await screen.findByText(/400 pixels wide/)).toBeTruthy();
+    choose("wide.png");
+    expect(await screen.findByText("How it looks on your program page.")).toBeTruthy();
+    typeInto(/Program name/i, "Core"); typeInto(/Program address/i, "core"); typeInto(/In scope/i, "api.acme.com"); typeInto(/Authenticator code/i, "123456");
+    fireEvent.click(screen.getByRole("button", { name: /Create program/i }));
+    // The program is there although its banner was refused, and the reason is passed on.
+    await waitFor(() => expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ id: "p-db" }), "The banner is larger than 500 KB."));
+    expect(drawn).toContain(2000);
+    expect([sent[2][0], sent[2][1]?.method, (sent[2][1]?.headers as Record<string, string>)["Content-Type"]]).toEqual(["/api/v1/programs/p-db/banner", "PUT", "image/jpeg"]);
+    first.unmount();
+
+    const edits = serve(repos, json({ verified: true }), json({ success: true }));
+    const onSaved = vi.fn().mockResolvedValue(undefined);
+    renderWithMantine(<EditProgramModal program={{ ...program, repository: "acme/api", bannerVersion: "abc" }} onClose={vi.fn()} organizationId="org-1" onSaved={onSaved} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Remove the banner" }));
+    typeInto(/Authenticator code/i, "123456");
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(edits.map(([url, init]) => [url, init?.method])).toEqual([["/api/auth/mfa/step-up", "POST"], ["/api/v1/programs/p-1/banner", "DELETE"]]);
+    vi.unstubAllGlobals();
   });
 
   it("InviteMemberModal invites to the selected program by slug and reports the server result", async () => {

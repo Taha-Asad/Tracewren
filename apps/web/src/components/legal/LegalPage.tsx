@@ -1,14 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import { Figure } from "@/components/figures/Figure";
 import { SafeMarkdown } from "@/components/SafeMarkdown";
+import { PrivacyArt, TermsArt } from "@/components/text/art";
+import { TextPage } from "@/components/text/TextPage";
+import styles from "@/components/text/text.module.css";
 import { SitePage } from "@/components/site/SitePage";
+import { Icon } from "@/components/ui/Icon";
 import { StatePanel } from "@/components/ui/Bits";
 import { ButtonLink } from "@/components/ui/Button";
 import { Loading } from "@/components/ui/Loading";
+import { BRAND } from "@/lib/brand";
+import { outlineMarkdown } from "@/lib/markdown-pipeline";
 
 type State = { status: "loading" | "missing" | "failed" } | { status: "ready"; version: string; markdown: string };
+
+const MEANWHILE: Array<[href: string, title: string, text: string]> = [
+  ["/security", "What we can read", "Which parts of a report are open to us, and which stay sealed."],
+  ["/safe-harbor", "Standard safe harbor terms", "The disclose.io text, for programs that did not write their own."],
+];
 
 /** Shows the owner's published text word for word. Until there is one, it says so. */
 export function LegalPage({ doc, title }: { doc: "terms" | "privacy"; title: string }) {
@@ -25,17 +37,24 @@ export function LegalPage({ doc, title }: { doc: "terms" | "privacy"; title: str
     return () => { live = false; };
   }, [doc]);
 
+  const text = useMemo(() => (state.status === "ready" ? outlineMarkdown(state.markdown, title) : null), [state, title]);
+  const art = doc === "terms" ? <TermsArt /> : <PrivacyArt />;
+
+  if (state.status === "loading") return <SitePage><Loading>Opening the {title}</Loading></SitePage>;
+  if (state.status === "failed") return <SitePage><StatePanel as="h1" art={<Figure name="offline" width={260} />} title="This page did not load." actions={<ButtonLink href="/">Go to the start page</ButtonLink>}>Check your connection and open it again.</StatePanel></SitePage>;
+  if (!text) {
+    return (
+      <TextPage title={title} art={art} lead={`The ${title} has not been published yet. Nobody is asked to accept it until it is here to read.`}>
+        <section>
+          <h2>Until then</h2>
+          <ul className={styles.ways}>{MEANWHILE.map(([href, name, about]) => <li key={href}><Link href={href}><Icon name="book" size={26} /><span><strong>{name}</strong><span>{about}</span></span><Icon name="right" size={22} /></Link></li>)}</ul>
+        </section>
+      </TextPage>
+    );
+  }
   return (
-    <SitePage>
-      {state.status === "loading" && <Loading>Opening the {title}</Loading>}
-      {state.status === "missing" && <StatePanel as="h1" art={<Figure name="empty" width={260} />} title={`The ${title} has not been published yet.`} actions={<ButtonLink href="/">Go to the start page</ButtonLink>}>Nobody is asked to accept it until it is here to read.</StatePanel>}
-      {state.status === "failed" && <StatePanel as="h1" art={<Figure name="offline" width={260} />} title="This page did not load." actions={<ButtonLink href="/">Go to the start page</ButtonLink>}>Check your connection and open it again.</StatePanel>}
-      {state.status === "ready" && (
-        <article className="u-panel u-stack">
-          <header><h1>{title}</h1><p className="u-soft">Version {state.version}</p></header>
-          <SafeMarkdown content={state.markdown} />
-        </article>
-      )}
-    </SitePage>
+    <TextPage title={title} art={art} parts={text.parts} lead={doc === "terms" ? `The agreement between you and ${BRAND} when you use it.` : `What ${BRAND} keeps about you, and why.`} facts={state.status === "ready" && <>Version {state.version}</>}>
+      <SafeMarkdown tree={text.tree} className={styles.prose} />
+    </TextPage>
   );
 }

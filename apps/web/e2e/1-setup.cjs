@@ -33,14 +33,26 @@ async function register(p, email) {
   });
   const v = await person('visitor', { fresh: true });
   await check('G-23', 'public program page shows contact, targets from the server and scope', async () => {
-    await v.go('/programs/northstar'); await v.see('security@northstar.test'); await v.see('Reply in 48 hours, fix in 14 days'); await v.see('status.northstar.test'); await v.see(/No one has been listed yet/); await v.shot('public-program');
+    await v.go('/programs/northstar'); await v.see('security@northstar.test'); await v.page.getByRole('row', { name: 'Critical 48 hours 14 days' }).waitFor(); await v.see('status.northstar.test'); await v.see(/No one has been listed yet/); await v.shot('public-program');
   });
   await check('G-05', 'published Terms are readable and linked in the footer', async () => { await v.page.getByRole('contentinfo').getByRole('link', { name: 'Terms of Use' }).click(); await v.see('Version test-1'); });
   await check('private', 'owner opens an invitation-only program', async () => {
     await o.go('/workspace?view=programs'); await o.click('New program'); await o.fill('Program name', 'Quiet lab'); await o.fill('Program address', 'quiet-lab'); await o.fill(/^In scope/, 'lab.northstar.test');
     const vis = o.page.getByRole('combobox', { name: /Visibility|Who can find it/ }); await vis.click(); await o.shot('new-program'); await o.page.getByRole('option', { name: /invit/i }).click();
+    // Any wide picture will do as the banner: this one is a piece of the page itself.
+    await o.page.screenshot({ path: D + '/banner.png', clip: { x: 0, y: 0, width: 1440, height: 500 } }); await o.choose('Choose file: Company banner (optional)', D + '/banner.png'); await o.see('How it looks on your program page.'); await o.shot('new-program-banner');
     await o.fill('Authenticator code', code('owner')); await o.click('Create program'); await o.see('Quiet lab is open.');
     eq(sql(`select visibility from programs where slug='quiet-lab'`), 'INVITE_ONLY');
+    eq(sql(`select b.content_type||'|'||(octet_length(b.bytes)<=512000) from program_banners b join programs p on p.id=b.program_id where p.slug='quiet-lab'`), 'image/webp|true');
+  });
+  await check('DEC-049', 'a banner is added, shown to visitors, and removed; standard terms are linked', async () => {
+    const drawn = () => v.page.locator('main img').first().evaluate((i) => i.decode().then(() => i.naturalWidth));
+    await o.go('/workspace?view=programs'); await o.click('Edit Northstar Disclosure'); await o.choose('Choose file: Company banner (optional)', D + '/banner.png'); await o.see('How it looks on your program page.');
+    await o.fill('Authenticator code', code('owner')); await o.click('Save changes'); await o.see('Northstar Disclosure was changed.');
+    await v.go('/programs/northstar'); await v.page.locator('#rules').waitFor(); eq(await drawn(), 1440); await v.shot('public-program-banner');
+    await o.click('Edit Northstar Disclosure'); await o.click('Remove the banner'); await o.fill('Authenticator code', code('owner')); await o.click('Save changes'); await o.page.getByRole('dialog').waitFor({ state: 'hidden' });
+    eq(sql(`select count(*) from program_banners b join programs p on p.id=b.program_id where p.slug='northstar'`), '0');
+    await v.go('/safe-harbor'); await v.see(/helpful to the overall security of the Internet/);
   });
   const invite = async (email, role, program) => {
     await o.go('/workspace?view=people'); await o.click(/Add someone/);

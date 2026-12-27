@@ -74,6 +74,17 @@ export async function createProgramApi(params: {
   return mapServerProgram(result.program);
 }
 
+/** Sets or removes a program's banner. The authenticator code was checked just before, by creating or changing the program. */
+export async function saveBannerApi(organizationId: string, programId: string, banner: Blob | null): Promise<void> {
+  const res = await fetch(`/api/v1/programs/${encodeURIComponent(programId)}/banner`, {
+    method: banner ? "PUT" : "DELETE",
+    credentials: "include",
+    headers: { "x-organization-id": organizationId, ...(banner ? { "Content-Type": banner.type } : {}) },
+    ...(banner ? { body: banner } : {}),
+  });
+  if (!res.ok) throw new Error(await readApiError(res, "The banner was not saved"));
+}
+
 export interface MemberInviteResponse {
   success: boolean;
   onboardingUrl?: string;
@@ -141,8 +152,8 @@ export interface ProgramChange {
 }
 
 /** G-11: changes or pauses a program after a fresh TOTP step-up. */
-export async function updateProgramApi(params: { organizationId: string; programId: string; change: ProgramChange; totpCode: string }): Promise<void> {
-  await verifyStepUp(params.totpCode);
+export async function updateProgramApi(params: { organizationId: string; programId: string; change: ProgramChange; totpCode: string; /** The code was already checked; it works only once. */ verified?: boolean }): Promise<void> {
+  if (!params.verified) await verifyStepUp(params.totpCode);
   await orgRequest(params.organizationId, `/api/v1/programs/${encodeURIComponent(params.programId)}`, { method: "PATCH", body: params.change }, "The program was not changed");
 }
 

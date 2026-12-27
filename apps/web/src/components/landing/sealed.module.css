@@ -21,7 +21,7 @@
 @media (prefers-reduced-motion: no-preference) { .try svg[data-shake] { animation: shake 420ms ease-in-out; } @keyframes shake { 20%, 60% { transform: rotate(-7deg); } 40%, 80% { transform: rotate(7deg); } } }
 
 .label { margin-top: auto; padding-top: 28px; } .label h3 { padding-bottom: 14px; border-bottom: 1px solid var(--c-nightDim); font-size: var(--type-ui-lg); }
-.label dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px 24px; margin: 18px 0 0; } .label dt { font-size: var(--type-small); color: var(--c-nightSoft); } .label dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.label dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 16px 24px; margin: 18px 0 0; } .label dt { font-size: var(--type-small); color: var(--c-nightSoft); } .label dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 
 @media (max-width: 1280px) { .lock { top: 14px; width: 64px; margin-left: -32px; padding: 8px; border-radius: 20px; } }
 @media (max-width: 960px) {
@@ -29,4 +29,7 @@
   .desk { grid-template-columns: minmax(0, 1fr); gap: 0; } .file { margin-top: 0; padding-top: 24px; } .paper { padding-bottom: 64px; } .vault { margin-top: 10px; padding-top: 60px; }
   .lock { position: relative; left: auto; top: auto; justify-self: center; width: 80px; padding: 12px; margin: -40px 0 -50px; border-radius: 24px; } .vault .who { justify-content: flex-start; }
 }
-@media (max-width: 480px) { .try { grid-template-columns: auto minmax(0, 1fr); } .try p { grid-column: 1 / -1; } .label dl { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 480px) { .try { grid-template-columns: auto minmax(0, 1fr); } .try p { grid-column: 1 / -1; } }
+/* Phones: a table, one fact on each line, so nothing has to be cut in two */
+@media (max-width: 640px) { .label dl { grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: 0; } .label dl > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--c-nightDim); } .label dl > div:last-child { border: 0; padding-bottom: 0; } .label dd { margin: 0; text-align: right; } }
+@media (max-width: 379px) { .label :is(dt, dd) { font-size: 0.9375rem; } .label dt { white-space: nowrap; } }

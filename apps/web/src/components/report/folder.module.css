@@ -1,0 +1,34 @@
+/* A case folder: an ear with the number, a navy cover, and dividers along its bottom edge that open into the page */
+.folder { --folder: var(--c-deep); min-width: 0; margin-bottom: 24px; } :global(:root[data-mantine-color-scheme="dark"]) .folder { --folder: var(--c-deep2); }
+.ear { position: relative; display: flex; align-items: center; gap: 8px 14px; width: fit-content; max-width: calc(100% - 48px); min-height: 40px; padding: 8px 20px 4px; border-radius: 14px 14px 0 0; background: var(--folder); color: var(--c-onDeepSoft); font-size: var(--type-small); }
+.ear :global(.u-mono) { flex: none; font-size: var(--type-ui); font-weight: 600; color: var(--c-onDeep); } .ear > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ear::after { content: ""; position: absolute; left: 100%; bottom: 0; width: 14px; height: 14px; background: radial-gradient(circle at 100% 0, transparent 13.5px, var(--folder) 14px); }
+.cover { display: grid; gap: clamp(20px, 2.4vw, 32px); padding: clamp(20px, 2.6vw, 36px); border-radius: 0 var(--radius-card) var(--radius-card) var(--radius-card); background: var(--folder); box-shadow: var(--shadow-card); } .cover[data-dividers] { padding-bottom: 0; }
+.cover :global(.u-track) { --bg: var(--folder); }
+
+.top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 20px clamp(24px, 4vw, 64px); }
+.top h1 { max-width: 24em; font-size: clamp(1.5rem, 1.2rem + 1.3vw, 2.25rem); line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; overflow-wrap: anywhere; }
+.score { display: grid; gap: 10px; min-width: 148px; } .score p { display: flex; align-items: flex-end; gap: 10px; } .score b { font-size: 3.25rem; font-weight: 600; line-height: 0.8; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; } .score p > span { font-size: var(--type-ui-lg); font-weight: 600; line-height: 1.15; } .score small { display: block; font-size: var(--type-caption); font-weight: 400; color: var(--c-onDeepSoft); }
+/* Four steps, as in every severity mark. On navy they need the lighter colours of the dark theme. */
+.score { --sev: var(--c-onDeepSoft); } .score[data-level="Critical"] { --sev: var(--c-sevCriticalDeep); } .score[data-level="High"] { --sev: var(--c-sevHighDeep); } .score[data-level="Medium"] { --sev: var(--c-sevMediumDeep); } .score[data-level="Low"] { --sev: var(--c-sevLowDeep); }
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; } .steps i { height: 8px; border-radius: 2px; background: var(--c-lineDeep); } .steps i[data-on] { background: var(--sev); }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px 28px; margin: 0; padding-block: 16px; border-block: 1px solid var(--c-lineDeep); }
+.facts dt { font-size: var(--type-caption); color: var(--c-onDeepSoft); } .facts dd { margin: 2px 0 0; font-size: var(--type-ui); font-weight: 500; overflow-wrap: anywhere; }
+.path { display: grid; gap: 18px; } .standing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; } .standing strong { font-size: var(--type-h2); font-weight: 600; letter-spacing: -0.02em; }
+
+@media (max-width: 720px) {
+  .top { grid-template-columns: minmax(0, 1fr); } .score { grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 16px; } .score b { font-size: 2.75rem; } .steps { margin-bottom: 2px; }
+  /* A table of its own: one fact on each line */
+  .facts { grid-template-columns: auto minmax(0, 1fr); gap: 0 20px; padding-block: 0; } .facts > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; padding: 10px 0; } .facts > div + div { border-top: 1px solid var(--c-lineDeep); } .facts dt { font-size: var(--type-small); white-space: nowrap; } .facts dd { margin: 0; }
+}
+/* Phones: the path stays one line. The stop it is at is named, the others are read out to screen readers. */
+@media (max-width: 640px) {
+  .ear { max-width: calc(100% - 20px); padding-inline: 16px; }
+  .path :global(.u-track) { grid-template-columns: repeat(4, minmax(0, 1fr)) 18px; } .path :global(.u-track li) { padding: 28px 0 0; }
+  .path :global(.u-track li)::before { left: 18px; right: 0; top: 8px !important; bottom: auto; border-left: 0; border-top: 2px dotted var(--off) !important; } .path :global(.u-track li[data-past])::before { border-left: 0; border-top: 2px solid var(--on) !important; }
+  .path :global(.u-track-note), .path :global(.u-track li:not([data-state="now"]) > .u-track-name) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .path :global(.u-track-name) { padding: 0; white-space: nowrap; } .path :global(.u-track li:nth-child(4)[data-state="now"] > .u-track-name) { translate: -14px 0; }
+  .path :global(.u-track li.u-loops) { grid-column: 1 / -1; grid-row: 2; margin: 0; padding: 8px 0 0 !important; } .path :global(.u-loop span) { color: var(--c-onDeep); }
+}
+@media (max-width: 379px) { .facts > div { display: block; } .facts dt { font-size: var(--type-caption); } }

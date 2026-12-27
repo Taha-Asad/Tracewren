@@ -98,7 +98,7 @@ export function Navbar() {
   const home = inTeam ? { href: "/workspace", label: "Open workspace" } : { href: "/hunter/reports", label: "Your reports" };
   const shut = () => { close(); setLearnOpen(false); };
   const here = (href: string) => (pathname === href ? "page" : undefined);
-  const links = NAV_LINKS.map((link) => <Link key={link.href} href={link.href} onClick={shut} aria-current={here(link.href)}>{link.label}</Link>);
+  const links = NAV_LINKS.map((link) => <Link key={link.href} href={link.href} onClick={shut} aria-current={here(link.href)} data-here={pathname?.startsWith(`${link.href}/`) || undefined}>{link.label}</Link>);
   const inLearn = LEARN_PATHS.some((p) => pathname === p || pathname?.startsWith(`${p}/`));
 
   return (

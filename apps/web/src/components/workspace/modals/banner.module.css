@@ -1,0 +1,6 @@
+.field { display: grid; justify-items: start; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; } .field > :global(.u-pick) { width: 100%; }
+.preview { display: grid; gap: 8px; width: 100%; margin: 0; } .preview figcaption, .gone p { font-size: var(--type-small); color: var(--c-inkSoft); }
+.preview > div { position: relative; display: flex; align-items: flex-end; overflow: hidden; aspect-ratio: 3 / 1; padding: 16px; border-radius: var(--radius-md); background: var(--c-night); color: var(--c-nightLine); }
+.preview img { position: absolute; inset: 0 0 0 auto; width: 66%; height: 100%; object-fit: cover; mask-image: linear-gradient(90deg, transparent, #000 55%); }
+.preview strong { position: relative; max-width: 45%; font-size: var(--type-h3); line-height: 1.15; overflow-wrap: anywhere; }
+.gone { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }

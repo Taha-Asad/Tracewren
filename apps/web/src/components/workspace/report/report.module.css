@@ -1,20 +1,18 @@
 .back { margin: -12px 0 4px; }
-/* The band: what it is on the left, where it stands on the right, the trace below both */
-.head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 48px; padding: clamp(16px, 2vw, 24px); border: 1px solid var(--c-line); border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--c-white); }
-.title { min-width: 0; } .title h1 { font-size: var(--type-h2); overflow-wrap: anywhere; }
-.meta { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 8px; font-size: var(--type-small); color: var(--c-inkSoft); }
-.standing { display: grid; align-content: start; justify-items: end; gap: 6px; font-size: var(--type-small); } .standing strong { font-size: var(--type-ui-lg); font-weight: 600; }
-.clock { display: inline-flex; align-items: center; gap: 6px; color: var(--c-inkSoft); } .clock[data-late] { color: var(--c-bad); font-weight: 500; } .clock[data-soon] { color: var(--c-wait); font-weight: 500; }
-.head > ol { grid-column: 1 / -1; }
+.clock { display: inline-flex; align-items: center; gap: 8px; font-size: var(--type-ui); color: var(--c-onDeepSoft); } .clock:is([data-late], [data-soon]) { color: var(--c-onDeep); font-weight: 600; }
 
-.tabs { display: flex; gap: 28px; margin-bottom: 24px; padding: 0 clamp(16px, 2vw, 24px); border: 1px solid var(--c-line); border-top: 0; border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--c-white); overflow-x: auto; scrollbar-width: none; }
-.tabs button { flex: none; min-height: 48px; padding: 2px 0 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--c-inkSoft); font: 500 var(--type-ui)/1 var(--font-sans); cursor: pointer; transition: color var(--t-state), border-color var(--t-state); } .tabs button:hover { color: var(--c-ink); } .tabs button:focus-visible { outline-offset: -3px; } .tabs button[aria-selected="true"] { color: var(--c-ink); border-color: var(--c-action); }
+/* Dividers of the folder. The open one has the colour of the page, so the two are one surface. */
+.tabs { display: flex; gap: 4px; margin-inline: -8px; overflow-x: auto; scrollbar-width: none; }
+.tabs button { flex: none; min-height: 50px; padding: 4px 20px 2px; border: 0; border-radius: 12px 12px 0 0; background: none; color: var(--c-onDeepSoft); font: 500 var(--type-ui)/1 var(--font-sans); cursor: pointer; transition: color var(--t-state), background-color var(--t-state); } .tabs button:hover { color: var(--c-onDeep); background: color-mix(in srgb, var(--c-onDeep) 8%, transparent); } .tabs button:focus-visible { outline: 2px solid var(--c-onDeep); outline-offset: -5px; } .tabs button[aria-selected="true"] { background: var(--c-canvas); color: var(--c-ink); font-weight: 600; } .tabs button[aria-selected="true"]:focus-visible { outline-color: var(--c-action); }
 
 .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 24px; align-items: start; } .cols > div, .cols > aside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 .stack { display: grid; gap: 16px; } .stack h2 { font-size: var(--type-h4); }
-.finding { padding: clamp(16px, 2.6vw, 32px); font-size: var(--type-body); } .finding > div { max-width: 72ch; }
+.finding { padding-block: clamp(20px, 2.4vw, 32px); font-size: 1.0625rem; box-shadow: var(--shadow-card); } .finding h2 { margin-bottom: 16px; font-size: var(--type-h2); letter-spacing: -0.02em; } .finding > div { max-width: 70ch; line-height: 1.65; } .finding ol > li::marker { font-weight: 600; font-variant-numeric: tabular-nums; }
 .sealed { display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: center; gap: 32px; padding-block: 32px; } .sealed > div { display: grid; gap: 12px; justify-items: start; }
 .actions { display: grid; gap: 8px; }
+.next { box-shadow: var(--shadow-card); } .nextHead { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 10px 14px; } .nextHead > span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--c-action); color: var(--c-onAction); } .nextHead h2 { font-size: var(--type-h3); line-height: 1.25; text-wrap: balance; } .nextHead p { grid-column: 1 / -1; }
+/* The ways out are quieter than the way on */
+.others { display: grid; } .others > button { justify-content: space-between; min-height: 48px; border-radius: 0; color: var(--c-ink); text-align: left; } .others > button + button { border-top: 1px solid var(--c-line); } .others svg { color: var(--c-slate); transition: transform var(--t-state); } .others > button:hover svg { transform: translateX(3px); }
 
 .facts { padding-block: 4px; } .facts dl { margin: 0; } .facts dl > div { padding: 14px 0; border-bottom: 1px solid var(--c-line); } .facts dl > div:last-child { border: 0; } .facts dt { margin-bottom: 4px; font-size: var(--type-caption); color: var(--c-inkSoft); } .facts dd { display: grid; gap: 8px; justify-items: start; margin: 0; font-size: var(--type-small); }
 .quiet { display: grid; gap: 10px; justify-items: start; padding: 16px clamp(16px, 2vw, 24px) 0; border-top: 1px solid var(--c-line); } .quiet h2 { font-size: var(--type-h4); }
@@ -23,6 +21,7 @@
 .attempts { margin: 0; padding: 0; list-style: none; } .attempts > li { position: relative; padding: 0 0 20px 32px; } .attempts > li:last-child { padding-bottom: 0; }
 .attempts > li::before { content: ""; position: absolute; left: 0; top: 4px; z-index: 1; width: 15px; height: 15px; border: 3px solid var(--c-brand); border-radius: 50%; background: var(--c-white); } .attempts > li[data-state="done"]::before { background: var(--c-brand); } .attempts > li[data-state="past"]::before { left: 3px; width: 9px; height: 9px; top: 20px; border: 0; background: var(--c-slate); }
 .attempts > li:not(:last-child)::after { content: ""; position: absolute; left: 6.5px; top: 20px; bottom: -20px; border-left: 2px solid var(--c-line); }
+.attempts :is([data-testid="config-snapshot"], [data-testid="report-files"]) { margin-top: 20px; }
 .attempts header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin-bottom: 6px; } .attempts h3 { font-size: var(--type-ui-lg); }
 .attempts summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 48px; cursor: pointer; } .attempts summary > :last-child { margin-left: auto; } .attempts summary b { font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
 .tests { width: 100%; border-collapse: collapse; font-size: var(--type-small); } .tests :is(th, td) { padding: 10px 16px 10px 0; text-align: left; border-bottom: 1px solid var(--c-line); } .tests th { font-size: var(--type-caption); font-weight: 500; color: var(--c-inkSoft); } .tests tr:last-child td { border: 0; }
@@ -34,6 +33,7 @@
 
 /* One column: what to do now, then the report, then the facts. */
 @media (max-width: 1160px) { .cols { grid-template-columns: minmax(0, 1fr); gap: 16px; } .cols > aside { display: contents; } .cols > aside > :first-child { order: -1; } }
-@media (max-width: 720px) { .head { grid-template-columns: 1fr; gap: 16px; } .standing { justify-items: start; } .tabs { gap: 20px; } .sealed, .pair { grid-template-columns: 1fr; gap: 16px; } .sealed > :global(.fig) { max-width: 180px; } .tests tr { display: grid; padding: 8px 0; border-bottom: 1px solid var(--c-line); } .tests td { padding: 2px 0; border: 0; } .tests thead { display: none; } }
+@media (max-width: 720px) { .tabs { gap: 0; margin-inline: -12px; } .tabs button { padding-inline: 13px; } .sealed, .pair { grid-template-columns: 1fr; gap: 16px; } .sealed > :global(.fig) { max-width: 180px; } .tests tr { display: grid; padding: 8px 0; border-bottom: 1px solid var(--c-line); } .tests td { padding: 2px 0; border: 0; } .tests thead { display: none; } }
 .otherWay { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 14px 0; border-block: 1px solid var(--c-line); } .otherWay > div { flex: 1 1 240px; }
 .proofs { display: grid; margin: 0; padding: 0; list-style: none; } .proofs li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 56px; border-bottom: 1px solid var(--c-line); } .proofs small { display: block; color: var(--c-inkSoft); }
+@media (max-width: 480px) { .tabs button { flex: 1 0 auto; padding-inline: 7px; font-size: var(--type-small); } }

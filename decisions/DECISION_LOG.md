@@ -184,6 +184,12 @@
         - F3: the sealed file name follows the same rule as the file key, and may not hide a recipient.
         - F4: a member who sent a report and holds no key on it, whatever their role, finds none of that report's entries in the workspace history and gets no live signal for a hidden file. Workspace-wide totals (entry numbers, entries checked, storage used) still move, without saying why.
     - Known limit: the other internal texts of a report (configuration, notes, justifications, internal messages) are never sent to the researcher, but the server does not check whose keys they are sealed to.
+- **DEC-049 [PENDING-AUDIT] Company banner, standard safe harbor terms, and contributors on the program page (SRS FR-2.4, BR-2.4, FR-2.1, 2026-12-27)**
+    - Asked for by Taha. An owner or administrator chooses a banner when creating or editing a program, with a fresh authenticator code. The first program, made during setup, gets one through Edit.
+    - The browser redraws the picture (JPEG, PNG, WebP or AVIF, at least 1000 pixels wide) at 2000 by 1000 pixels at most, which leaves out camera data such as a location. The server takes JPEG or WebP up to 500 KB, decided by the bytes and not the stated type; SVG is refused. It is kept in `program_banners` (FORCE RLS) and served from our own address, so the content policy did not change.
+    - Banners of invitation-only programs are read only by the team and admitted researchers. Setting and removing are in the audit log. Nobody checks what a picture shows.
+    - `/safe-harbor` holds the standard terms: the disclose.io safe harbor text, word for word (CC0 1.0, commit 0a19d51 of disclose/dioterms). Until now programs without rules of their own said "Standard safe harbor terms applied." and no such text existed. The page now links it for them, including programs made before. A first version was adapted by an AI, which audit #192 blocked under the rule that AI must not write legal text (BYP-007). Taha chose the original text on 2026-12-27. A test compares the page with the unchanged file. It has not been reviewed by a lawyer.
+    - The ranking counts the published thanks of one program. It is not points, levels or badges, so DEF-004 stays deferred. Only the chosen name is public, so equal names count as one person, and the ranking covers the 200 newest thanks the API returns. Pictures are made from the name; there is no upload for researchers yet.
 
 ---
 

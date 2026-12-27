@@ -124,7 +124,8 @@ export function ReportTriagePanel({ report, reports, organizationId, isOwner, on
       {done && <Note kind="ok" title={`Recorded: ${stateLabel(done.to)}.`} />}
       {!selected && (
         <div className={styles.actions}>
-          {actions.map((a) => <Button key={a.id} kind={a.tone === "primary" ? "primary" : "quiet"} size={a.tone === "primary" ? "lg" : "md"} onClick={() => choose(a)}>{a.label}</Button>)}
+          {actions.filter((a) => a.tone === "primary").map((a) => <Button key={a.id} size="lg" onClick={() => choose(a)}>{a.label}</Button>)}
+          {actions.some((a) => a.tone !== "primary") && <div className={styles.others}>{actions.filter((a) => a.tone !== "primary").map((a) => <Button key={a.id} kind="plain" trail="right" onClick={() => choose(a)}>{a.label}</Button>)}</div>}
         </div>
       )}
       {selected && (
