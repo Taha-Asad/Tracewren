@@ -1,11 +1,13 @@
-import { Body, Controller, Get, Header, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Req, UnauthorizedException, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Req, Res, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { ActorType } from '@prisma/client';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { AttachmentsService } from '../attachments/attachments.service.js';
 import { CommitAttachmentDto, ReserveAttachmentUploadDto } from '../attachments/dto/attachment.dto.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { SessionAuthGuard, extractSessionToken } from '../auth/guards/session-auth.guard.js';
+import { sendBanner } from '../programs/program-banner.controller.js';
+import { ProgramBannerService } from '../programs/program-banner.service.js';
 import { HunterReportActionDto } from '../reports/dto/guest-mutation.dto.js';
 import { ResearcherService } from './researcher.service.js';
 
@@ -22,6 +24,7 @@ export class ResearcherController {
   constructor(
     private readonly researcher: ResearcherService,
     private readonly attachments: AttachmentsService,
+    private readonly banners: ProgramBannerService,
   ) {}
 
   @Get('reports/:id')
@@ -69,6 +72,12 @@ export class ResearcherController {
   @Get('programs/:slug')
   getProgram(@Param('slug') slug: string, @CurrentUser('id') userId: string) {
     return this.researcher.getProgram(userId, slug);
+  }
+
+  @Get('programs/:slug/banner')
+  async getBanner(@Param('slug') slug: string, @CurrentUser('id') userId: string, @Res({ passthrough: true }) res: Response) {
+    const program = await this.researcher.getProgram(userId, slug);
+    return sendBanner(res, await this.banners.read(program.organizationId, program.id), 'private');
   }
 
   @Get('programs/:slug/keyring')

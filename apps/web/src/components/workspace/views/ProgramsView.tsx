@@ -18,6 +18,7 @@ export function ProgramsView({ org, data }: { org: Membership; data: WorkspaceDa
   const [saved, setSaved] = useState<string | null>(null);
   const [editing, setEditing] = useState<ProgramItem | null>(null);
   const [created, setCreated] = useState<string | null>(null);
+  const [bannerProblem, setBannerProblem] = useState<string | null>(null);
   const isOwner = org.role === "ORG_OWNER";
   const canEdit = isOwner || org.role === "ORG_ADMIN";
   const add = isOwner && <Button icon="plus" onClick={() => setCreating(true)}>New program</Button>;
@@ -26,6 +27,7 @@ export function ProgramsView({ org, data }: { org: Membership; data: WorkspaceDa
     <>
       <PageHead title="Programs" action={data.programs.length > 0 && add}>What may be tested, and where researchers report it.</PageHead>
       {created && <div className="u-gap"><Note kind="ok" title={`${created} is open.`}>Researchers can report to it now.</Note></div>}
+      {created && bannerProblem && <div className="u-gap"><Note kind="wait" title="Its banner was not saved.">{bannerProblem} Open Edit to add it again.</Note></div>}
       {saved && !created && <div className="u-gap"><Note kind="ok" title={`${saved} was changed.`}>A published security.txt is signed text, so sign it again if the address or contact changed.</Note></div>}
       {!data.loaded && <Loading>Opening your programs</Loading>}
       {data.programsFailed && <Note kind="bad" title="Programs could not be loaded" action={<Button kind="quiet" onClick={() => void data.refresh()}>Try again</Button>} />}
@@ -49,7 +51,7 @@ export function ProgramsView({ org, data }: { org: Membership; data: WorkspaceDa
         ))}
       </div>
       <EditProgramModal program={editing} organizationId={org.organizationId} onClose={() => setEditing(null)} onSaved={async () => { await data.refresh(); setCreated(null); setSaved(editing?.name ?? null); setEditing(null); }} />
-      <CreateProgramModal opened={creating} onClose={() => setCreating(false)} organizationId={org.organizationId} onCreated={(p) => { setCreated(p.name); void data.refresh(); }} />
+      <CreateProgramModal opened={creating} onClose={() => setCreating(false)} organizationId={org.organizationId} onCreated={(p, problem) => { setCreated(p.name); setBannerProblem(problem ?? null); void data.refresh(); }} />
     </>
   );
 }

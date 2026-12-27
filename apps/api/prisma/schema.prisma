@@ -201,6 +201,7 @@ model Organization {
 
   memberships        UserMembership[]
   programs           Program[]
+  programBanners     ProgramBanner[]
   programDefenders   ProgramDefender[]
   programInvitations ProgramInvitation[]
   auditHead          OrganizationAuditHead?
@@ -377,9 +378,27 @@ model Program {
   reports            Report[]
   researchers        ProgramResearcher[]
   acknowledgments    ProgramAcknowledgment[]
+  banner             ProgramBanner?
 
   @@index([organizationId])
   @@map("programs")
+  @@schema("bbt_core")
+}
+
+/// DEC-049: the picture at the top of a program page. In its own table, so reading programs never loads it.
+model ProgramBanner {
+  programId      String   @id @map("program_id") @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  contentType    String   @map("content_type") // image/webp | image/jpeg
+  bytes          Bytes // at most 500 KB, checked by the database too
+  sha256         String
+  updatedAt      DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  program      Program      @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@map("program_banners")
   @@schema("bbt_core")
 }
 

@@ -52,6 +52,8 @@ const ACTIONS: Record<string, string> = {
   WORKSPACE_PROVISIONED: "Workspace created",
   PROGRAM_CREATED: "Program opened",
   PROGRAM_UPDATED: "Program changed",
+  PROGRAM_BANNER_SET: "Program banner set",
+  PROGRAM_BANNER_REMOVED: "Program banner removed",
   PROGRAM_PAUSED: "Program paused",
   PROGRAM_RESUMED: "Program takes reports again",
   MEMBER_INVITED: "Someone was invited",

@@ -9,9 +9,14 @@
 .owner { display: flex; align-items: flex-start; gap: 10px; max-width: 46ch; font-size: var(--type-lead); line-height: 1.5; color: var(--c-nightSoft); } .owner svg { margin-top: 5px; color: var(--c-accent); }
 .acts { margin-top: 12px; }
 .board { display: none; }
+/* The company's own picture. It fades into the navy before it reaches the words, so they stay readable on any picture. */
+.banner { display: block; width: 100%; height: clamp(190px, 34vw, 360px); margin-top: var(--header); object-fit: cover; mask-image: linear-gradient(#000 60%, transparent); }
+.hero[data-banner] .heroIn { padding-top: 8px; }
 @media (min-width: 1200px) {
   .mark { display: none; }
   .heroIn > :not(.crumbs) { max-width: 58%; }
+  .hero[data-banner] .heroIn { padding-top: calc(var(--header) + clamp(20px, 3vw, 44px)); } .hero[data-banner] .heroIn > :not(.crumbs) { max-width: 50%; }
+  .banner { position: absolute; z-index: -1; inset: 0 0 0 auto; width: 56%; height: 100%; margin: 0; mask-image: linear-gradient(90deg, transparent 10%, #000 56%); }
   .board { position: absolute; z-index: -1; inset: 0 0 0 auto; display: block; width: 62%; height: 100%; mask-image: linear-gradient(90deg, transparent 6%, #000 62%); }
   .board rect { fill: var(--c-nightLine); fill-opacity: 0.025; } .board [data-dim="1"] { fill-opacity: 0.045; } .board [data-dim="2"] { fill-opacity: 0.07; } .board [data-dim="3"] { fill-opacity: 0.1; }
   .board [data-lit] { fill: var(--c-accent); fill-opacity: 1; animation: lit 520ms var(--ease-out) backwards; }
@@ -31,7 +36,7 @@
 .body h2 { font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem); line-height: 1.15; letter-spacing: -0.03em; text-wrap: balance; }
 .note { margin-bottom: 28px; }
 .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); align-items: start; gap: clamp(36px, 4vw, 64px); } .parts { display: grid; gap: clamp(44px, 5vw, 76px); min-width: 0; }
-.parts > section { display: grid; gap: 20px; min-width: 0; } .prose { max-width: 72ch; }
+.parts > section { display: grid; gap: 20px; min-width: 0; } .prose { max-width: 72ch; } .prose > p + p { margin-top: 12px; } .terms { font-weight: 600; text-underline-offset: 4px; }
 
 /* What may be tested, and beside it what may not: one surface, two halves */
 .scope { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: var(--radius-card); background: var(--c-white); box-shadow: var(--shadow-card); } .scope > div { min-width: 0; padding: clamp(20px, 2.2vw, 32px); } .scope > div + div { border-left: 1px solid var(--c-line); }

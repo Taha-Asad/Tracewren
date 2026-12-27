@@ -144,6 +144,7 @@ export class AppService {
           where: { organizationId: orgId },
           include: {
             organization: { select: { id: true, name: true, slug: true } },
+            banner: { select: { sha256: true } },
             _count: {
               select: {
                 reports: { where: { state: { notIn: [...CLOSED_REPORT_STATES] } } },
@@ -167,6 +168,7 @@ export class AppService {
           contactEmail: p.contactEmail ?? null,
           repository: p.githubRepo ?? null,
           submissionsPausedAt: p.submissionsPausedAt?.toISOString() ?? null,
+          bannerVersion: p.banner?.sha256.slice(0, 16) ?? null,
           createdAt: p.createdAt,
           updatedAt: p.updatedAt,
           organization: p.organization,

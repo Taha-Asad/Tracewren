@@ -2,14 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { graphDays, graphMonths, periods, within, type Period, type Thanks } from "@/lib/thanks-graph";
-import { Breaks } from "@/components/ui/Breaks";
-import { Identicon } from "./Identicon";
 import styles from "./thanks.module.css";
 
-const SHOWN = 6;
 const long = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
-/** A year of thanks, one square a day, and below it who was thanked, month by month. */
+/** A year of thanks, one square a day. */
 export function ThanksGraph({ thanks }: { thanks: Thanks[] }) {
   const [today] = useState(() => new Date());
   const offered = useMemo(() => periods(thanks), [thanks]);
@@ -19,7 +16,6 @@ export function ThanksGraph({ thanks }: { thanks: Thanks[] }) {
   const days = useMemo(() => graphDays(thanks, period, today), [thanks, period, today]);
   const list = useMemo(() => within(thanks, period, today), [thanks, period, today]);
   const [picked, setPicked] = useState<string | null>(null);
-  const [all, setAll] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
 
   // On narrow screens the year does not fit: start at the newest name.
@@ -34,12 +30,6 @@ export function ThanksGraph({ thanks }: { thanks: Thanks[] }) {
   const newest = days.findLast((d) => d.level > 0)?.key;
   const day = days.find((d) => d.key === picked);
   const point = (e: PointerEvent) => { const key = (e.target as HTMLElement).dataset.day; if (key) setPicked(key); };
-  const months: Array<[string, Thanks[]]> = [];
-  for (const t of all ? list : list.slice(0, SHOWN)) {
-    const month = new Date(t.acknowledgedAt).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-    const last = months[months.length - 1];
-    if (last?.[0] === month) last[1].push(t); else months.push([month, [t]]);
-  }
 
   return (
     <div className={styles.graph}>
@@ -47,7 +37,7 @@ export function ThanksGraph({ thanks }: { thanks: Thanks[] }) {
         <h3><b>{list.length}</b> <span>{about}</span></h3>
         {thanks.length > within(thanks, "recent", today).length && (
           <div className={styles.years} role="group" aria-label="Period">
-            {offered.map((p) => <button key={p} type="button" aria-pressed={p === period} onClick={() => { setChosen(p); setPicked(null); setAll(false); }}>{p === "recent" ? "12 months" : p}</button>)}
+            {offered.map((p) => <button key={p} type="button" aria-pressed={p === period} onClick={() => { setChosen(p); setPicked(null); }}>{p === "recent" ? "12 months" : p}</button>)}
           </div>
         )}
       </div>
@@ -64,17 +54,6 @@ export function ThanksGraph({ thanks }: { thanks: Thanks[] }) {
           <span><small>Less</small>{[0, 1, 2, 3, 4].map((l) => <i key={l} data-level={l} />)}<small>More</small></span>
         </div>
       </div>
-      {months.length > 0 && (
-        <ol className={styles.activity}>
-          {months.map(([month, people]) => (
-            <li key={month}>
-              <h4>{month}</h4>
-              <ul>{people.map((t, i) => <li key={`${t.name} ${t.acknowledgedAt} ${i}`}><Identicon name={t.name} className={styles.face} /><p><strong><Breaks text={t.name} /></strong><span>helped fix a problem</span></p><time dateTime={t.acknowledgedAt}>{new Date(t.acknowledgedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</time></li>)}</ul>
-            </li>
-          ))}
-        </ol>
-      )}
-      {list.length > SHOWN && <button type="button" className={styles.more} onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${list.length}`}</button>}
     </div>
   );
 }

@@ -1,0 +1,4 @@
+.page { display: grid; gap: clamp(36px, 4vw, 56px); max-width: 74ch; font-size: var(--type-ui-lg); line-height: 1.6; }
+.page header, .page section, .page footer { display: grid; gap: 16px; } .page header h1 { text-wrap: balance; } .page h2 { font-size: var(--type-h2); line-height: 1.2; }
+.page ul { display: grid; gap: 12px; margin: 0; padding-left: 1.3em; } .page li::marker { color: var(--c-accentInk); }
+.page footer { padding-top: 28px; border-top: 1px solid var(--c-line); } .page footer :global(.u-row) > a:last-child { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }

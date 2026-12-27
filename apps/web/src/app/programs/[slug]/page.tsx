@@ -10,10 +10,12 @@ import { ProgramLimits } from "@/components/programs/ProgramLimits";
 import styles from "@/components/programs/page.module.css";
 import { ProgramScopeTables } from "@/components/programs/ProgramScopeTables";
 import { SectionBar } from "@/components/programs/SectionBar";
+import { StandardTerms } from "@/components/programs/StandardTerms";
 import { SecurityTxtVerificationCard } from "@/components/programs/SecurityTxtVerificationCard";
 import { SafeMarkdown } from "@/components/SafeMarkdown";
 import { SitePage } from "@/components/site/SitePage";
 import { Note } from "@/components/ui/Bits";
+import { usesStandardTerms } from "@/lib/safe-harbor";
 import { openProgram } from "@/lib/open-program";
 import type { PublicProgram } from "@/lib/public-programs";
 import { Loading } from "@/components/ui/Loading";
@@ -53,7 +55,7 @@ export default function ProgramPage() {
             <ProgramScopeTables inScope={program.inScope ?? []} outOfScope={program.outOfScope ?? []} />
             <section id="rules">
               <h2>Their rules</h2>
-              <div className={styles.prose}>{program.policyMarkdown ? <SafeMarkdown content={program.policyMarkdown} /> : <p className="u-soft">This program has not published its rules yet. Ask before you test anything.</p>}</div>
+              <div className={styles.prose}>{usesStandardTerms(program.policyMarkdown) ? <StandardTerms /> : program.policyMarkdown ? <SafeMarkdown content={program.policyMarkdown} /> : <p className="u-soft">This program has not published its rules yet. Ask before you test anything.</p>}</div>
             </section>
             <ProgramLimits targets={program.targets ?? []} />
           </div>

@@ -38,6 +38,8 @@ export interface ProgramItem {
   repository?: string | null;
   /** True while the program takes no new reports. */
   paused?: boolean;
+  /** Changes with the banner; null when there is none. */
+  bannerVersion?: string | null;
   createdAt: string;
 }
 

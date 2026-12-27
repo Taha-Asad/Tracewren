@@ -9,6 +9,8 @@ export interface PublicProgram {
   outOfScope?: string[];
   contactEmail?: string | null;
   submissionsPaused?: boolean;
+  /** Where the company's banner is. Only on a single program, not in the list. */
+  banner?: string | null;
   targets?: Array<{ severity: string; firstReplyHours: number; fixDays: number }>;
   organization?: { id: string; name: string; slug: string; domain?: string | null; domainVerified?: boolean };
 }

@@ -18,6 +18,7 @@ export function mapServerProgram(d: Record<string, unknown>): ProgramItem {
     rfc9116Url: `/api/v1/programs/${slug}/security.txt`,
     contactEmail: (d.contactEmail as string) || null,
     repository: (d.repository as string) || null,
+    bannerVersion: (d.bannerVersion as string) || null,
     paused: typeof d.submissionsPausedAt === "string",
     createdAt: d.createdAt ? String(d.createdAt) : "",
   };

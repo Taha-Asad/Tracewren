@@ -8,7 +8,7 @@ import styles from "./page.module.css";
 
 const COLS = 17, ROWS = 10, LEFT = 9, TOP = 3;
 
-/** A board of small lights. The program's own picture is lit in the middle of it; the dim ones are only ground. */
+/** The ground of a program without a banner: a board of small lights. The program's own picture is lit in the middle of it; the dim ones are only ground. */
 function Board({ name }: { name: string }) {
   const { cells, next } = pattern(name);
   const lit = new Map(squares(cells).map(([x, y], i) => [`${x + LEFT} ${y + TOP}`, i]));
@@ -27,12 +27,15 @@ export function ProgramHero({ program, report }: { program: PublicProgram; /** W
   const org = program.organization;
   const proven = Boolean(org?.domainVerified && org.domain);
   return (
-    <div className={styles.hero}>
-      <Board name={program.name} />
+    <div className={styles.hero} data-banner={program.banner ? "" : undefined}>
+      {program.banner
+        // eslint-disable-next-line @next/next/no-img-element -- already made to size by the browser that uploaded it, and private ones need the visitor's session
+        ? <img className={styles.banner} src={program.banner} alt="" fetchPriority="high" />
+        : <Board name={program.name} />}
       <div className={`u-wrap ${styles.heroIn}`}>
         <nav className={styles.crumbs} aria-label="Breadcrumb"><Link href="/programs"><Icon name="back" size={18} />Programs</Link></nav>
         <div className={styles.title}>
-          <Identicon name={program.name} className={styles.mark} />
+          {!program.banner && <Identicon name={program.name} className={styles.mark} />}
           <h1 data-long={program.name.length > 32 ? "" : undefined}>{program.name}</h1>
         </div>
         <p className={styles.owner}>
