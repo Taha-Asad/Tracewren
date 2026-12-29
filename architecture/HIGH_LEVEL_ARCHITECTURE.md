@@ -81,7 +81,7 @@ PostgreSQL 16, schema bbt_core
 | :--- | :--- | :--- |
 | Tenant isolation, RBAC, FORCE RLS (FR-1.1, 1.2, 8.2) | Built, with foreign keys that include the organization (DEC-052) | `test/live-pg/rls-checks.sql`, runtime-role suite |
 | Auth, TOTP, recovery codes, attempt limits, onboarding, recovery key (FR-1.3, 1.4, 3.6) | Built | `src/auth/`, `src/account/` |
-| Domain check by DNS (FR-2.5) | Built; its live test failed on 2026-12-29 because the published DNS record does not match | `test/live-pg/domain-verification.e2e-spec.ts` |
+| Domain check by DNS (FR-2.5) | Built, and proven against a real domain on 2026-12-21. The DNS record of that domain has been changed on purpose since, so its live test no longer passes | `test/live-pg/domain-verification.e2e-spec.ts` |
 | Guest and researcher intake, guest follow-up (FR-1.6, 3.3a, 3.4, 3.5a) | Built; the report labels differ from FR-3.4 (DEC-053, accepted) | `src/reports/`, `src/researcher/` |
 | Browser keystore (FR-3.1, 3.2) | Built: IndexedDB, Argon2id; an open key closes after 15 minutes without use (DEC-041) | `apps/web/src/lib/key-vault.ts` |
 | Attachments (FR-3.5b/c) | Built; real R2 bucket pending | `src/attachments/` |
@@ -100,7 +100,7 @@ PostgreSQL 16, schema bbt_core
 
 ### 0.4 Verification baseline
 
-Run on 2026-12-29. In CI on every push to `main` or `develop`: `apps/api`, 576 unit tests; `apps/web`, 343 unit tests and ESLint. By hand: the live PostgreSQL suites (`apps/api/test/live-pg/run-live-pg.sh`: migrations from empty, schema parity, RLS checks and 12 suites as the runtime role), where all but domain verification passed; and the browser suite (`apps/web/e2e/run.sh`), 39 checks from sign-up to a verified fix, with stand-ins for GitHub, file storage and the bot check.
+Run on 2026-12-29. In CI on every push to `main` or `develop`: `apps/api`, 576 unit tests; `apps/web`, 343 unit tests and ESLint. By hand: the live PostgreSQL suites (`apps/api/test/live-pg/run-live-pg.sh`: migrations from empty, schema parity, RLS checks and 12 suites as the runtime role), where all passed but domain verification, whose real DNS record was changed on purpose; and the browser suite (`apps/web/e2e/run.sh`), 39 checks from sign-up to a verified fix, with stand-ins for GitHub, file storage and the bot check.
 
 ---
 

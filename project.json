@@ -34,6 +34,6 @@
     "cryptography": ["OpenPGP.js", "Curve25519"],
     "standards": ["RFC-9116", "CVSS-3.1"]
   },
-  "activePhase": "Phase 2: System Architecture & Core Implementation",
-  "activeMilestone": "Clean decoupled monorepo baseline"
+  "activePhase": "Phase 4: Verification, Audit Closure & Submission",
+  "activeMilestone": "Pre-submission baseline (DEC-051 to DEC-053, synced deliverables)"
 }
