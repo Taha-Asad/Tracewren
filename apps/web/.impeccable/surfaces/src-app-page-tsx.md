@@ -7,7 +7,7 @@ related_targets: []
 
 # Landing page (public)
 
-Scope: public marketing landing, visitor mode **Persuade**. FigCraft sample `figma/landing-mono/` (generator `tools/design/landing-mono/`), later built into `src/app/page.tsx`.
+Scope: public marketing landing, visitor mode **Persuade**. FigCraft sample `figma/landing-mono/`, later built into `src/app/page.tsx`.
 Audience: companies and researchers equally. Actions: Start a private program / Explore programs / Report a vulnerability.
 Constraints: no pricing, customers, testimonials, metrics or payout claims; sample data labelled.
 

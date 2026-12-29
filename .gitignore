@@ -69,3 +69,6 @@ venv/
 # Internal agent reports (local only, never committed)
 /reports/
 .vercel
+
+# Local design scripts and their output (removed from the repository on 2026-12-29)
+tools/design/

@@ -75,4 +75,4 @@ Use **State reference** / **EdgeIndex** for empty, error, conflict, expired, int
 
 This is a design prototype with synthetic fixtures and prepared input values. Authentication, encryption, signatures, file operations, GitHub and backend authorization do not execute. Account credentials and encryption keys remain separate in the represented flows.
 
-[Editable authoring source](../../tools/design/professional-v6/README.md) · [Requirements coverage](REQUIREMENTS.md)
+[Requirements coverage](REQUIREMENTS.md)
