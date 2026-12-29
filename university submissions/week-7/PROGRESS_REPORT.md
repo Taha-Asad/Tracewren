@@ -10,7 +10,7 @@
 | **Department** | Department of Software Engineering Technology |
 | **Milestone Period** | **Week 7** — Live Working Prototype Milestone Gate (Mid-Term Evaluation) |
 | **Verified Repository Baseline** | Branch `feat/pro-01-merge` (commits `d3a6133`, `81fa1a9`, `06cf4c7`, `50d4534` on `2026-12-29`) |
-| **Official Submissions Drive** | *(Upload Week 7 folder to Google Drive and paste share link here prior to final portal submission)* |
+| **Official Submissions Drive** | [View Week 7 Submissions Folder (Google Drive)](https://drive.google.com/drive/folders/1PXQI3vvQTDJ8lfKz2-3ZdqtnnogIvQBF) |
 
 ---
 
@@ -68,9 +68,10 @@
 ---
 
 ### Verification & Submission Reference
-- **Git Repository & Branch**: `https://github.com/Taha-Asad/Tracewren` — branch `feat/pro-01-merge` (HEAD `50d4534`)
-- **Week 7 Mid-Term Progress Report**: `university submissions/week-7/week-07-live-working-prototype-milestone-gate.md`
-- **Weekly Progress Summary**: `university submissions/week-7/PROGRESS_REPORT.md`
-- **Mid-Term Slide Deck**: `university submissions/week-7/BugBountyTrack_MidTerm_Presentation.pptx` & `BugBountyTrack_MidTerm_Presentation.html`
-- **Live Demo & Defense Guide**: `university submissions/week-7/LIVE_DEMO_AND_SUPERVISOR_DEFENSE_GUIDE.md`
-- **Synchronized Architecture & Traceability Deliverables**: `architecture/HIGH_LEVEL_ARCHITECTURE.docx` (Rev 1.4), `requirements/SRS.docx`, `requirements/WBS.xlsx`, `requirements/TRACEABILITY_MATRIX.docx`
+- **GitHub Repository & Branch**: [https://github.com/Taha-Asad/Tracewren](https://github.com/Taha-Asad/Tracewren) — branch `feat/pro-01-merge` (`HEAD 50d4534`)
+- **Google Drive Week 7 Submissions Folder**: [https://drive.google.com/drive/folders/1PXQI3vvQTDJ8lfKz2-3ZdqtnnogIvQBF](https://drive.google.com/drive/folders/1PXQI3vvQTDJ8lfKz2-3ZdqtnnogIvQBF)
+  - **Week 7 Mid-Term Progress Report**: [week-07-live-working-prototype-milestone-gate.md](https://drive.google.com/file/d/1nRgXOaQ-cULthl0PcS-WftJ-WuNGmcIT/view?usp=drivesdk) *(GitHub path: `university submissions/week-7/week-07-live-working-prototype-milestone-gate.md`)*
+  - **Mid-Term Slide Deck**: [BugBountyTrack_MidTerm_Presentation.pptx](https://drive.google.com/file/d/1WGu0VUwROu97kTxrPfUxqaXLJ3uUWYwN/view?usp=drivesdk) & [BugBountyTrack_MidTerm_Presentation.html](https://drive.google.com/file/d/1DSY5D34VcYPWhGAOnI4qMmsTNPR_Fq7S/view?usp=drivesdk) *(GitHub paths: `university submissions/week-7/BugBountyTrack_MidTerm_Presentation.pptx`, `university submissions/week-7/BugBountyTrack_MidTerm_Presentation.html`)*
+  - **Live Demo & Defense Guide**: [LIVE_DEMO_AND_SUPERVISOR_DEFENSE_GUIDE.md](https://drive.google.com/file/d/1iCnNMF8rN_bz3knEYQjGWenH0DAzagiy/view?usp=drivesdk) *(GitHub path: `university submissions/week-7/LIVE_DEMO_AND_SUPERVISOR_DEFENSE_GUIDE.md`)*
+  - **Synchronized Architecture & Traceability Deliverables**: [HIGH_LEVEL_ARCHITECTURE.docx](https://drive.google.com/file/d/19AHRk32QF51zXXCxqUuz-iTqIYgpKdGo/view?usp=drivesdk) (Rev 1.4), [WBS.xlsx](https://drive.google.com/file/d/1oYTlF8rXSCZkQkCEbto2YRN7K-ocry5G/view?usp=drivesdk), [TRACEABILITY_MATRIX.docx](https://drive.google.com/file/d/1hNleN5Y_EJzLrESuQ0Bas-tEhS_gqRrb/view?usp=drivesdk) *(GitHub paths: `architecture/HIGH_LEVEL_ARCHITECTURE.docx`, `requirements/WBS.xlsx`, `requirements/TRACEABILITY_MATRIX.docx`)*
+- **Weekly Progress Summary (GitHub path)**: `university submissions/week-7/PROGRESS_REPORT.md`
