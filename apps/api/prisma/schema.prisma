@@ -380,6 +380,7 @@ model Program {
   acknowledgments    ProgramAcknowledgment[]
   banner             ProgramBanner?
 
+  @@unique([organizationId, id]) // Target of the composite foreign keys (FR-1.1)
   @@index([organizationId])
   @@map("programs")
   @@schema("bbt_core")
@@ -395,8 +396,9 @@ model ProgramBanner {
   updatedAt      DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  program      Program      @relation(fields: [programId], references: [id], onDelete: Cascade)
+  program      Program      @relation(fields: [organizationId, programId], references: [organizationId, id], onDelete: Cascade)
 
+  @@unique([organizationId, programId]) // Prisma asks for it on a one-to-one relation
   @@index([organizationId])
   @@map("program_banners")
   @@schema("bbt_core")
@@ -416,7 +418,7 @@ model ProgramInvitation {
   createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  program      Program      @relation(fields: [programId], references: [id], onDelete: Cascade)
+  program      Program      @relation(fields: [organizationId, programId], references: [organizationId, id], onDelete: Cascade)
 
   @@index([organizationId])
   @@index([programId])
@@ -434,7 +436,7 @@ model ProgramDefender {
   assignedAt     DateTime            @default(now()) @map("assigned_at") @db.Timestamptz(3)
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  program      Program      @relation(fields: [programId], references: [id], onDelete: Cascade)
+  program      Program      @relation(fields: [organizationId, programId], references: [organizationId, id], onDelete: Cascade)
   user         User         @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@unique([programId, userId])
@@ -459,9 +461,10 @@ model SubmissionSession {
   createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  program            Program             @relation(fields: [programId], references: [id], onDelete: Cascade)
+  program            Program             @relation(fields: [organizationId, programId], references: [organizationId, id], onDelete: Cascade)
   uploadReservations UploadReservation[]
 
+  @@unique([organizationId, id]) // Target of the composite foreign keys (FR-1.1)
   @@index([organizationId])
   @@index([programId])
   @@map("submission_sessions")
@@ -484,9 +487,9 @@ model UploadReservation {
   expiresAt            DateTime                @map("expires_at") @db.Timestamptz(3)
   createdAt            DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  submissionSession SubmissionSession? @relation(fields: [submissionSessionId], references: [id], onDelete: SetNull)
+  submissionSession SubmissionSession? @relation(fields: [organizationId, submissionSessionId], references: [organizationId, id], onDelete: SetNull)
   organization      Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  report            Report?            @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  report            Report?            @relation(fields: [organizationId, reportId], references: [organizationId, id], onDelete: Cascade)
   attachment        Attachment?
 
   @@index([organizationId])
@@ -579,11 +582,11 @@ model Report {
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   organization             Organization                    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  program                  Program                         @relation(fields: [programId], references: [id], onDelete: Restrict)
+  program                  Program                         @relation(fields: [organizationId, programId], references: [organizationId, id], onDelete: Restrict)
   hunter                   User?                           @relation("SubmittedReports", fields: [hunterId], references: [id], onDelete: SetNull)
   submitterKey             UserKey?                        @relation("SubmitterKey", fields: [submitterKeyId], references: [id], onDelete: SetNull)
   assignedDefender         User?                           @relation("AssignedReports", fields: [assignedDefenderId], references: [id], onDelete: SetNull)
-  duplicateOf              Report?                         @relation("Duplicates", fields: [duplicateOfReportId], references: [id], onDelete: SetNull)
+  duplicateOf              Report?                         @relation("Duplicates", fields: [organizationId, duplicateOfReportId], references: [organizationId, id], onDelete: SetNull)
   duplicateReports         Report[]                        @relation("Duplicates")
   recipients               ReportRecipient[]
   guestNonces              GuestMutationNonce[]
@@ -600,6 +603,7 @@ model Report {
   acknowledgment           ProgramAcknowledgment?
 
   @@unique([organizationId, displayId])
+  @@unique([organizationId, id]) // Target of the composite foreign keys (FR-1.1)
   @@index([organizationId, state])
   @@index([programId])
   @@map("reports")
@@ -782,7 +786,7 @@ model AuditEvent {
   timestamp             DateTime  @default(now()) @db.Timestamptz(3)
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  report       Report?      @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  report       Report?      @relation(fields: [organizationId, reportId], references: [organizationId, id], onDelete: SetNull)
   actorUser    User?        @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
 
   @@unique([organizationId, tenantSeqNo], map: "audit_events_org_tenant_seq_uidx")
@@ -826,7 +830,7 @@ model NotificationOutbox {
   sentAt         DateTime?          @map("sent_at") @db.Timestamptz(3)
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  report       Report?      @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  report       Report?      @relation(fields: [organizationId, reportId], references: [organizationId, id], onDelete: SetNull)
 
   @@index([status, createdAt])
   @@map("notification_outbox")
@@ -894,7 +898,7 @@ model ProgramResearcher {
   organizationId String   @map("organization_id") @db.Uuid
   joinedAt       DateTime @default(now()) @map("joined_at") @db.Timestamptz(3)
 
-  program      Program      @relation(fields: [programId], references: [id], onDelete: Cascade)
+  program      Program      @relation(fields: [organizationId, programId], references: [organizationId, id], onDelete: Cascade)
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
@@ -918,9 +922,10 @@ model ProgramAcknowledgment {
   decidedByUserId String?   @map("decided_by_user_id") @db.Uuid
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  program      Program      @relation(fields: [programId], references: [id], onDelete: Cascade)
-  report       Report       @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  program      Program      @relation(fields: [organizationId, programId], references: [organizationId, id], onDelete: Cascade)
+  report       Report       @relation(fields: [organizationId, reportId], references: [organizationId, id], onDelete: Cascade)
 
+  @@unique([organizationId, reportId]) // Prisma asks for it on a one-to-one relation
   @@index([programId, status])
   @@index([organizationId])
   @@map("program_acknowledgments")
@@ -945,7 +950,7 @@ model UserNotification {
 
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  report       Report?      @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  report       Report?      @relation(fields: [organizationId, reportId], references: [organizationId, id], onDelete: Cascade)
 
   @@index([userId, createdAt])
   @@index([deletedAt])

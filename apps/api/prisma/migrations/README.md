@@ -34,3 +34,7 @@ This pattern is verified automatically by `apps/api/test/live-pg/run-live-pg.sh`
   ```sql
   CREATE ROLE bbt_runtime_login LOGIN PASSWORD '<strong-password>' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS IN ROLE bbt_app_runtime;
   ```
+
+## Links Between Tenant Tables (FR-1.1, DEC-052)
+
+A foreign key between two tables that both have `organization_id` must include it: `(organization_id, x_id) REFERENCES parent (organization_id, id)`. With `ON DELETE SET NULL`, name the column by hand, `ON DELETE SET NULL (x_id)`: Prisma leaves it out, and the delete would then try to empty `organization_id`. `test/live-pg/rls-checks.sql` (check 9) fails on both mistakes.

@@ -204,16 +204,18 @@
     - The wait is GitHub's own, or the reset time of a used-up limit, or 60 seconds. It is never more than an hour.
     - Choosing a program's repository keeps its own status codes, because FR-6.4 covers linking a fix.
     - A full database disk (SQLSTATE 53100) answers 503 `DATABASE_PHYSICAL_STORAGE_EXHAUSTED` and writes `PHYSICAL_DB_STORAGE_CRITICAL` to the log. Nothing forwards that line to a person yet.
+- **DEC-052 [PENDING-AUDIT] The database refuses links into another organization (SRS FR-1.1, 2026-12-29)**
+    - Taha chose to build the composite foreign keys, if they matter. They do: a test showed that the app's own database role could give a report the program of another organization, or mark it as a duplicate of another organization's report. Row-level security checks the row that is written, not the row it points to.
+    - Migration `20261229000000_same_organization_links` replaces 14 keys, so that each link between programs, reports, submission sessions and their tables includes `organization_id`. If existing data has a wrong link, the migration stops, names the table and changes nothing.
+    - Tables without an `organization_id` of their own (for example attachments and messages) follow their report, as before. Their links to each other are still checked by id only.
+    - The live checks fail if a later table gets a link without the organization.
+- **DEC-053 [CONFIRMED] The report labels stay as they are built (deviation from SRS FR-3.4, 2026-12-29)**
+    - Confirmed by Taha: no change. The database uses `REMOTE_CODE_EXECUTION`, `PRIVILEGE_ESCALATION`, `DATA_EXFILTRATION`, `CONFIGURATION_INTEGRITY` and `UNSPECIFIED_SECURITY_DEFECT` where the SRS has `INFORMATION_DISCLOSURE`, `CROSS_SITE_SCRIPTING`, `ACCESS_CONTROL_ISSUE`, `CRYPTOGRAPHIC_CONFIGURATION` and `OTHER`. The purpose is the same: a coarse label that gives nothing away. The SRS text is not amended.
 
 ---
 
 ## 2. Proposed Decisions (`[PROPOSED]`)
-- **DEC-052 [PROPOSED] Keep single-column foreign keys (deviation from SRS FR-1.1, 2026-12-29)**
-    - FR-1.1 asks for composite foreign keys `(organization_id, id)`. The database has none. Row-level security checks the organization of the row that is written, and the services check that the rows it points to belong there too. PostgreSQL itself would accept a link to a row of another organization.
-    - Proposal: accept this for the prototype. The alternative is a migration that adds a unique key per parent table and a composite key per child table, after checking existing data. Not decided; for Taha.
-- **DEC-053 [PROPOSED] Keep the report labels that are built (deviation from SRS FR-3.4, 2026-12-29)**
-    - The SRS names `INFORMATION_DISCLOSURE`, `CROSS_SITE_SCRIPTING`, `ACCESS_CONTROL_ISSUE`, `CRYPTOGRAPHIC_CONFIGURATION` and `OTHER`. The database has `REMOTE_CODE_EXECUTION`, `PRIVILEGE_ESCALATION`, `DATA_EXFILTRATION`, `CONFIGURATION_INTEGRITY` and `UNSPECIFIED_SECURITY_DEFECT`. The other three are the same.
-    - Proposal: keep the built labels and amend FR-3.4. Changing them means mapping stored reports, and there is no exact match for each. Not decided; for Taha.
+*(None currently pending review.)*
 
 ---
 

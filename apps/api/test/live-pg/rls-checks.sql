@@ -125,4 +125,39 @@ BEGIN
 END
 $chk$;
 
+-- 9. FR-1.1 (DEC-052): no link into another organization. Row-level security alone lets these through.
+DO $chk$
+DECLARE bad TEXT;
+BEGIN
+  PERFORM set_config('app.current_tenant_id', '00000000-0000-4000-8000-00000000000a', true);
+  BEGIN
+    UPDATE bbt_core.reports SET program_id = '00000000-0000-4000-8000-0000000000b2' WHERE id = '00000000-0000-4000-8000-0000000000a1';
+    RAISE EXCEPTION 'FAIL: a report was linked to a program of another organization';
+  EXCEPTION WHEN foreign_key_violation THEN
+    RAISE NOTICE 'PASS 9a: program of another organization refused (23503)';
+  END;
+  BEGIN
+    UPDATE bbt_core.reports SET duplicate_of_report_id = '00000000-0000-4000-8000-0000000000b1' WHERE id = '00000000-0000-4000-8000-0000000000a1';
+    RAISE EXCEPTION 'FAIL: a report was marked as a duplicate of a report of another organization';
+  EXCEPTION WHEN foreign_key_violation THEN
+    RAISE NOTICE 'PASS 9b: duplicate of a report of another organization refused (23503)';
+  END;
+
+  -- Holds for tables added later too: when both sides have organization_id, the key must include it.
+  SELECT string_agg(c.conname, ', ') INTO bad FROM pg_constraint c
+   WHERE c.contype = 'f' AND c.connamespace = 'bbt_core'::regnamespace AND array_length(c.conkey, 1) = 1
+     AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.conrelid AND a.attname = 'organization_id' AND NOT a.attisdropped)
+     AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.confrelid AND a.attname = 'organization_id' AND NOT a.attisdropped);
+  IF bad IS NOT NULL THEN RAISE EXCEPTION 'FAIL: links that ignore the organization: %', bad; END IF;
+  RAISE NOTICE 'PASS 9c: every link between tenant tables includes the organization';
+
+  -- Prisma writes a plain SET NULL, which would also empty organization_id and make the delete fail.
+  SELECT string_agg(c.conname, ', ') INTO bad FROM pg_constraint c
+   WHERE c.contype = 'f' AND c.connamespace = 'bbt_core'::regnamespace AND c.confdeltype = 'n' AND array_length(c.conkey, 1) > 1
+     AND (c.confdelsetcols IS NULL OR array_length(c.confdelsetcols, 1) <> 1);
+  IF bad IS NOT NULL THEN RAISE EXCEPTION 'FAIL: SET NULL without its column: %', bad; END IF;
+  RAISE NOTICE 'PASS 9d: SET NULL empties only the link';
+END
+$chk$;
+
 RESET ROLE;

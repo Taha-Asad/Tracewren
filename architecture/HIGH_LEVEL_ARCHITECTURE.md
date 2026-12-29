@@ -43,7 +43,7 @@ Revision 1.2 described the target design. This section records what the codebase
 | :--- | :--- | :--- |
 | Web UI | Next.js 14, React 18, Tailwind CSS | `apps/web`: Next.js 16.4 App Router, React 19.3, **Mantine 9.8**, OpenPGP.js 6.3 |
 | API | Next.js API routes on Vercel serverless | `apps/api`: **NestJS 12** service on Node.js 22; the web app forwards `/api/*` to it (`API_URL`) and has no API routes of its own (DEC-051) |
-| ORM / DB | Prisma 5, Neon PostgreSQL 16 | Prisma 6.19, PostgreSQL 16 (`bbt_core` schema, 29 migrations); Neon for hosting (DEC-044), a disposable local PostgreSQL 16 for tests |
+| ORM / DB | Prisma 5, Neon PostgreSQL 16 | Prisma 6.19, PostgreSQL 16 (`bbt_core` schema, 30 migrations); Neon for hosting (DEC-044), a disposable local PostgreSQL 16 for tests |
 | Session cookie | `__Host-bbt-session` | `caulvyn_session` (HttpOnly, SameSite=Lax, Secure in production); rename deferred |
 | Rate limiting | Shared PostgreSQL store | `@nestjs/throttler` with a PostgreSQL-backed storage (`PgThrottlerStorage`) |
 | Attachments | Cloudflare R2 presigned PUT/GET | Built (`src/attachments/`), with file areas (DEC-048); a real R2 bucket has not been tested |
@@ -79,10 +79,10 @@ PostgreSQL 16, schema bbt_core
 
 | Area | Status | Where |
 | :--- | :--- | :--- |
-| Tenant isolation, RBAC, FORCE RLS (FR-1.1, 1.2, 8.2) | Built, without the composite foreign keys of FR-1.1 (DEC-052, proposed) | `test/live-pg/rls-checks.sql`, runtime-role suite |
+| Tenant isolation, RBAC, FORCE RLS (FR-1.1, 1.2, 8.2) | Built, with foreign keys that include the organization (DEC-052) | `test/live-pg/rls-checks.sql`, runtime-role suite |
 | Auth, TOTP, recovery codes, attempt limits, onboarding, recovery key (FR-1.3, 1.4, 3.6) | Built | `src/auth/`, `src/account/` |
 | Domain check by DNS (FR-2.5) | Built; its live test failed on 2026-12-29 because the published DNS record does not match | `test/live-pg/domain-verification.e2e-spec.ts` |
-| Guest and researcher intake, guest follow-up (FR-1.6, 3.3a, 3.4, 3.5a) | Built; the report labels differ from FR-3.4 (DEC-053, proposed) | `src/reports/`, `src/researcher/` |
+| Guest and researcher intake, guest follow-up (FR-1.6, 3.3a, 3.4, 3.5a) | Built; the report labels differ from FR-3.4 (DEC-053, accepted) | `src/reports/`, `src/researcher/` |
 | Browser keystore (FR-3.1, 3.2) | Built: IndexedDB, Argon2id; an open key closes after 15 minutes without use (DEC-041) | `apps/web/src/lib/key-vault.ts` |
 | Attachments (FR-3.5b/c) | Built; real R2 bucket pending | `src/attachments/` |
 | Offboarding, key revocation and re-wrap (FR-3.8) | Built, with a screen in Settings. Route and column names differ from the SRS text | `src/keys/` |
@@ -182,7 +182,7 @@ The application tier runs as a serverless fleet on **Node.js 22 LTS** hosted on 
 * **External Adapters & Scheduled Worker**: Integrates with the GitHub REST API v3 to check commit existence and verify its ancestry relationship with the target branch via `GET /repos/{owner}/{repo}/compare/{branch}...{sha}` (`FR-6.2`). A successful API response confirms repository ancestry; it does not establish production deployment or prove the fix works. Dispatches metadata-only notification emails via Resend (`FR-5.3`), and executes hourly claim-lease cleanup tasks on `POST /api/v1/internal/cron/sla-check` authenticated via HMAC-SHA256 request headers (`X-Cron-Timestamp` and `X-Cron-Signature: sha256=<64-hex-hmac>`, `FR-5.4`).
 
 #### Tier 3: Persistence & Storage Tier (Managed Cloud Data)
-> **As built (Rev 1.4):** PostgreSQL 16 `bbt_core` with FORCE RLS on the tenant tables, runtime role `bbt_app_runtime` and definer role `bbt_fn_owner` (29 Prisma migrations, baseline included). Tested on a disposable local PostgreSQL 16; hosted on Neon (DEC-044). Storage quota triggers (FR-8.4) and presigned R2 uploads are built; a real R2 bucket has not been tested. See §0.
+> **As built (Rev 1.4):** PostgreSQL 16 `bbt_core` with FORCE RLS on the tenant tables, runtime role `bbt_app_runtime` and definer role `bbt_fn_owner` (30 Prisma migrations, baseline included). Tested on a disposable local PostgreSQL 16; hosted on Neon (DEC-044). Storage quota triggers (FR-8.4) and presigned R2 uploads are built; a real R2 bucket has not been tested. See §0.
 
 The persistence tier provides durability, multi-tenant isolation, and binary storage:
 * **Neon Serverless PostgreSQL 16**: Relational storage partitioned under the dedicated `bbt_core` schema. All tables enforce **`FORCE ROW LEVEL SECURITY`** using the unprivileged `bbt_app` database role (`NOSUPERUSER NOBYPASSRLS`). Connection pooling is multiplexed through PgBouncer (`?pgbouncer=true`) to eliminate connection exhaustion during traffic spikes.
