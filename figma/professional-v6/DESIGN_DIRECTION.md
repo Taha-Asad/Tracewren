@@ -34,4 +34,4 @@ The controlled-account report fixture remains consistent: BBT-0241, defender ass
 
 New excerpts are readable source fixtures, not claims of downloaded attachment bytes. The native design does not execute account services, cryptography, signatures, downloads or backend authorization.
 
-[Before-and-after review](refinement-review.html) · [Preserved original v6](archive/2026-10-21-before-refinement/BugBountyTrack-Professional-v6.figcraft) · [Original concept](../concept/Authorization%20boundary%20finding,%20retest%20pending.png)
+[Before-and-after review](refinement-review.html) · [Preserved original v6](archive/2026-10-21-before-refinement/BugBountyTrack-Professional-v6.figcraft)

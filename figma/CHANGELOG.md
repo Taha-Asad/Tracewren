@@ -11,4 +11,4 @@
 - Corrected icon geometry, shared header overflow, small-control sizing, onboarding step alignment and wrapped buttons after rendered/saved-file review.
 - Preserved all 64 inventoried existing files. No GUI or development process launched.
 
-See the native file for editable screens, SCREEN_INDEX.csv for exact scope and evidence/design-review for QA limits and results.
+See the native file for editable screens, and the Git history for the screen index and the QA results of that edition.

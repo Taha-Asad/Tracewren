@@ -2,7 +2,7 @@
 
 ## Product structure
 
-Use the source screen catalog **SCR-01–SCR-12** as families, not a limit of 12 frames. [SCREEN_INDEX.csv](SCREEN_INDEX.csv) maps every native view to its screen family, requirement cluster, priority and node ID. Native page **13 · Developer handoff** has the same interaction, security, responsive and state contracts in editable form.
+Use the source screen catalog **SCR-01–SCR-12** as families, not a limit of 12 frames. The screen index of the first edition (in the Git history) maps every native view to its screen family, requirement cluster, priority and node ID. Native page **13 · Developer handoff** has the same interaction, security, responsive and state contracts in editable form.
 
 | Family | Delivered experience |
 |---|---|
@@ -53,8 +53,8 @@ In implementation, preserve drafts on validation/network/concurrency failures, c
 
 ## Validation and remaining work
 
-Saved-file geometry, all native action destinations, semantic and actual text contrast, and representative parsed native action traces were checked. Every top-level view has a PNG review export. Evidence is in [evidence/design-review](../evidence/design-review).
+Saved-file geometry, all native action destinations, semantic and actual text contrast, and representative parsed native action traces were checked. Every top-level view has a PNG review export. The evidence is in the Git history.
 
-Outstanding: human FigCraft playback/scroll inspection; browser focus/keyboard/screen-reader and automated accessibility checks after implementation; actual account/MFA/DNS/crypto/GitHub/storage/email/billing services; real recovery downloads and file pickers; real TOTP QR enrollment asset; final legal copy, fingerprints and branding sign-off; pending live-user research; and the commercial policy gaps in [SOURCE_REVIEW.md](SOURCE_REVIEW.md). Native action trace checks are not backend authorization or cryptographic verification.
+Outstanding: human FigCraft playback/scroll inspection; browser focus/keyboard/screen-reader and automated accessibility checks after implementation; actual account/MFA/DNS/crypto/GitHub/storage/email/billing services; real recovery downloads and file pickers; real TOTP QR enrollment asset; final legal copy, fingerprints and branding sign-off; pending live-user research; and the commercial policy gaps in SOURCE_REVIEW.md (in the Git history). Native action trace checks are not backend authorization or cryptographic verification.
 
 No production app was created, launched, deployed or connected. Existing project documents were preserved.

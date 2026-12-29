@@ -12,4 +12,4 @@ These are conceptual illustrations. They are not screenshots, attachment preview
 
 The native file contains corresponding reusable `BBT/Illustration/*` components made from individually editable shapes, with colours bound to the existing semantic variables. Desktop panels give the artwork space beside useful labels; narrow layouts use a smaller illustration beside stacked checkpoint labels.
 
-Authoritative source: `tools/design/professional-v4/illustrations.py` regenerates the SVGs and native components together.
+These SVG files are the source.

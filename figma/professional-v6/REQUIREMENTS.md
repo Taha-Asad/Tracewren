@@ -24,7 +24,7 @@ Each desktop case base has role- and attempt-specific evidence, remediation, con
 
 The approved concept changes the canonical report fixture to 6.5 Medium defender / 8.1 High researcher. Unrelated queue records keep their own source severity. The concept image and generated report diagrams are never presented as raw attachment evidence. Evidence inspectors identify excerpts and absent original bytes honestly.
 
-Source: [SRS](../../requirements/SRS.md), [v5 coverage](../professional-v5/REQUIREMENTS.md), and the [approved concept](../concept/Authorization%20boundary%20finding,%20retest%20pending.png).
+Source: [SRS](../../requirements/SRS.md). It builds on the v5 coverage and the approved concept, which are in the Git history.
 
 
 ## Public and product completion / 7 November 2026

@@ -261,7 +261,7 @@ flowchart TD
 
 ### 4.1 Week 1: Problem Discovery, User Personas & Product Charter
 * **Deliverable Artifacts**:
-  - [`requirements/WEEK_1_DISCOVERY_REPORT.md`](requirements/WEEK_1_DISCOVERY_REPORT.md) & [`requirements/WEEK_1_DISCOVERY_REPORT.docx`](requirements/WEEK_1_DISCOVERY_REPORT.docx) (Full Reference Report).
+  - [`requirements/WEEK_1_DISCOVERY_REPORT.md`](requirements/WEEK_1_DISCOVERY_REPORT.md) & [`requirements/WEEK_1_DISCOVERY_REPORT.docx`](requirements/WEEK_1_DISCOVERY_REPORT.md) (Full Reference Report).
   - [`requirements/WEEK_1_PART_A_USER_PERSONAS.md`](requirements/WEEK_1_PART_A_USER_PERSONAS.md) & [`requirements/WEEK_1_PART_A_USER_PERSONAS.docx`](requirements/WEEK_1_PART_A_USER_PERSONAS.docx) (Dedicated Personas Specification).
   - [`requirements/WEEK_1_PART_B_CHARTER_AND_MVP.md`](requirements/WEEK_1_PART_B_CHARTER_AND_MVP.md) & [`requirements/WEEK_1_PART_B_CHARTER_AND_MVP.docx`](requirements/WEEK_1_PART_B_CHARTER_AND_MVP.docx) (Product Charter & MVP Blueprint).
 * **Key Accomplishments**:
