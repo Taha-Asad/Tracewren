@@ -7,7 +7,7 @@
 **Academic Institution**: Punjab Tianjin University of Technology (PTUT), Lahore  
 **Milestone Period**: **Week 7 — Live Working Prototype Milestone Gate (Mid-Term Evaluation)**  
 **Document Revision**: `Version 1.0 (Mid-Term Baseline — 2026-12-29)`  
-**Verified Repository Baseline**: `feat/pro-01-merge` (`HEAD 50d4534`, `https://github.com/Taha-Asad/Tracewren`)  
+**Verified Repository Baseline**: `feat/pro-01-merge` (`HEAD 6004761`, `https://github.com/Taha-Asad/Tracewren`)  
 
 ---
 

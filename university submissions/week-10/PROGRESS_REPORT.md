@@ -9,7 +9,7 @@
 | **Academic Institution** | Punjab Tianjin University of Technology (PTUT), Lahore |
 | **Department** | Department of Software Engineering Technology |
 | **Milestone Period** | **Week 10** — Automated Testing & Security Audits |
-| **Verified Repository Baseline** | Branch `feat/pro-01-merge` (`HEAD 2e00d42`, `https://github.com/Taha-Asad/Tracewren`) |
+| **Verified Repository Baseline** | Branch `feat/pro-01-merge` (`HEAD a0294c7`, `https://github.com/Taha-Asad/Tracewren`) |
 | **Official Submissions Drive** | [View Week 10 Submissions Folder (Google Drive)](https://drive.google.com/drive/folders/1lzZXMk5lbp0DWzi0Bod-S-286gI5zwH1) |
 
 ---
@@ -65,7 +65,7 @@
 ---
 
 ### Verification & Submission Reference
-- **GitHub Repository & Branch**: [https://github.com/Taha-Asad/Tracewren](https://github.com/Taha-Asad/Tracewren) — branch `feat/pro-01-merge` (`HEAD 2e00d42`)
+- **GitHub Repository & Branch**: [https://github.com/Taha-Asad/Tracewren](https://github.com/Taha-Asad/Tracewren) — branch `feat/pro-01-merge` (`HEAD a0294c7`)
 - **Google Drive Week 10 Submissions Folder**: [https://drive.google.com/drive/folders/1lzZXMk5lbp0DWzi0Bod-S-286gI5zwH1](https://drive.google.com/drive/folders/1lzZXMk5lbp0DWzi0Bod-S-286gI5zwH1)
   - **Week 10 Technical Specification**: [week-10-automated-testing-and-security-audits.md](https://drive.google.com/file/d/1MZNbLVKinvhqeL2ckgCz4KSUx11oCu9b/view?usp=drivesdk) *(GitHub path: `university submissions/week-10/week-10-automated-testing-and-security-audits.md`)*
   - **Security Ledgers & Audit Reports**: [BYPASS_LEDGER.md](https://drive.google.com/file/d/1nSNklEU9IRcSpxtlvqkZB-ZW4LcOsy-1/view?usp=drivesdk), [2026-12-20_09_current_state_srs_audit.md](https://drive.google.com/file/d/14D496LEKe8syTNV4KEFlulvK9rLuXZP6/view?usp=drivesdk), [DECISION_LOG.md](https://drive.google.com/file/d/1elrfff0qHyWwG55uIIfxeYZb4o1Qb-mV/view?usp=drivesdk), [TRACEABILITY_MATRIX.docx](https://drive.google.com/file/d/14BzMhpdeZOsipLFNyx25MYEYqzcTadIW/view?usp=drivesdk) *(GitHub paths: `BYPASS_LEDGER.md`, `reports/2026-12-20_09_current_state_srs_audit.md`, `decisions/DECISION_LOG.md`, `requirements/TRACEABILITY_MATRIX.docx`)*

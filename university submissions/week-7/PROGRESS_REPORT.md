@@ -9,7 +9,7 @@
 | **Academic Institution** | Punjab Tianjin University of Technology (PTUT), Lahore |
 | **Department** | Department of Software Engineering Technology |
 | **Milestone Period** | **Week 7** — Live Working Prototype Milestone Gate (Mid-Term Evaluation) |
-| **Verified Repository Baseline** | Branch `feat/pro-01-merge` (commits `d3a6133`, `81fa1a9`, `06cf4c7`, `50d4534` on `2026-12-29`) |
+| **Verified Repository Baseline** | Branch `feat/pro-01-merge` (commits `f8da228`, `8930ba5`, `9e83762`, `6004761` on `2026-12-29`) |
 | **Official Submissions Drive** | [View Week 7 Submissions Folder (Google Drive)](https://drive.google.com/drive/folders/1PXQI3vvQTDJ8lfKz2-3ZdqtnnogIvQBF) |
 
 ---
@@ -68,7 +68,7 @@
 ---
 
 ### Verification & Submission Reference
-- **GitHub Repository & Branch**: [https://github.com/Taha-Asad/Tracewren](https://github.com/Taha-Asad/Tracewren) — branch `feat/pro-01-merge` (`HEAD 50d4534`)
+- **GitHub Repository & Branch**: [https://github.com/Taha-Asad/Tracewren](https://github.com/Taha-Asad/Tracewren) — branch `feat/pro-01-merge` (`HEAD 6004761`)
 - **Google Drive Week 7 Submissions Folder**: [https://drive.google.com/drive/folders/1PXQI3vvQTDJ8lfKz2-3ZdqtnnogIvQBF](https://drive.google.com/drive/folders/1PXQI3vvQTDJ8lfKz2-3ZdqtnnogIvQBF)
   - **Week 7 Mid-Term Progress Report**: [week-07-live-working-prototype-milestone-gate.md](https://drive.google.com/file/d/1nRgXOaQ-cULthl0PcS-WftJ-WuNGmcIT/view?usp=drivesdk) *(GitHub path: `university submissions/week-7/week-07-live-working-prototype-milestone-gate.md`)*
   - **Mid-Term Slide Deck**: [BugBountyTrack_MidTerm_Presentation.pptx](https://drive.google.com/file/d/1WGu0VUwROu97kTxrPfUxqaXLJ3uUWYwN/view?usp=drivesdk) & [BugBountyTrack_MidTerm_Presentation.html](https://drive.google.com/file/d/1DSY5D34VcYPWhGAOnI4qMmsTNPR_Fq7S/view?usp=drivesdk) *(GitHub paths: `university submissions/week-7/BugBountyTrack_MidTerm_Presentation.pptx`, `university submissions/week-7/BugBountyTrack_MidTerm_Presentation.html`)*

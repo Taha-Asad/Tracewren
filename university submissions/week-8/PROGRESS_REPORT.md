@@ -9,7 +9,7 @@
 | **Academic Institution** | Punjab Tianjin University of Technology (PTUT), Lahore |
 | **Department** | Department of Software Engineering Technology |
 | **Milestone Period** | **Week 8** — Secondary Modules & Third-Party APIs |
-| **Verified Repository Baseline** | Branch `feat/pro-01-merge` (`HEAD 50d4534`, `https://github.com/Taha-Asad/Tracewren`) |
+| **Verified Repository Baseline** | Branch `feat/pro-01-merge` (`HEAD 6004761`, `https://github.com/Taha-Asad/Tracewren`) |
 | **Official Submissions Drive** | [View Week 8 Submissions Folder (Google Drive)](https://drive.google.com/drive/folders/1Ce91xiyltwzK1-XFWKQ-tHecatbQJXEx) |
 
 ---
@@ -43,7 +43,7 @@
       - Bounded multi-batch cron & notification outbox processing (up to 3 sequential batches per scheduler run).
 
 ### 2. Evidence & Technical Verification
-- **Automated Verification Suite (`2026-12-29`, `feat/pro-01-merge`, `HEAD 50d4534`)**:
+- **Automated Verification Suite (`2026-12-29`, `feat/pro-01-merge`, `HEAD 6004761`)**:
   - **API Unit & Integration Tests (`apps/api`, Vitest)**: **576 passed** (0 failed), including `github-errors.spec.ts`, `commit-proof.spec.ts`, `team-slack.spec.ts`, `sla-and-notifications.service.spec.ts`, `lifecycle-cron.spec.ts`, `rewrap-inventory.spec.ts`, and `database.spec.ts` (`53100` disk-full handling).
   - **Web Unit & Component Tests (`apps/web`, Vitest)**: **343 passed** (0 failed), including `report-rewrap.spec.ts`, `workspace-logic.spec.ts`, `workspace-page.spec.tsx`, and `workspace-views.spec.tsx`.
   - **Browser E2E Smoke Suite (`apps/web/e2e/run.sh`)**: **39 passed** (0 failed) across setup, reporting, GitHub-verified remediation/retest, inbox, and re-wrap flows (with local stand-ins for GitHub, R2, and Turnstile).
@@ -71,7 +71,7 @@
 ---
 
 ### Verification & Submission Reference
-- **GitHub Repository & Branch**: [https://github.com/Taha-Asad/Tracewren](https://github.com/Taha-Asad/Tracewren) — branch `feat/pro-01-merge` (`HEAD 50d4534`)
+- **GitHub Repository & Branch**: [https://github.com/Taha-Asad/Tracewren](https://github.com/Taha-Asad/Tracewren) — branch `feat/pro-01-merge` (`HEAD 6004761`)
 - **Google Drive Week 8 Submissions Folder**: [https://drive.google.com/drive/folders/1Ce91xiyltwzK1-XFWKQ-tHecatbQJXEx](https://drive.google.com/drive/folders/1Ce91xiyltwzK1-XFWKQ-tHecatbQJXEx)
   - **Week 8 Technical Specification**: [week-08-secondary-modules-and-third-party-apis.md](https://drive.google.com/file/d/1GTjO7ZdBAbuq7pM6C9DP3rw3ZGqTyb8z/view?usp=drivesdk) *(GitHub path: `university submissions/week-8/week-08-secondary-modules-and-third-party-apis.md`)*
   - **High-Level Architecture (Rev 1.4)**: [HIGH_LEVEL_ARCHITECTURE.docx](https://drive.google.com/file/d/1bH857_vaXhN4UF_GGMrWuqaQWJWyiYEU/view?usp=drivesdk) *(GitHub path: `architecture/HIGH_LEVEL_ARCHITECTURE.docx`)*
