@@ -127,6 +127,30 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 - Website - [https://nestjs.com](https://nestjs.com/)
 - Twitter - [@nestframework](https://twitter.com/nestframework)
 
+## TOTP encryption key
+
+The API encrypts authenticator seeds with AES-256-GCM. Configure `TOTP_ENCRYPTION_KEY` as a Base64-encoded 32-byte secret in the local API environment and in each deployment secret manager. Generate a value locally with:
+
+```bash
+openssl rand -base64 32
+```
+
+Do not commit the generated value. Stored envelopes use `v1.<iv>.<tag>.<ciphertext>`; plaintext fallback is intentionally disabled. Set `TOTP_ENCRYPTION_KEY_PREVIOUS` only during an explicit key rotation, migrate/re-encrypt all rows, verify the migration result, then remove the previous key.
+
+For legacy rows, from `apps/api` run a dry review first:
+
+```bash
+npm run migrate:totp-secrets
+```
+
+When the API environment and `DATABASE_URL` are intentionally pointed at the correct database, apply the migration explicitly:
+
+```bash
+npm run migrate:totp-secrets -- --apply
+```
+
+The script builds the API, reports counts only, and skips malformed/placeholder values. It is not run automatically and must not be pointed at a production database without a separately reviewed backup and recovery plan.
+
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).

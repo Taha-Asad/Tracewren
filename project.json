@@ -4,7 +4,7 @@
   "portalId": "PTUT-PRJ-089",
   "portalTitle": "Private Bug Bounty & Vulnerability Disclosure Platform",
   "displayName": "PRO-01",
-  "brandName": "PRO-01",
+  "brandName": "Tracewren",
   "tagline": "Confidential vulnerability disclosure and evidence-based remediation workspace",
   "studentAuthor": "Taha Asadullah",
   "rollNo": "24-ST-013",
@@ -34,6 +34,6 @@
     "cryptography": ["OpenPGP.js", "Curve25519"],
     "standards": ["RFC-9116", "CVSS-3.1"]
   },
-  "activePhase": "Phase 2: System Architecture & Core Implementation",
-  "activeMilestone": "Clean decoupled monorepo baseline"
+  "activePhase": "Phase 4: Verification, Audit Closure & Submission",
+  "activeMilestone": "Pre-submission baseline (DEC-051 to DEC-053, synced deliverables)"
 }

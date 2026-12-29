@@ -33,16 +33,29 @@ export interface ProgramItem {
   activeReportsCount: number;
   defendersCount: number;
   rfc9116Url: string;
+  contactEmail?: string | null;
+  /** owner/name: the only repository its fixes may come from. */
+  repository?: string | null;
+  /** True while the program takes no new reports. */
+  paused?: boolean;
+  /** Changes with the banner; null when there is none. */
+  bannerVersion?: string | null;
   createdAt: string;
 }
+
+export type ProgramRole = "LEAD_TRIAGER" | "TRIAGER" | "REVIEWER" | "REMEDIATOR";
 
 export interface TriageMemberItem {
   id: string;
   userId: string;
   name: string;
   email: string;
-  role: "ORG_OWNER" | "LEAD_TRIAGER" | "TRIAGER" | "REVIEWER" | "REMEDIATOR";
+  role: "ORG_OWNER" | "ORG_ADMIN" | "LEAD_TRIAGER" | "TRIAGER" | "REVIEWER" | "REMEDIATOR";
+  /** What they do in this program, whatever their workspace role is. */
+  programRole?: ProgramRole;
+  programId?: string;
   programName: string;
+  programSlug?: string;
   keyStatus: string;
   keyFingerprint: string;
   activeReportsAssigned: number;
@@ -53,16 +66,45 @@ export interface ReportItem {
   id: string;
   reportId?: string;
   uuid?: string;
+  stateVersion?: number;
   programSlug: string;
+  programName?: string | null;
   title: string;
   summary: string;
   reporter: string;
-  severity: "Critical" | "High" | "Medium" | "Low";
-  cvss: number;
+  /** Null until somebody gives a score. While only the researcher has, `cvss` is their suggestion. */
+  severity: "Critical" | "High" | "Medium" | "Low" | null;
+  cvss: number | null;
+  cvssSuggested?: number | null;
+  /** True once the team has set its own score. */
+  cvssAssessed?: boolean;
+  operationalLabel?: string;
+  targetAsset?: string;
+  acknowledgment?: { displayName: string; status: "REQUESTED" | "PUBLISHED" | "DECLINED" } | null;
   status: "Retest pending" | "Triaged" | "Resolved" | "Under review";
-  bounty: string;
-  environment: string;
-  version: string;
+  /** Server lifecycle state (SRS state machine), e.g. ACCEPTED, FIX_PROPOSED, RETEST_PENDING. */
+  state?: string;
+  remediationAttemptNo?: number;
+  retestTimeoutDue?: string | null;
+  /** FR-5.4 / FR-7.5 clocks (ISO); null when the clock is not running. */
+  slaTriageDue?: string | null;
+  slaRemediationDue?: string | null;
+  infoTimeoutDue?: string | null;
+  capacityDeadlinePaused?: boolean;
+  cvssVector?: string | null;
+  cvssScored?: boolean;
+  duplicateOfReportId?: string | null;
+  latestRemediation?: {
+    id: string;
+    attemptNo: number;
+    status: string;
+    deploymentEnv: string | null;
+    deployedVersion: string | null;
+    commitSha: string | null;
+  } | null;
+  /** Where the latest remediation attempt is deployed; null until a deployment is recorded. */
+  environment: string | null;
+  version: string | null;
   assignedDefender: string;
   assignedDefenderId?: string;
   assignedDefenderEmail?: string;

@@ -11,7 +11,10 @@ export class CreateWorkspaceDto {
   @IsString({ message: 'Organization name must be a string.' })
   @MinLength(2, { message: 'Organization name must be at least 2 characters.' })
   @MaxLength(100, { message: 'Organization name cannot exceed 100 characters.' })
-  @Transform(({ value, obj }) => (value || obj?.organizationName || '').trim())
+  @Transform(({ value, obj }) => {
+    const raw = typeof value === 'string' && value.trim() ? value : obj?.organizationName;
+    return typeof raw === 'string' ? raw.trim() : value;
+  })
   orgName!: string;
 
   @IsOptional()
@@ -25,7 +28,10 @@ export class CreateWorkspaceDto {
   @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
     message: 'Slug must contain only lowercase letters, numbers, and single hyphens.',
   })
-  @Transform(({ value, obj }) => (value || obj?.organizationSlug || '').toLowerCase().trim())
+  @Transform(({ value, obj }) => {
+    const raw = typeof value === 'string' && value.trim() ? value : obj?.organizationSlug;
+    return typeof raw === 'string' ? raw.toLowerCase().trim() : value;
+  })
   slug!: string;
 
   @IsOptional()

@@ -1,80 +1,105 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  HttpException,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from './database/prisma.service.js';
-import { OperationalLabel, ReportState } from '@prisma/client';
+import { isStorageRefusal } from './database/quota-errors.js';
+import { OperationalLabel, Prisma, ReportState } from '@prisma/client';
 import * as crypto from 'crypto';
 import { fetchPublicPrograms, fetchPublicProgramBySlug } from './public-programs.helper.js';
+import { checkProgramRepo, loadGithubConnection, repoForFixes } from './programs/program-repo.js';
+import { proveCommit } from './reports/commit-proof.js';
+import { needsCommitProof, saveRemediationRecord } from './reports/remediation-record.helper.js';
+import { extractOpenPgpV6KeyFingerprintsFromArmor, parseOpenPgpV6EncryptedMessage } from './crypto/openpgp-envelope.helper.js';
+import { AuditService } from './audit/audit.service.js';
+import { loadOrgGithubConfig, persistOrgGithubConfig } from './app-github.helper.js';
+import { slaTriageDueFor } from './reports/sla-policy.js';
+import { cleanScopeList } from './program-scope.js';
+import { CLOSED_REPORT_STATES } from './reports/report-fsm.js';
+import { listReports, type ReportListPage, type ReportListQuery } from './reports/report-list.js';
+import { computeReportDisplayId } from './reports/display-id.js';
+import { senderNameAndRole } from './reports/message-sender.js';
+import { notifyUsers } from './notifications/inbox.js';
+export { computeReportDisplayId };
 
-export function computeReportDisplayId(progNameOrSlug?: string, orgNameOrSlug?: string, seq = 1): string {
-  const base = (progNameOrSlug || orgNameOrSlug || 'BBT').trim();
-  const parts = base.split(/[\s\-_]+/).filter(Boolean);
-  let prefix = '';
-  if (parts.length > 1) {
-    prefix = parts.map((p) => p[0].toUpperCase()).join('').slice(0, 4);
-  } else if (base.length <= 4) {
-    prefix = base.toUpperCase();
-  } else {
-    prefix = base.slice(0, 4).toUpperCase();
-  }
-  if (base.toLowerCase() === 'taha') prefix = 'TH';
-  const num = String(seq).padStart(2, '0');
-  return `${prefix}-${num}`;
-}
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 @Injectable()
 export class AppService {
   private readonly logger = new Logger(AppService.name);
-  private readonly inMemoryPrograms: any[] = [];
-  private readonly inMemoryReports: any[] = [];
-  private readonly inMemoryDiscussions: any[] = [];
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auditService: AuditService,
+  ) {}
 
   getHello(): string {
     return 'Hello World!';
   }
 
-  async findReport(reportId: string): Promise<any> {
+  private async runWithTenant<T>(
+    organizationId: string,
+    fn: (tx: PrismaService) => Promise<T>,
+  ): Promise<T> {
+    if (!organizationId || !UUID_RE.test(organizationId)) {
+      throw new BadRequestException('A valid organizationId UUID is required.');
+    }
+    return this.prisma.withTenantContext(organizationId, (tx) => fn(tx as unknown as PrismaService));
+  }
+
+  private async findReportInTx(
+    tx: PrismaService,
+    reportId: string,
+    organizationId: string,
+  ): Promise<any> {
     if (!reportId) return null;
     const clean = reportId.trim();
 
-    // 1. Direct displayId match (e.g. TH-01, PD-01, CVD-01)
+    if (UUID_RE.test(clean)) {
+      try {
+        const found = await tx.report.findUnique({
+          where: { id: clean, organizationId },
+          include: { organization: true, program: true, assignedDefender: true },
+        });
+        if (found) return found;
+      } catch {
+        // Fallback to displayId/prefix
+      }
+    }
+
     try {
-      const byDisplayId = await this.prisma.report.findFirst({
+      const byDisplayId = await tx.report.findFirst({
         where: {
+          organizationId,
           displayId: { equals: clean, mode: 'insensitive' },
         },
         include: { organization: true, program: true, assignedDefender: true },
       });
       if (byDisplayId) return byDisplayId;
-    } catch {}
-
-    // 2. Direct UUID match
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clean);
-    if (isUuid) {
-      try {
-        const found = await this.prisma.report.findUnique({
-          where: { id: clean },
-          include: { organization: true, program: true, assignedDefender: true },
-        });
-        if (found) return found;
-      } catch {
-        // Fallback to prefix
-      }
+    } catch {
+      // Fallback to prefix/title
     }
 
     const prefix = clean.toUpperCase().startsWith('REP-')
       ? clean.substring(4).toLowerCase()
       : clean.toLowerCase();
 
-    if (prefix && prefix.length >= 6) {
+    if (/^[0-9a-f]{6,32}$/i.test(prefix)) {
       try {
-        const matchingReports = await this.prisma.$queryRawUnsafe<any[]>(
-          `SELECT id FROM bbt_core.reports WHERE id::text LIKE $1 LIMIT 1`,
-          `${prefix}%`
+        const matchingReports = await tx.$queryRawUnsafe<any[]>(
+          `SELECT id FROM bbt_core.reports WHERE id::text LIKE $1 AND organization_id = $2::uuid LIMIT 1`,
+          `${prefix}%`,
+          organizationId,
         );
         if (matchingReports.length > 0) {
-          return this.prisma.report.findUnique({
-            where: { id: matchingReports[0].id },
+          return tx.report.findUnique({
+            where: { id: matchingReports[0].id, organizationId },
             include: { organization: true, program: true, assignedDefender: true },
           });
         }
@@ -84,8 +109,9 @@ export class AppService {
     }
 
     try {
-      return await this.prisma.report.findFirst({
+      return await tx.report.findFirst({
         where: {
+          organizationId,
           titleCiphertext: { contains: clean, mode: 'insensitive' },
         },
         include: { organization: true, program: true, assignedDefender: true },
@@ -93,6 +119,13 @@ export class AppService {
     } catch {
       return null;
     }
+  }
+
+  async findReport(reportId: string, organizationId: string): Promise<any> {
+    if (!reportId || !organizationId) return null;
+    return this.runWithTenant(organizationId, (tx) =>
+      this.findReportInTx(tx, reportId, organizationId),
+    );
   }
 
   async getPublicPrograms(): Promise<any[]> {
@@ -103,31 +136,19 @@ export class AppService {
     return fetchPublicProgramBySlug(this.prisma, slug);
   }
 
-  async getPrograms(orgId?: string, orgSlug?: string): Promise<any[]> {
+  async getPrograms(orgId: string): Promise<any[]> {
+    if (!orgId) return [];
     try {
-      const where: any = {};
-      if (orgId && orgId.trim().length > 0 && orgId !== 'org-acme-cyber') {
-        where.organizationId = orgId.trim();
-      } else if (orgSlug && orgSlug.trim().length > 0 && orgSlug !== 'acme-cyber') {
-        where.organization = { slug: orgSlug.trim() };
-      }
-
-      // If a specific tenant organization was requested, return strictly its programs
-      if (where.organizationId || where.organization) {
-        const dbProgs = await this.prisma.program.findMany({
-          where,
+      return await this.runWithTenant(orgId, async (tx) => {
+        const dbProgs = await tx.program.findMany({
+          where: { organizationId: orgId },
           include: {
-            organization: {
-              select: {
-                id: true,
-                name: true,
-                slug: true,
-              },
-            },
+            organization: { select: { id: true, name: true, slug: true } },
+            banner: { select: { sha256: true } },
             _count: {
               select: {
-                reports: true,
-                defenders: true,
+                reports: { where: { state: { notIn: [...CLOSED_REPORT_STATES] } } },
+                defenders: { where: { isActive: true } },
               },
             },
           },
@@ -142,107 +163,107 @@ export class AppService {
           recipientSetVersion: p.recipientSetVersion,
           recoveryPublicKey: p.recoveryPublicKey,
           policyMarkdown: p.policyMarkdown,
+          inScope: p.inScopeAssets ?? [],
+          outOfScope: p.outOfScopeAssets ?? [],
+          contactEmail: p.contactEmail ?? null,
+          repository: p.githubRepo ?? null,
+          submissionsPausedAt: p.submissionsPausedAt?.toISOString() ?? null,
+          bannerVersion: p.banner?.sha256.slice(0, 16) ?? null,
           createdAt: p.createdAt,
           updatedAt: p.updatedAt,
           organization: p.organization,
           activeReportsCount: p._count?.reports ?? 0,
-          defendersCount: p._count?.defenders ?? 1,
+          defendersCount: p._count?.defenders ?? 0,
         }));
-      }
-
-      // If demo tenant requested (or fallback to demo), return Acme Cyber programs
-      if (orgId === 'org-acme-cyber' || orgSlug === 'acme-cyber') {
-        const acmeOrg = await this.prisma.organization.findFirst({
-          where: {
-            OR: [
-              { slug: 'acme-cyber' },
-              { slug: { startsWith: 'acme' } },
-            ],
-          },
-          include: { programs: true },
-        });
-        if (acmeOrg && acmeOrg.programs && acmeOrg.programs.length > 0) {
-          return acmeOrg.programs;
-        }
-        return this.inMemoryPrograms.filter(
-          (p) => !p.organizationId || p.organizationId === 'org-acme-cyber',
-        );
-      }
-
-      // Strict multi-tenancy: un-scoped queries must not leak all tenant programs
-      return [];
-    } catch {
-      // Fallback
+      });
+    } catch (err: unknown) {
+      if (err instanceof HttpException || isStorageRefusal(err)) throw err;
+      this.logger.warn(`Failed to load programs from DB: ${err instanceof Error ? err.message : String(err)}`);
+      throw new InternalServerErrorException('Failed to load organization programs.');
     }
-    return this.inMemoryPrograms;
   }
 
-  async createProgram(body: any): Promise<{ success: boolean; program: any }> {
+  async createProgram(body: any, userId: string): Promise<{ success: boolean; program: any }> {
     const slug = (body.slug || '').toLowerCase().trim();
     const name = body.name || slug;
     const visibility = body.visibility === 'INVITE_ONLY' ? 'INVITE_ONLY' : 'PUBLIC';
     const policyMarkdown = body.safeHarborPolicy || 'Standard safe harbor terms applied.';
+    const targetOrgId = body.organizationId;
+
+    if (!targetOrgId || !UUID_RE.test(targetOrgId)) {
+      throw new BadRequestException('A valid organizationId UUID is required.');
+    }
+    if (!slug) {
+      throw new BadRequestException('Program slug is required.');
+    }
+
+    await this.assertOrganizationRole(userId, targetOrgId, ['ORG_OWNER', 'ORG_ADMIN']);
+
+    // A connected workspace always names a repository; without one, commits cannot be linked yet anyway.
+    const connection = await loadGithubConnection(this.prisma, targetOrgId);
+    const named = body.repository?.trim() || connection?.repo;
+    const code = named ? await checkProgramRepo(named, connection) : null;
 
     try {
-      let targetOrgId = body.organizationId;
-      if (!targetOrgId && body.orgSlug) {
-        const found = await this.prisma.organization.findUnique({ where: { slug: body.orgSlug } });
-        if (found) targetOrgId = found.id;
-      }
-      if (!targetOrgId || targetOrgId === 'org-acme-cyber') {
-        const firstOrg = await this.prisma.organization.findFirst({
-          where: body.orgSlug ? { slug: body.orgSlug } : undefined,
+      const prog = await this.runWithTenant(targetOrgId, async (tx) => {
+        // FR-3.6: every program encrypts to the organization's Master Recovery Key set up during
+        // onboarding. The key is never taken from the request (rotation is its own MFA-gated flow).
+        const source = await tx.program.findFirst({
+          where: { organizationId: targetOrgId, recoveryPublicKey: { contains: '-----BEGIN PGP PUBLIC KEY BLOCK-----' } },
+          orderBy: { createdAt: 'asc' },
+          select: { recoveryPublicKey: true },
         });
-        if (firstOrg) targetOrgId = firstOrg.id;
-      }
-
-      if (targetOrgId) {
-        const prog = await this.prisma.program.create({
+        if (!source?.recoveryPublicKey) {
+          throw new ConflictException('Finish onboarding and set up the organization recovery key before creating a program.');
+        }
+        const created = await tx.program.create({
           data: {
             organizationId: targetOrgId,
             name,
             slug,
             visibility,
-            recoveryPublicKey: 'Curve25519-Offline-Recovery-Key',
+            recoveryPublicKey: source.recoveryPublicKey,
             policyMarkdown,
+            inScopeAssets: cleanScopeList(body.inScope),
+            outOfScopeAssets: cleanScopeList(body.outOfScope),
+            contactEmail: body.contactEmail?.toLowerCase().trim() || null,
+            githubRepo: code?.repo ?? null,
+            githubBranch: code?.branch ?? null,
           },
         });
-        this.logger.log(`Created program [${prog.slug}] in database for tenant [${targetOrgId}]`);
-        return { success: true, program: prog };
-      }
+        // As in onboarding, whoever opens a program is its first defender (UC-05). Without one, reports would be
+        // sealed to the offline recovery key alone and nobody in the workspace could read them.
+        await tx.programDefender.create({
+          data: { organizationId: targetOrgId, programId: created.id, userId, role: 'LEAD_TRIAGER' },
+        });
+        const organization = await tx.organization?.findUnique({ where: { id: targetOrgId }, select: { slug: true } });
+        await this.auditService.appendEvent({
+          organizationId: targetOrgId,
+          organizationSlug: organization?.slug ?? targetOrgId,
+          actorType: 'DEFENDER',
+          actorUserId: userId,
+          action: 'PROGRAM_CREATED',
+          targetEntityType: 'PROGRAM',
+          targetEntityId: created.id,
+        }, tx as unknown as Prisma.TransactionClient);
+        return created;
+      });
+      this.logger.log(`Created program [${prog.slug}] in database for tenant [${targetOrgId}]`);
+      return { success: true, program: prog };
     } catch (err: unknown) {
-      this.logger.warn(
-        `Could not save program to DB (using memory store): ${err instanceof Error ? err.message : String(err)}`,
-      );
+      if (err instanceof HttpException || isStorageRefusal(err)) throw err;
+      this.logger.warn(`Failed to create program in DB: ${err instanceof Error ? err.message : String(err)}`);
+      throw new InternalServerErrorException('Failed to persist program.');
     }
-
-    const memoryProg = {
-      id: `prog-${Date.now()}`,
-      organizationId: body.organizationId || 'org-acme-cyber',
-      name,
-      slug,
-      visibility,
-      inScope: body.inScope || [],
-      safeHarborPolicy: policyMarkdown,
-      activeReportsCount: 0,
-      defendersCount: 1,
-      createdAt: new Date().toISOString(),
-    };
-    this.inMemoryPrograms.push(memoryProg);
-    return { success: true, program: memoryProg };
   }
 
-  async getDefenders(orgId?: string, orgSlug?: string): Promise<any[]> {
+  async getDefenders(orgId: string): Promise<any[]> {
+    if (!orgId || !UUID_RE.test(orgId)) return [];
     try {
-      let targetOrgId = orgId;
-      if (!targetOrgId && orgSlug) {
-        const found = await this.prisma.organization.findUnique({ where: { slug: orgSlug } });
-        if (found) targetOrgId = found.id;
-      }
-      if (targetOrgId && targetOrgId !== 'org-acme-cyber') {
+      return await this.runWithTenant(orgId, async (tx) => {
         const [defenders, reportCounts] = await Promise.all([
-          this.prisma.programDefender.findMany({
-            where: { organizationId: targetOrgId },
+          tx.programDefender.findMany({
+            where: { organizationId: orgId, isActive: true },
             include: {
               user: {
                 select: {
@@ -250,24 +271,26 @@ export class AppService {
                   fullName: true,
                   email: true,
                   memberships: {
-                    where: { organizationId: targetOrgId },
+                    where: { organizationId: orgId },
                     select: { role: true },
+                  },
+                  keys: {
+                    where: { isActive: true },
+                    select: { fingerprint: true },
+                    orderBy: { createdAt: 'desc' },
+                    take: 1,
                   },
                 },
               },
               program: {
-                select: {
-                  id: true,
-                  name: true,
-                  slug: true,
-                },
+                select: { id: true, name: true, slug: true },
               },
             },
             orderBy: { assignedAt: 'asc' },
           }),
-          this.prisma.report.groupBy({
+          tx.report.groupBy({
             by: ['assignedDefenderId'],
-            where: { organizationId: targetOrgId },
+            where: { organizationId: orgId },
             _count: { _all: true },
           }),
         ]);
@@ -282,17 +305,11 @@ export class AppService {
         return defenders.map((d) => {
           const orgRole = d.user?.memberships?.[0]?.role;
           let role = 'TRIAGER';
-          if (orgRole === 'ORG_OWNER') {
-            role = 'ORG_OWNER';
-          } else if (orgRole === 'ORG_ADMIN') {
-            role = 'ORG_ADMIN';
-          } else if (d.role === 'LEAD_TRIAGER') {
-            role = 'LEAD_TRIAGER';
-          } else if (d.role === 'REVIEWER') {
-            role = 'REVIEWER';
-          } else if (d.role === 'REMEDIATOR') {
-            role = 'REMEDIATOR';
-          }
+          if (orgRole === 'ORG_OWNER') role = 'ORG_OWNER';
+          else if (orgRole === 'ORG_ADMIN') role = 'ORG_ADMIN';
+          else if (d.role === 'LEAD_TRIAGER') role = 'LEAD_TRIAGER';
+          else if (d.role === 'REVIEWER') role = 'REVIEWER';
+          else if (d.role === 'REMEDIATOR') role = 'REMEDIATOR';
 
           return {
             id: d.id,
@@ -300,230 +317,146 @@ export class AppService {
             name: d.user?.fullName || d.user?.email.split('@')[0] || 'Defender',
             email: d.user?.email || '',
             role,
+            programRole: d.role,
+            programId: d.programId,
             programName: d.program?.name || 'Security Program',
             programSlug: d.program?.slug || '',
-            keyStatus: 'Curve25519 Active Key',
-            keyFingerprint: `sha256:${d.id.replace(/-/g, '').substring(0, 16)}`,
-            activeReportsAssigned: d.userId ? (assignedMap.get(d.userId) || 0) : 0,
+            // Real key state: the member's newest active OpenPGP key, or none registered yet.
+            keyStatus: d.user?.keys?.[0] ? 'Active key' : 'No key registered',
+            keyFingerprint: d.user?.keys?.[0]?.fingerprint ?? '',
+            activeReportsAssigned: d.userId ? assignedMap.get(d.userId) || 0 : 0,
             avatarColor: orgRole === 'ORG_OWNER' ? 'teal' : 'blue',
           };
         });
-      }
+      });
     } catch (err: unknown) {
-      this.logger.warn(
-        `Could not load defenders from DB: ${err instanceof Error ? err.message : String(err)}`,
-      );
+      if (err instanceof HttpException || isStorageRefusal(err)) throw err;
+      this.logger.warn(`Failed to load defenders from DB: ${err instanceof Error ? err.message : String(err)}`);
+      throw new InternalServerErrorException('Failed to load organization defenders.');
     }
-    return [];
   }
 
-  async getReports(orgId?: string, orgSlug?: string): Promise<any[]> {
+  /** One page of the organization's reports, newest first (G-21). */
+  async getReports(orgId: string, query: ReportListQuery = {}): Promise<ReportListPage> {
+    if (!orgId || !UUID_RE.test(orgId)) return { items: [], nextCursor: null, total: 0 };
     try {
-      let targetOrgId = orgId;
-      if (!targetOrgId && orgSlug) {
-        const found = await this.prisma.organization.findUnique({ where: { slug: orgSlug } });
-        if (found) targetOrgId = found.id;
-      }
-      if (targetOrgId && targetOrgId !== 'org-acme-cyber') {
-        const reports = await this.prisma.report.findMany({
-          where: { organizationId: targetOrgId },
-          include: {
-            program: {
-              select: {
-                id: true,
-                name: true,
-                slug: true,
-              },
-            },
-            assignedDefender: {
-              select: {
-                id: true,
-                fullName: true,
-                email: true,
-              },
-            },
-            hunter: {
-              select: {
-                id: true,
-                fullName: true,
-                email: true,
-              },
-            },
-          },
-          orderBy: { createdAt: 'desc' },
-        });
-
-        let defaultDefenderName = 'Taha Asadullah (Owner)';
-        try {
-          const leadDef = await this.prisma.programDefender.findFirst({
-            where: { organizationId: targetOrgId, isActive: true },
-            include: { user: true },
-            orderBy: { assignedAt: 'asc' },
-          });
-          if (leadDef?.user) {
-            defaultDefenderName = leadDef.user.fullName || leadDef.user.email;
-          }
-        } catch {}
-
-        const usedIds = new Set(reports.map((r) => r.displayId).filter(Boolean) as string[]);
-        const mapped = reports.map((r) => {
-          const cvssNum = r.cvssScore ? Number(r.cvssScore) : 6.5;
-          let severity: 'Critical' | 'High' | 'Medium' | 'Low' = 'Medium';
-          if (cvssNum >= 9.0) severity = 'Critical';
-          else if (cvssNum >= 7.0) severity = 'High';
-          else if (cvssNum >= 4.0) severity = 'Medium';
-          else severity = 'Low';
-
-          let status: 'Retest pending' | 'Triaged' | 'Resolved' | 'Under review' = 'Under review';
-          if (r.state === ReportState.ACCEPTED) status = 'Triaged';
-          else if (r.state === ReportState.RETEST_PENDING || r.state === ReportState.FIX_PROPOSED) status = 'Retest pending';
-          else if (r.state === ReportState.VERIFIED_INTERNAL || r.state === ReportState.VERIFIED_RESEARCHER) status = 'Resolved';
-          else status = 'Under review';
-
-          const assignedName = r.assignedDefender
-            ? (r.assignedDefender.fullName || r.assignedDefender.email)
-            : defaultDefenderName;
-
-          let stringId = r.displayId;
-          if (!stringId) {
-            let seq = 1;
-            stringId = computeReportDisplayId(r.program?.name || r.program?.slug, targetOrgId, seq);
-            while (usedIds.has(stringId)) {
-              seq++;
-              stringId = computeReportDisplayId(r.program?.name || r.program?.slug, targetOrgId, seq);
-            }
-            usedIds.add(stringId);
-          }
-
-          return {
-            id: stringId,
-            reportId: stringId,
-            uuid: r.id,
-            title: r.titleCiphertext,
-            summary: r.encryptedPayload,
-            severity,
-            cvss: cvssNum,
-            status,
-            bounty: severity === 'Critical' ? '$3,000' : severity === 'High' ? '$2,000' : severity === 'Medium' ? '$1,000' : '$400',
-            environment: 'Production',
-            version: 'v0.8.4',
-            assignedDefender: assignedName,
-            assignedDefenderId: r.assignedDefenderId,
-            assignedDefenderEmail: r.assignedDefender?.email,
-            targetAsset: r.assetScope || 'api.caulvyn.com',
-            programSlug: r.program?.slug || 'taha',
-            reporter: r.reporterLabel
-              ? r.reporterLabel
-              : r.hunter
-              ? (r.hunter.fullName || r.hunter.email)
-              : 'Anonymous Researcher',
-            createdAt: r.createdAt.toLocaleDateString(),
-            updatedAt: r.updatedAt ? r.updatedAt.toLocaleDateString() : 'Just now',
-          };
-        });
-
-        return mapped;
-      }
+      return await this.runWithTenant(orgId, (tx) => listReports(tx, orgId, query));
     } catch (err: unknown) {
-      this.logger.warn(
-        `Could not load reports from DB: ${err instanceof Error ? err.message : String(err)}`,
-      );
+      if (err instanceof HttpException || isStorageRefusal(err)) throw err;
+      this.logger.warn(`Failed to load reports from DB: ${err instanceof Error ? err.message : String(err)}`);
+      throw new InternalServerErrorException('Failed to load organization reports.');
     }
-
-    return this.inMemoryReports.filter(
-      (r) => !orgId || r.organizationId === orgId || r.organizationId === 'org-acme-cyber',
-    );
   }
 
   async createReport(body: any): Promise<{ success: boolean; report: any }> {
-    try {
-      let targetOrgId = body.organizationId;
-      if (!targetOrgId && body.orgSlug) {
-        const found = await this.prisma.organization.findUnique({ where: { slug: body.orgSlug } });
-        if (found) targetOrgId = found.id;
-      }
-      if (!targetOrgId || targetOrgId === 'org-acme-cyber') {
-        const firstOrg = await this.prisma.organization.findFirst({
-          where: body.orgSlug ? { slug: body.orgSlug } : undefined,
-        });
-        if (firstOrg) targetOrgId = firstOrg.id;
-      }
+    const targetOrgId = body.organizationId;
+    if (!targetOrgId || !UUID_RE.test(targetOrgId)) {
+      throw new BadRequestException('A valid organizationId UUID is required.');
+    }
 
-      if (targetOrgId) {
+    try {
+      return await this.runWithTenant(targetOrgId, async (tx) => {
         let program = null;
         if (body.programSlug) {
-          program = await this.prisma.program.findFirst({
+          program = await tx.program.findFirst({
             where: { organizationId: targetOrgId, slug: body.programSlug },
           });
         }
         if (!program) {
-          program = await this.prisma.program.findFirst({
+          program = await tx.program.findFirst({
             where: { organizationId: targetOrgId },
           });
         }
+        if (!program) {
+          throw new NotFoundException('No active program found for this organization.');
+        }
 
-        if (program) {
-          const cvssVal = body.cvss !== undefined ? Number(body.cvss) : 6.5;
-          let label: OperationalLabel = OperationalLabel.UNSPECIFIED_SECURITY_DEFECT;
-          if (body.severity === 'Critical') label = OperationalLabel.AUTHENTICATION_BYPASS;
-          else if (body.severity === 'High') label = OperationalLabel.REMOTE_CODE_EXECUTION;
-          else if (body.severity === 'Medium') label = OperationalLabel.INJECTION_VULNERABILITY;
+        const cvssVal = body.cvss !== undefined ? Number(body.cvss) : 6.5;
+        let label: OperationalLabel = OperationalLabel.UNSPECIFIED_SECURITY_DEFECT;
+        if (body.severity === 'Critical') label = OperationalLabel.AUTHENTICATION_BYPASS;
+        else if (body.severity === 'High') label = OperationalLabel.REMOTE_CODE_EXECUTION;
+        else if (body.severity === 'Medium') label = OperationalLabel.INJECTION_VULNERABILITY;
 
-          const title = (body.title || 'Untitled Security Report').trim();
-          const summary = (body.summary || '').trim();
-          const digest = crypto.createHash('sha256').update(summary).digest('hex');
+        const title = (body.title || 'Untitled Security Report').trim();
+        const summary = (body.summary || '').trim();
+        const digest = crypto.createHash('sha256').update(summary).digest('hex');
 
-          let assignedUserId: string | null = null;
-          if (body.assignedDefenderEmail) {
-            const defUser = await this.prisma.user.findUnique({ where: { email: body.assignedDefenderEmail.toLowerCase().trim() } });
-            if (defUser) assignedUserId = defUser.id;
-          }
-          if (!assignedUserId) {
-            const leadProgDef = await this.prisma.programDefender.findFirst({
-              where: { programId: program.id, isActive: true },
-              orderBy: { assignedAt: 'asc' },
+        let assignedUserId: string | null = null;
+        if (body.assignedDefenderEmail) {
+          const defUser = await tx.user.findUnique({
+            where: { email: body.assignedDefenderEmail.toLowerCase().trim() },
+          });
+          if (defUser) {
+            const memberCheck = await tx.userMembership.findFirst({
+              where: { userId: defUser.id, organizationId: targetOrgId, status: 'ACTIVE' },
+              select: { userId: true } satisfies Prisma.UserMembershipSelect,
             });
-            if (leadProgDef) assignedUserId = leadProgDef.userId;
+            if (memberCheck) assignedUserId = defUser.id;
           }
-
-          const existingCount = await this.prisma.report.count({
-            where: { programId: program.id },
+        }
+        if (!assignedUserId) {
+          const leadProgDef = await tx.programDefender.findFirst({
+            where: { programId: program.id, isActive: true },
+            orderBy: { assignedAt: 'asc' },
           });
-          let seq = existingCount + 1;
-          let displayId = computeReportDisplayId(program.name || program.slug, body.orgSlug || program.slug, seq);
-          while (await this.prisma.report.findFirst({ where: { displayId } }).catch(() => null)) {
-            seq++;
-            displayId = computeReportDisplayId(program.name || program.slug, body.orgSlug || program.slug, seq);
+          if (leadProgDef) assignedUserId = leadProgDef.userId;
+        }
+
+        const existingCount = await tx.report.count({ where: { programId: program.id } });
+        let seq = existingCount + 1;
+        let displayId = computeReportDisplayId(program.name || program.slug, body.orgSlug || program.slug, seq);
+        while (await tx.report.findFirst({ where: { displayId } }).catch(() => null)) {
+          seq++;
+          displayId = computeReportDisplayId(program.name || program.slug, body.orgSlug || program.slug, seq);
+        }
+
+        let created: any = null;
+        for (let attempt = 0; attempt < 5; attempt += 1) {
+          try {
+            created = await tx.report.create({
+              data: {
+                organizationId: targetOrgId,
+                programId: program.id,
+                displayId,
+                reporterLabel: body.reporter
+                  ? String(body.reporter).trim()
+                  : body.hunterId
+                  ? undefined
+                  : 'Anonymous Researcher',
+                hunterId: body.hunterId || undefined,
+                operationalLabel: label,
+                assetScope: (body.targetAsset || `https://${program.slug}.bugbountytracker.local/api`).trim(),
+                cvssScore: cvssVal,
+                cvssSuggested: cvssVal,
+                slaTriageDue: slaTriageDueFor(cvssVal, new Date()),
+                cvssVector: body.cvssVector || 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H',
+                titleCiphertext: title,
+                encryptedPayload: summary,
+                payloadBodySha256: digest,
+                state: ReportState.NEW,
+                assignedDefenderId: assignedUserId,
+              },
+              include: { program: true, assignedDefender: true },
+            });
+            break;
+          } catch (createErr: any) {
+            if (createErr?.code === 'P2002' && attempt < 4) {
+              seq += 1;
+              displayId = computeReportDisplayId(program.name || program.slug, body.orgSlug || program.slug, seq);
+              continue;
+            }
+            throw createErr;
           }
+        }
 
-          const created = await this.prisma.report.create({
-            data: {
-              organizationId: targetOrgId,
-              programId: program.id,
-              displayId,
-              reporterLabel: body.reporter ? String(body.reporter).trim() : (body.hunterId ? undefined : 'Anonymous Researcher'),
-              hunterId: body.hunterId || undefined,
-              operationalLabel: label,
-              assetScope: (body.targetAsset || `https://${program.slug}.caulvyn.com/api`).trim(),
-              cvssScore: cvssVal,
-              cvssSuggested: cvssVal,
-              cvssVector: body.cvssVector || `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`,
-              titleCiphertext: title,
-              encryptedPayload: summary,
-              payloadBodySha256: digest,
-              state: ReportState.NEW,
-              assignedDefenderId: assignedUserId,
-            },
-            include: { program: true, assignedDefender: true },
-          });
+        this.logger.log(`Created report [${created.id}] (displayId: ${displayId}) for program [${program.slug}] in DB`);
+        const assignedName = created.assignedDefender
+          ? created.assignedDefender.fullName || created.assignedDefender.email
+          : 'Unassigned';
 
-          this.logger.log(`Created report [${created.id}] (displayId: ${displayId}) for program [${program.slug}] in DB`);
-
-          const assignedName = created.assignedDefender
-            ? (created.assignedDefender.fullName || created.assignedDefender.email)
-            : 'Unassigned';
-
-          const mapped = {
+        return {
+          success: true,
+          report: {
             id: displayId,
             reportId: displayId,
             uuid: created.id,
@@ -532,139 +465,149 @@ export class AppService {
             severity: body.severity || 'Medium',
             cvss: cvssVal,
             status: 'Under review',
-            bounty: (body.severity === 'Critical') ? '$3,000' : (body.severity === 'High') ? '$2,000' : (body.severity === 'Medium') ? '$1,000' : '$400',
-            environment: 'Production',
-            version: 'v0.8.4',
+            state: created.state,
+            stateVersion: created.stateVersion,
+            remediationAttemptNo: 0,
+            retestTimeoutDue: null,
+            latestRemediation: null,
+            environment: null,
+            version: null,
             assignedDefender: assignedName,
             assignedDefenderId: created.assignedDefenderId,
             assignedDefenderEmail: created.assignedDefender?.email,
             targetAsset: created.assetScope,
             programSlug: program.slug,
             reporter: created.reporterLabel || 'Anonymous Researcher',
-            createdAt: created.createdAt.toLocaleDateString(),
-            updatedAt: 'Just now',
-          };
-
-          return { success: true, report: mapped };
-        }
-      }
+            createdAt: created.createdAt.toISOString(),
+            updatedAt: (created.updatedAt ?? created.createdAt).toISOString(),
+          },
+        };
+      });
     } catch (err: unknown) {
-      this.logger.warn(
-        `Could not save report to DB (fallback to memory): ${err instanceof Error ? err.message : String(err)}`,
-      );
+      if (err instanceof HttpException || isStorageRefusal(err)) throw err;
+      this.logger.warn(`Failed to create report in DB: ${err instanceof Error ? err.message : String(err)}`);
+      throw new InternalServerErrorException('Failed to persist report.');
     }
-
-    const memoryReport = {
-      id: `rep-${Date.now()}`,
-      reportId: `REP-${Math.random().toString(36).substring(2, 10).toUpperCase()}`,
-      title: body.title || 'Security Report',
-      summary: body.summary || '',
-      severity: body.severity || 'Medium',
-      cvss: Number(body.cvss) || 6.5,
-      status: 'Under review',
-      bounty: '$1,000',
-      environment: 'Production',
-      version: 'v0.8.4',
-      assignedDefender: body.reporter || 'Taha Asadullah (Owner)',
-      targetAsset: body.targetAsset || 'api.caulvyn.com',
-      programSlug: body.programSlug || 'security',
-      reporter: body.reporter || 'Taha Asadullah (Owner)',
-      createdAt: 'Just now',
-      updatedAt: 'Just now',
-      organizationId: body.organizationId || 'org-acme-cyber',
-    };
-    this.inMemoryReports.unshift(memoryReport);
-    return { success: true, report: memoryReport };
   }
 
-  async getDiscussions(reportId: string): Promise<any[]> {
+  async getDiscussions(reportId: string, organizationId: string): Promise<any[]> {
     try {
-      const report = await this.findReport(reportId);
-      if (report) {
-        const msgs = await this.prisma.discussionMessage.findMany({
+      return await this.runWithTenant(organizationId, async (tx) => {
+        const report = await this.findReportInTx(tx, reportId, organizationId);
+        if (!report) return [];
+        const msgs = await tx.discussionMessage.findMany({
           where: { reportId: report.id },
           include: {
             senderUser: {
               include: {
-                memberships: {
-                  where: { organizationId: report.organizationId },
-                },
-                assignedPrograms: {
-                  where: { programId: report.programId },
-                },
+                memberships: { where: { organizationId: report.organizationId } },
+                assignedPrograms: { where: { programId: report.programId } },
               },
             },
           },
           orderBy: { createdAt: 'asc' },
         });
 
-        if (msgs.length > 0) {
-          return msgs.map((m) => {
-            let roleLabel = 'Program Triager';
-            if (m.senderActorType === 'HUNTER') {
-              roleLabel = 'Security Researcher';
-            } else {
-              const orgRole = m.senderUser?.memberships?.[0]?.role;
-              const progRole = m.senderUser?.assignedPrograms?.[0]?.role;
-              if (orgRole === 'ORG_OWNER') {
-                roleLabel = 'Organization Owner';
-              } else if (orgRole === 'ORG_ADMIN') {
-                roleLabel = 'Organization Admin';
-              } else if (progRole === 'LEAD_TRIAGER') {
-                roleLabel = 'Lead Triager';
-              } else if (progRole === 'REVIEWER') {
-                roleLabel = 'Code Reviewer';
-              } else if (progRole === 'REMEDIATOR') {
-                roleLabel = 'Remediation Engineer';
-              } else {
-                roleLabel = 'Program Triager';
-              }
-            }
-
-            const displayId = report.displayId || reportId;
-            return {
-              id: m.id,
-              reportId: displayId,
-              reportDisplayId: displayId,
-              reportUuid: report.id,
-              reportTitle: report.titleCiphertext,
-              senderName:
-                m.senderUser?.fullName ||
-                m.senderUser?.email?.split('@')[0] ||
-                (m.senderActorType === 'HUNTER' ? 'Alex Rivera' : 'Taha Asadullah'),
-              senderRole: roleLabel,
-              senderActorType: m.senderActorType,
-              lane: m.lane,
-              content: m.encryptedBody,
-              createdAt: m.createdAt.toLocaleDateString() + ' ' + m.createdAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-              isEncrypted: true,
-            };
-          });
-        }
-      }
+        return msgs.map((m) => {
+          const sender = senderNameAndRole(m.senderActorType, m.senderUser);
+          const displayId = report.displayId || reportId;
+          return {
+            id: m.id,
+            reportId: displayId,
+            reportDisplayId: displayId,
+            reportUuid: report.id,
+            reportTitle: report.titleCiphertext,
+            senderName: sender.name,
+            senderRole: sender.role,
+            senderActorType: m.senderActorType,
+            lane: m.lane,
+            content: m.encryptedBody,
+            createdAt: m.createdAt.toISOString(),
+            isEncrypted: true,
+          };
+        });
+      });
     } catch (err: unknown) {
-      this.logger.warn(`Could not load discussions: ${err instanceof Error ? err.message : String(err)}`);
+      if (err instanceof HttpException || isStorageRefusal(err)) throw err;
+      this.logger.warn(`Failed to load discussions: ${err instanceof Error ? err.message : String(err)}`);
+      throw new InternalServerErrorException('Failed to load discussions.');
     }
-
-    return this.inMemoryDiscussions.filter((d) => !reportId || d.reportId === reportId);
   }
 
-  async postDiscussion(reportId: string, body: any): Promise<{ success: boolean; message: any }> {
+  async postDiscussion(
+    reportId: string,
+    body: any,
+    organizationId: string,
+  ): Promise<{ success: boolean; message: any }> {
     try {
-      const report = await this.findReport(reportId);
-      if (report) {
-        const content = (body.content || '').trim();
-        const digest = crypto.createHash('sha256').update(content).digest('hex');
-        const lane = body.lane === 'REVIEWER_INTERNAL' ? 'REVIEWER_INTERNAL' : 'RESEARCHER_ORG';
-        const actorType = body.senderActorType === 'HUNTER' ? 'HUNTER' : 'DEFENDER';
-
-        let senderUserId = body.userId || null;
-        if (!senderUserId && body.senderEmail) {
-          const user = await this.prisma.user.findUnique({ where: { email: body.senderEmail } });
-          if (user) senderUserId = user.id;
+      return await this.runWithTenant(organizationId, async (tx) => {
+        const report = await this.findReportInTx(tx, reportId, organizationId);
+        if (!report) {
+          throw new NotFoundException(`Report ${reportId} not found.`);
+        }
+        if (body.recipientSetVersion !== report.program.recipientSetVersion) {
+          throw new ConflictException('STALE_RECIPIENT_SET_VERSION');
         }
 
-        const created = await this.prisma.discussionMessage.create({
+        const content = typeof body.content === 'string' ? body.content.trim() : '';
+        if (!content.includes('-----BEGIN PGP MESSAGE-----')) {
+          throw new BadRequestException('Discussion messages must be OpenPGP v6 encrypted in the browser.');
+        }
+        let digest: string;
+        let recipientFingerprints: string[];
+        try {
+          const envelope = parseOpenPgpV6EncryptedMessage(content);
+          digest = envelope.seipdv2BodySha256;
+          recipientFingerprints = envelope.recipientFingerprints;
+        } catch {
+          throw new BadRequestException('Discussion message must contain an OpenPGP v6 PKESK and SEIPDv2 envelope.');
+        }
+        if (body.lane !== 'REVIEWER_INTERNAL' && body.lane !== 'RESEARCHER_ORG') {
+          throw new BadRequestException('Discussion lane must be explicitly selected.');
+        }
+        const lane = body.lane;
+        const allowedRecipientGroups: string[][] = [];
+        const addKeyRecipients = (armor: string) => {
+          const info = extractOpenPgpV6KeyFingerprintsFromArmor(armor);
+          const encryptionFingerprints = info.subkeyFingerprints.length
+            ? info.subkeyFingerprints
+            : [info.primaryFingerprint];
+          allowedRecipientGroups.push(encryptionFingerprints);
+        };
+        if (report.program.recoveryPublicKey) {
+          addKeyRecipients(report.program.recoveryPublicKey);
+        }
+        const activeDefenders = await tx.programDefender.findMany({
+          where: { programId: report.programId, organizationId, isActive: true },
+          select: {
+            user: { select: { keys: { where: { isActive: true }, select: { publicKeyArmor: true } } } },
+          },
+        });
+        for (const defender of activeDefenders) {
+          for (const key of defender.user?.keys ?? []) {
+            if (key.publicKeyArmor) {
+              addKeyRecipients(key.publicKeyArmor);
+            }
+          }
+        }
+        if (lane === 'RESEARCHER_ORG') {
+          if (!report.guestPublicKey) throw new BadRequestException('Researcher-lane message requires the report guest key.');
+          addKeyRecipients(report.guestPublicKey);
+        }
+        const actualRecipients = new Set(recipientFingerprints);
+        if (
+          allowedRecipientGroups.length === 0 ||
+          actualRecipients.size !== recipientFingerprints.length ||
+          actualRecipients.size !== allowedRecipientGroups.length ||
+          [...actualRecipients].some((fingerprint) => !allowedRecipientGroups.some((group) => group.includes(fingerprint))) ||
+          allowedRecipientGroups.some((group) => !group.some((fingerprint) => actualRecipients.has(fingerprint)))
+        ) {
+          throw new BadRequestException('Discussion message recipient fingerprints do not match the selected lane and current program key set.');
+        }
+        const actorType = 'DEFENDER';
+        const senderUserId = body.userId || null;
+
+        const created = await tx.discussionMessage.create({
           data: {
             reportId: report.id,
             lane,
@@ -675,321 +618,248 @@ export class AppService {
           },
         });
 
+        const senderUser =
+          senderUserId && typeof tx.user?.findUnique === 'function'
+            ? await tx.user.findUnique({
+                where: { id: senderUserId },
+                include: {
+                  memberships: { where: { organizationId: report.organizationId } },
+                  assignedPrograms: { where: { programId: report.programId } },
+                },
+              })
+            : null;
+        const { name: resolvedName, role: resolvedRole } = senderNameAndRole(actorType, senderUser);
+
+        await this.auditService.appendEvent({
+          organizationId,
+          organizationSlug: report.organization.slug,
+          actorType: 'DEFENDER',
+          actorUserId: senderUserId,
+          actorRoleCategory: resolvedRole,
+          action: 'DISCUSSION_MESSAGE_POSTED',
+          targetEntityType: 'DISCUSSION_MESSAGE',
+          targetEntityId: created.id,
+          reportId: report.id,
+          evidencePayloadSha256: digest,
+        }, tx as unknown as Prisma.TransactionClient);
+        // FR-5.6: internal notes reach the team only; a message to the researcher reaches them too.
+        await notifyUsers(
+          tx,
+          { organizationId, reportId: report.id, eventType: 'TEAM_MESSAGE', displayId: report.displayId, operationalLabel: report.operationalLabel },
+          [report.assignedDefenderId, ...(lane === 'RESEARCHER_ORG' ? [report.hunterId] : [])],
+          senderUserId,
+        );
+
         const displayId = report.displayId || reportId;
-        const mapped = {
-          id: created.id,
-          reportId: displayId,
-          reportDisplayId: displayId,
-          reportUuid: report.id,
-          reportTitle: report.titleCiphertext,
-          senderName: body.senderName || 'Taha Asadullah',
-          senderRole: body.senderRole || 'Program Triager',
-          senderActorType: actorType,
-          lane,
-          content,
-          createdAt: 'Just now',
-          isEncrypted: true,
+        return {
+          success: true,
+          message: {
+            id: created.id,
+            reportId: displayId,
+            reportDisplayId: displayId,
+            reportUuid: report.id,
+            reportTitle: report.titleCiphertext,
+            senderName: resolvedName,
+            senderRole: resolvedRole,
+            senderActorType: actorType,
+            lane,
+            content,
+            createdAt: (created.createdAt ?? new Date()).toISOString(),
+            isEncrypted: true,
+          },
         };
-
-        return { success: true, message: mapped };
-      }
+      });
     } catch (err: unknown) {
-      this.logger.warn(`Could not save discussion to DB: ${err instanceof Error ? err.message : String(err)}`);
-    }
-
-    const memoryMsg = {
-      id: `msg-${Date.now()}`,
-      reportId,
-      reportTitle: body.reportTitle || 'Security Discussion',
-      senderName: body.senderName || 'Taha Asadullah',
-      senderRole: body.senderRole || 'Lead Triager',
-      senderActorType: body.senderActorType || 'DEFENDER',
-      lane: body.lane || 'RESEARCHER_ORG',
-      content: body.content || '',
-      createdAt: 'Just now',
-      isEncrypted: true,
-    };
-    this.inMemoryDiscussions.push(memoryMsg);
-    return { success: true, message: memoryMsg };
-  }
-
-  async assignDefender(reportId: string, body: any): Promise<{ success: boolean; report: any }> {
-    try {
-      const report = await this.findReport(reportId);
-      if (!report) {
-        throw new NotFoundException(`Report ${reportId} not found.`);
-      }
-
-      let targetUserId = body.defenderId;
-      if (!targetUserId && body.defenderEmail) {
-        const user = await this.prisma.user.findUnique({ where: { email: body.defenderEmail.toLowerCase().trim() } });
-        if (user) targetUserId = user.id;
-      }
-
-      let updated = report;
-      if (targetUserId) {
-        updated = await this.prisma.report.update({
-          where: { id: report.id },
-          data: { assignedDefenderId: targetUserId },
-          include: { program: true, assignedDefender: true },
-        });
-      }
-
-      const assignedName = updated.assignedDefender
-        ? (updated.assignedDefender.fullName || updated.assignedDefender.email)
-        : (body.defenderName || 'Unassigned');
-
-      return {
-        success: true,
-        report: {
-          id: updated.id,
-          reportId: `REP-${updated.id.substring(0, 8).toUpperCase()}`,
-          assignedDefender: assignedName,
-          assignedDefenderId: updated.assignedDefenderId,
-          assignedDefenderEmail: updated.assignedDefender?.email,
-        },
-      };
-    } catch (err: unknown) {
-      this.logger.warn(`Could not assign defender: ${err instanceof Error ? err.message : String(err)}`);
-      return { success: false, report: body };
+      if (err instanceof HttpException || isStorageRefusal(err)) throw err;
+      this.logger.warn(`Failed to save discussion in DB: ${err instanceof Error ? err.message : String(err)}`);
+      throw new InternalServerErrorException('Failed to persist discussion message.');
     }
   }
 
-  async revokeDefender(defenderId: string): Promise<{ success: boolean; message: string }> {
+  async assignDefender(
+    reportId: string,
+    body: any,
+    organizationId: string,
+    actorUserId: string | null = null,
+  ): Promise<{ success: boolean; report: any }> {
     try {
-      const def = await this.prisma.programDefender.findUnique({ where: { id: defenderId } });
-      if (def) {
-        await this.prisma.programDefender.update({
-          where: { id: defenderId },
-          data: { isActive: false },
-        });
-        this.logger.log(`Deactivated defender [${defenderId}]`);
-        return { success: true, message: 'Defender access revoked in database.' };
-      }
-    } catch (err: unknown) {
-      this.logger.warn(`Could not revoke defender in DB: ${err instanceof Error ? err.message : String(err)}`);
-    }
-    return { success: true, message: 'Defender removed.' };
-  }
+      return await this.runWithTenant(organizationId, async (tx) => {
+        const report = await this.findReportInTx(tx, reportId, organizationId);
+        if (!report) {
+          throw new NotFoundException(`Report ${reportId} not found.`);
+        }
 
-  async patchCvss(reportId: string, body: any): Promise<{ success: boolean; report: any }> {
-    try {
-      const report = await this.findReport(reportId);
-      if (report) {
-        const updated = await this.prisma.report.update({
-          where: { id: report.id },
-          data: {
-            cvssScore: body.cvssScore !== undefined ? Number(body.cvssScore) : undefined,
-            cvssVector: body.cvssVector || undefined,
-          },
-          select: {
-            id: true,
-            cvssScore: true,
-            cvssVector: true,
-          },
-        });
+        let targetUserId = body.defenderId;
+        if (!targetUserId && body.defenderEmail) {
+          const user = await tx.user.findUnique({
+            where: { email: body.defenderEmail.toLowerCase().trim() },
+          });
+          if (user) targetUserId = user.id;
+        }
+
+        let updated = report;
+        if (targetUserId) {
+          const assigneeMembership = await tx.userMembership.findFirst({
+            where: { userId: targetUserId, organizationId, status: 'ACTIVE' },
+            select: { userId: true } satisfies Prisma.UserMembershipSelect,
+          });
+          if (!assigneeMembership) {
+            throw new ForbiddenException('Assigned defender must be an active member of this organization.');
+          }
+          updated = await tx.report.update({
+            where: { id: report.id },
+            data: { assignedDefenderId: targetUserId },
+            include: { program: true, assignedDefender: true },
+          });
+          await this.auditService.appendEvent({
+            organizationId,
+            organizationSlug: report.organization?.slug ?? organizationId,
+            actorType: 'DEFENDER',
+            actorUserId,
+            action: 'REPORT_ASSIGNED',
+            targetEntityType: 'USER',
+            targetEntityId: targetUserId,
+            reportId: report.id,
+          }, tx as unknown as Prisma.TransactionClient);
+          await notifyUsers(
+            tx,
+            { organizationId, reportId: report.id, eventType: 'REPORT_ASSIGNED', displayId: report.displayId, operationalLabel: report.operationalLabel },
+            [targetUserId],
+            actorUserId,
+          );
+        }
+
+        const assignedName = updated.assignedDefender
+          ? updated.assignedDefender.fullName || updated.assignedDefender.email
+          : body.defenderName || 'Unassigned';
+
         return {
           success: true,
           report: {
             id: updated.id,
-            cvssScore: Number(updated.cvssScore),
-            cvssVector: updated.cvssVector,
+            reportId: `REP-${updated.id.substring(0, 8).toUpperCase()}`,
+            assignedDefender: assignedName,
+            assignedDefenderId: updated.assignedDefenderId,
+            assignedDefenderEmail: updated.assignedDefender?.email,
           },
         };
-      }
+      });
     } catch (err: unknown) {
-      this.logger.warn(`Could not patch CVSS in DB: ${err instanceof Error ? err.message : String(err)}`);
+      if (err instanceof HttpException || isStorageRefusal(err)) throw err;
+      this.logger.warn(`Failed to assign defender: ${err instanceof Error ? err.message : String(err)}`);
+      throw new InternalServerErrorException('Failed to assign defender.');
     }
-    return { success: true, report: { cvssScore: body.cvssScore, cvssVector: body.cvssVector } };
   }
 
-  async getRemediation(reportId: string): Promise<any> {
+  async getRemediation(reportId: string, organizationId: string): Promise<any> {
     try {
-      const report = await this.findReport(reportId);
-      if (report) {
-        const record = await this.prisma.remediationRecord.findFirst({
+      return await this.runWithTenant(organizationId, async (tx) => {
+        const report = await this.findReportInTx(tx, reportId, organizationId);
+        if (!report) return null;
+        const records = await tx.remediationRecord.findMany({
           where: { reportId: report.id },
           orderBy: { attemptNo: 'desc' },
           include: { retests: true },
         });
-        if (record) {
-          return {
-            attemptNo: record.attemptNo,
-            status: record.status,
-            commitSha: record.commitSha,
-            targetBranch: record.targetBranch,
-            deploymentEnv: record.deploymentEnv,
-            deployedVersion: record.deployedVersion,
-            deployedAt: record.deployedAt?.toISOString() || null,
-            retests: record.retests || [],
-          };
-        }
-      }
+        const attempts = records.map((record) => ({
+          id: record.id,
+          attemptNo: record.attemptNo,
+          status: record.status,
+          evidenceType: record.evidenceType,
+          commitSha: record.commitSha,
+          targetBranch: record.targetBranch,
+          repoName: record.repoName ?? null,
+          verifiedBranchHeadSha: record.verifiedBranchHeadSha ?? null,
+          githubSignatureVerified: record.githubSignatureVerified ?? null,
+          deploymentEnv: record.deploymentEnv,
+          deployedVersion: record.deployedVersion,
+          deployedAt: record.deployedAt?.toISOString() || null,
+          createdAt: record.createdAt?.toISOString() ?? null,
+          configHash: record.configHash ?? null,
+          configArtifactCiphertext: record.configArtifactCiphertext ?? null,
+          remediationNotesCiphertext: record.remediationNotesCiphertext ?? null,
+          retests: record.retests || [],
+        }));
+        // The newest attempt, plus every attempt so far (G-10).
+        return attempts[0] ? { ...attempts[0], attempts } : null;
+      });
     } catch (err: unknown) {
-      this.logger.warn(`Could not get remediation: ${err instanceof Error ? err.message : String(err)}`);
+      if (err instanceof HttpException || isStorageRefusal(err)) throw err;
+      this.logger.warn(`Failed to load remediation: ${err instanceof Error ? err.message : String(err)}`);
+      throw new InternalServerErrorException('Failed to load remediation record.');
     }
-    return null;
   }
 
-  async postRemediation(reportId: string, body: any): Promise<{ success: boolean; remediation: any }> {
+  /** FR-6.1 remediation attempt write (propose, update evidence, record deployment), audited in the same tx. */
+  async postRemediation(
+    reportId: string,
+    body: any,
+    organizationId: string,
+    actorUserId: string | null = null,
+  ): Promise<{ success: boolean; remediation: any }> {
     try {
-      const report = await this.findReport(reportId);
-      if (report) {
-        const attemptNo = body.attemptNo || (report.remediationAttemptNo + 1);
-        const record = await this.prisma.remediationRecord.upsert({
-          where: { reportId_attemptNo: { reportId: report.id, attemptNo } },
-          create: {
-            reportId: report.id,
-            attemptNo,
-            status: body.status || 'PROPOSED',
-            evidenceType: 'CODE_COMMIT',
-            commitSha: body.commitSha || 'c4f92d8e01b7a2d3f4e5a6b7c8d9e0f1a2b3c4d5',
-            targetBranch: body.targetBranch || 'main',
-            deploymentEnv: body.deploymentEnv || 'Production',
-            deployedVersion: body.deployedVersion || 'v0.8.4',
-            deployedAt: new Date(),
-          },
-          update: {
-            status: body.status || 'PROPOSED',
-            commitSha: body.commitSha || undefined,
-            targetBranch: body.targetBranch || undefined,
-            deploymentEnv: body.deploymentEnv || undefined,
-            deployedVersion: body.deployedVersion || undefined,
-          },
+      const proof = await this.proveFixCommit(reportId, body, organizationId);
+      return await this.runWithTenant(organizationId, async (tx) => {
+        const report = await this.findReportInTx(tx, reportId, organizationId);
+        if (!report) throw new NotFoundException(`Report ${reportId} not found.`);
+        const record = await saveRemediationRecord(tx as unknown as Prisma.TransactionClient, this.auditService, {
+          report, organizationId, actorUserId, body, proof,
         });
-
-        await this.prisma.report.update({
-          where: { id: report.id },
-          data: {
-            remediationAttemptNo: attemptNo,
-            state: body.status === 'DEPLOYED' ? ReportState.RETEST_PENDING : ReportState.FIX_PROPOSED,
-          },
-        });
-
         return { success: true, remediation: record };
-      }
+      });
     } catch (err: unknown) {
-      this.logger.warn(`Could not save remediation in DB: ${err instanceof Error ? err.message : String(err)}`);
+      if (err instanceof HttpException || isStorageRefusal(err)) throw err;
+      this.logger.warn(`Failed to save remediation in DB: ${err instanceof Error ? err.message : String(err)}`);
+      throw new InternalServerErrorException('Failed to persist remediation.');
     }
-    return { success: true, remediation: body };
   }
 
-  async recordRetest(reportId: string, body: any): Promise<{ success: boolean; retest: any }> {
-    try {
-      const report = await this.findReport(reportId);
-      if (report) {
-        let remediation = await this.prisma.remediationRecord.findFirst({
-          where: { reportId: report.id },
-          orderBy: { attemptNo: 'desc' },
-        });
-
-        if (!remediation) {
-          remediation = await this.prisma.remediationRecord.create({
-            data: {
-              reportId: report.id,
-              attemptNo: report.remediationAttemptNo || 1,
-              status: 'DEPLOYED',
-              evidenceType: 'CODE_COMMIT',
-              commitSha: 'c4f92d8e01b7a2d3f4e5a6b7c8d9e0f1a2b3c4d5',
-              deploymentEnv: body.environment || 'Production',
-              deployedVersion: 'v0.8.4',
-            },
-          });
-        }
-
-        const isPass = body.fixConfirmed === true || body.outcome === 'PASS';
-        const evidence = await this.prisma.retestEvidence.create({
-          data: {
-            reportId: report.id,
-            remediationRecordId: remediation.id,
-            attemptNo: remediation.attemptNo,
-            verifierActorType: 'DEFENDER',
-            fixConfirmed: isPass,
-            verificationNotesCiphertext: body.notes || body.verificationNotes || 'Internal attestation recorded.',
-          },
-        });
-
-        await this.prisma.report.update({
-          where: { id: report.id },
-          data: {
-            state: isPass ? ReportState.VERIFIED_INTERNAL : ReportState.ACCEPTED,
-          },
-        });
-
-        return { success: true, retest: evidence };
-      }
-    } catch (err: unknown) {
-      this.logger.warn(`Could not record retest in DB: ${err instanceof Error ? err.message : String(err)}`);
-    }
-    return { success: true, retest: body };
+  /** FR-6.2: asks GitHub about a newly named commit, between two short transactions so none stays open meanwhile. */
+  private async proveFixCommit(reportId: string, body: any, organizationId: string) {
+    const isConfig = body.evidenceType === 'CONFIG_INFRASTRUCTURE' || body.evidenceType === 'CONFIG_SNAPSHOT';
+    if (isConfig || !/^[0-9a-f]{7,40}$/i.test(body.commitSha?.trim() || '')) return null;
+    const found = await this.runWithTenant(organizationId, async (tx) => {
+      const report = await this.findReportInTx(tx, reportId, organizationId);
+      if (!report) throw new NotFoundException(`Report ${reportId} not found.`);
+      // In any other state, or with a deployment before a proposal, the write below is refused anyway.
+      if (report.state === 'ACCEPTED') return body.status === 'DEPLOYED' ? null : { program: report.program, active: null };
+      if (report.state !== 'FIX_PROPOSED') return null;
+      const active = await tx.remediationRecord.findUnique({ where: { reportId_attemptNo: { reportId: report.id, attemptNo: report.remediationAttemptNo } } });
+      return { program: report.program, active };
+    });
+    if (!found || !needsCommitProof(body, found.active)) return null;
+    const { repo, branch, token } = repoForFixes(found.program, await loadGithubConnection(this.prisma, organizationId));
+    return proveCommit({ repoName: repo, commitSha: body.commitSha.trim(), targetBranch: body.targetBranch?.trim() || branch, token });
   }
 
-  async getOrgGithub(orgId: string): Promise<any> {
-    try {
-      if (orgId && orgId !== 'org-acme-cyber') {
-        const rows: any[] = await this.prisma.$queryRaw`
-          SELECT * FROM bbt_core.organization_github_configs WHERE organization_id = ${orgId}::uuid LIMIT 1;
-        `;
-        if (rows.length > 0) {
-          return rows[0].raw_config || {
-            connected: true,
-            token: rows[0].token_cipher,
-            selectedRepo: rows[0].selected_repo,
-            selectedBranch: rows[0].selected_branch,
-            user: {
-              name: rows[0].username,
-              login: rows[0].login,
-              avatarUrl: rows[0].avatar_url,
-            },
-          };
-        }
-      }
-    } catch (err: unknown) {
-      this.logger.warn(`Could not load org github config: ${err instanceof Error ? err.message : String(err)}`);
-    }
-    return null;
+  async getOrgGithub(orgId: string, userId: string): Promise<any> {
+    if (!orgId || !UUID_RE.test(orgId)) return null;
+    // Defenders pick a commit and run the check, so they may read which repository is connected (G-08).
+    await this.assertOrganizationRole(userId, orgId, ['ORG_OWNER', 'ORG_ADMIN', 'ORG_DEFENDER']);
+    return loadOrgGithubConfig(this.prisma, this.logger, orgId);
   }
 
-  async saveOrgGithub(orgId: string, body: any): Promise<{ success: boolean; config: any }> {
-    try {
-      if (orgId && orgId !== 'org-acme-cyber') {
-        if (!body) {
-          await this.prisma.$executeRaw`
-            DELETE FROM bbt_core.organization_github_configs WHERE organization_id = ${orgId}::uuid;
-          `;
-          return { success: true, config: null };
-        }
-
-        const token = body.token || '';
-        const username = body.user?.name || '';
-        const login = body.user?.login || '';
-        const avatarUrl = body.user?.avatarUrl || '';
-        const selectedRepo = body.selectedRepo || '';
-        const selectedBranch = body.selectedBranch || 'main';
-        const rawJson = JSON.stringify(body);
-
-        await this.prisma.$executeRaw`
-          INSERT INTO bbt_core.organization_github_configs (
-            organization_id, token_cipher, username, login, avatar_url, selected_repo, selected_branch, raw_config, updated_at
-          ) VALUES (
-            ${orgId}::uuid, ${token}, ${username}, ${login}, ${avatarUrl}, ${selectedRepo}, ${selectedBranch}, ${rawJson}::jsonb, NOW()
-          )
-          ON CONFLICT (organization_id) DO UPDATE SET
-            token_cipher = EXCLUDED.token_cipher,
-            username = EXCLUDED.username,
-            login = EXCLUDED.login,
-            avatar_url = EXCLUDED.avatar_url,
-            selected_repo = EXCLUDED.selected_repo,
-            selected_branch = EXCLUDED.selected_branch,
-            raw_config = EXCLUDED.raw_config,
-            updated_at = NOW();
-        `;
-        this.logger.log(`Saved persistent GitHub integration for organization [${orgId}]`);
-        return { success: true, config: body };
-      }
-    } catch (err: unknown) {
-      this.logger.warn(`Could not save org github config: ${err instanceof Error ? err.message : String(err)}`);
+  async saveOrgGithub(orgId: string, body: any, userId: string): Promise<{ success: boolean; config: any }> {
+    if (!UUID_RE.test(orgId || '')) {
+      throw new BadRequestException('A valid organization id is required.');
     }
-    return { success: true, config: body };
+    // FR-6.4: only ORG_OWNER (with step-up, enforced by the route) may configure or rotate the PAT.
+    await this.assertOrganizationRole(userId, orgId, ['ORG_OWNER']);
+    return persistOrgGithubConfig(this.prisma, this.logger, orgId, body);
+  }
+
+  private async assertOrganizationRole(userId: string, organizationId: string, roles: string[]): Promise<void> {
+    if (!organizationId || !UUID_RE.test(organizationId)) {
+      throw new ForbiddenException('Active organization membership with the required role is required.');
+    }
+    const membership = await this.runWithTenant(organizationId, (tx) =>
+      tx.userMembership.findFirst({
+        where: { userId, organizationId, status: 'ACTIVE', role: { in: roles as any } },
+        select: { userId: true } satisfies Prisma.UserMembershipSelect,
+      }),
+    );
+    if (!membership) {
+      throw new ForbiddenException('Active organization membership with the required role is required.');
+    }
   }
 }

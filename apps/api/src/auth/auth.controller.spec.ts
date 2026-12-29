@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { HttpException, HttpStatus } from '@nestjs/common';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { MembershipRole, ProgramDefenderRole } from '@prisma/client';
@@ -186,6 +187,23 @@ describe('AuthController', () => {
       expect(response).toBe(mockMfaResult);
       expect(mockRes.cookie).not.toHaveBeenCalled();
     });
+
+    it('sets Retry-After when login throttling returns HTTP 429', async () => {
+      mockAuthService.login.mockRejectedValue(new HttpException(
+        { message: 'Too many login attempts. Please retry later.', retryAfterSeconds: 417 },
+        HttpStatus.TOO_MANY_REQUESTS,
+      ));
+      const mockRes: any = { cookie: vi.fn(), setHeader: vi.fn() };
+
+      await expect(controller.login(
+        { email: 'owner@acme.com', password: 'Passphrase123!' },
+        undefined,
+        '192.0.2.10',
+        mockRes,
+      )).rejects.toBeInstanceOf(HttpException);
+
+      expect(mockRes.setHeader).toHaveBeenCalledWith('Retry-After', '417');
+    });
   });
 
   describe('logout', () => {
@@ -201,7 +219,12 @@ describe('AuthController', () => {
       const response = await controller.logout(mockReq, mockRes);
       expect(response).toEqual({ success: true, message: 'Logged out successfully.' });
       expect(mockAuthService.logout).toHaveBeenCalledWith('session-token-xyz');
-      expect(mockRes.clearCookie).toHaveBeenCalledWith('caulvyn_session', { path: '/' });
+      expect(mockRes.clearCookie).toHaveBeenCalledWith('caulvyn_session', {
+        httpOnly: true,
+        secure: false,
+        sameSite: 'lax',
+        path: '/',
+      });
     });
 
     it('should terminate session from cookie when header is absent', async () => {
@@ -228,7 +251,12 @@ describe('AuthController', () => {
 
       await controller.logout(mockReq, mockRes);
       expect(mockAuthService.logout).not.toHaveBeenCalled();
-      expect(mockRes.clearCookie).toHaveBeenCalledWith('caulvyn_session', { path: '/' });
+      expect(mockRes.clearCookie).toHaveBeenCalledWith('caulvyn_session', {
+        httpOnly: true,
+        secure: false,
+        sameSite: 'lax',
+        path: '/',
+      });
     });
   });
 

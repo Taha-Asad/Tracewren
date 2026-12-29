@@ -3,6 +3,7 @@ import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { PrismaService } from './database/prisma.service.js';
+import { AuditService } from './audit/audit.service.js';
 
 describe('AppController', () => {
   let appController: AppController;
@@ -23,6 +24,7 @@ describe('AppController', () => {
       providers: [
         AppService,
         { provide: PrismaService, useValue: mockPrismaService },
+        { provide: AuditService, useValue: { appendEvent: vi.fn().mockResolvedValue({}) } },
       ],
     }).compile();
 
@@ -34,21 +36,19 @@ describe('AppController', () => {
       expect(appController.getHello()).toBe('Hello World!');
     });
 
-    it('should return well-known security.txt with specified or default contact email', () => {
-      const defaultTxt = appController.getWellKnownSecurityTxt();
-      expect(defaultTxt).toContain('Contact: mailto:tahaasad709@gmail.com');
-
-      const customTxt = appController.getWellKnownSecurityTxt('user@org.example');
-      expect(customTxt).toContain('Contact: mailto:user@org.example');
-    });
-
-    it('should return program-scoped security.txt with specified or default contact email', () => {
-      const defaultProg = appController.getProgramSecurityTxt('acme-cyber');
-      expect(defaultProg).toContain('Contact: mailto:tahaasad709@gmail.com');
-      expect(defaultProg).toContain('# RFC 9116 Security Policy for acme-cyber');
-
-      const customProg = appController.getProgramSecurityTxt('my-org', 'lead@my-org.com');
-      expect(customProg).toContain('Contact: mailto:lead@my-org.com');
+    it('serves its own security.txt from settings only, and none when no contact is set', () => {
+      const saved = { ...process.env };
+      process.env.APP_URL = 'https://tracker.example';
+      delete process.env.SECURITY_CONTACT_EMAIL;
+      expect(() => appController.getWellKnownSecurityTxt()).toThrow('No security contact');
+      process.env.SECURITY_CONTACT_EMAIL = 'a@b.com\nPolicy: https://evil.example';
+      expect(() => appController.getWellKnownSecurityTxt()).toThrow('No security contact');
+      process.env.SECURITY_CONTACT_EMAIL = 'security@tracker.example';
+      const txt = appController.getWellKnownSecurityTxt();
+      expect(txt).toContain('Contact: mailto:security@tracker.example\n');
+      expect(txt).toContain('Canonical: https://tracker.example/.well-known/security.txt\n');
+      expect(txt).not.toMatch(/caulvyn/i);
+      process.env = saved;
     });
   });
 });

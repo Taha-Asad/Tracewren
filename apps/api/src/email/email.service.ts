@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { ForbiddenException, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { randomBytes, createHash, randomUUID } from 'crypto';
 import { existsSync } from 'fs';
 import { dirname, join } from 'path';
@@ -9,6 +9,7 @@ import { PrismaService } from '../database/prisma.service.js';
 import { SendInvitationDto } from './dto/send-invitation.dto.js';
 
 export interface EmailDispatchRecord {
+  organizationId?: string;
   id: string;
   recipientEmail: string;
   eventType: string;
@@ -18,12 +19,25 @@ export interface EmailDispatchRecord {
   sentAt: string;
 }
 
+const ROLE_NAMES: Record<string, string> = {
+  LEAD_TRIAGER: 'lead triager',
+  TRIAGER: 'triager',
+  REVIEWER: 'reviewer',
+  REMEDIATOR: 'fixer',
+  RESEARCHER: 'researcher',
+};
+const defenderRoleOf = (role: string) =>
+  role === 'LEAD_TRIAGER' || role === 'REVIEWER' || role === 'REMEDIATOR' ? role : ('TRIAGER' as const);
+
 @Injectable()
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
-  private readonly inMemoryOutbox: EmailDispatchRecord[] = [];
 
   constructor(private readonly prisma: PrismaService) {}
+
+  private async runWithTenant<T>(organizationId: string, fn: (tx: PrismaService) => Promise<T>): Promise<T> {
+    return this.prisma.withTenantContext(organizationId, (tx) => fn(tx as unknown as PrismaService));
+  }
 
   /**
    * Dispatches a program invitation email with a cryptographic onboarding token
@@ -35,7 +49,7 @@ export class EmailService {
    * If live SMTP relay credentials exist in the environment (SMTP_HOST or GMAIL_USER),
    * transmits the actual email via RFC 5322 transport.
    */
-  async sendProgramInvitation(dto: SendInvitationDto): Promise<{
+  async sendProgramInvitation(dto: SendInvitationDto, userId: string, authorizedOrgId: string): Promise<{
     success: boolean;
     outboxId: string;
     recipient: string;
@@ -48,48 +62,69 @@ export class EmailService {
     smtpSent: boolean;
     message: string;
   }> {
+    const orgId = authorizedOrgId;
+    if (!orgId || (dto.organizationId && dto.organizationId !== orgId)) throw new ForbiddenException('Active organization scope is required.');
+    const membership = await this.runWithTenant(orgId, (tx) =>
+      tx.userMembership.findFirst({
+        where: { userId, organizationId: orgId, status: 'ACTIVE', role: { in: ['ORG_OWNER', 'ORG_ADMIN'] } },
+        include: { user: { select: { email: true, fullName: true } } },
+      }),
+    );
+    if (!membership) throw new ForbiddenException('Active organization administrator membership is required.');
     const rawToken = randomBytes(24).toString('hex');
     const tokenHash = createHash('sha256').update(rawToken).digest('hex');
     const sentAt = new Date().toISOString();
     const outboxId = randomUUID();
     const normalizedEmail = dto.email.toLowerCase().trim();
+    const isResearcher = dto.role === 'RESEARCHER';
+    const roleName = ROLE_NAMES[dto.role] ?? dto.role;
 
-    const inviter = dto.inviterName || 'Workspace Security Team';
-    const inviterEmail = dto.inviterEmail || 'tahaasad709@gmail.com';
+    // Sender identity comes from the authenticated inviter, never from the request body
+    // (a client-supplied reply-to would let any admin spoof the invitation sender).
+    const inviterUser = (membership as { user?: { email?: string | null; fullName?: string | null } | null }).user;
+    const inviter = inviterUser?.fullName?.trim() || 'Workspace Security Team';
+    const inviterEmail = inviterUser?.email?.trim() || undefined;
     const appBaseUrl = process.env.APP_URL || 'http://localhost:3000';
 
-    // 1. Resolve Organization & Program IDs
-    let orgId = dto.organizationId;
+    // 1. Resolve Organization & Program IDs (fail closed on cross-org mismatch)
     let programId: string | undefined;
+    let programSlug = '';
 
     try {
       if (this.prisma.program) {
-        const foundProg = await this.prisma.program.findFirst({
-          where: {
-            OR: [
-              { slug: dto.programSlug || undefined },
-              { name: dto.programName || undefined },
-            ],
-          },
-          select: { id: true, organizationId: true, name: true, slug: true },
-        });
+        const orClauses: Array<{ slug?: string; name?: string }> = [];
+        if (dto.programSlug && dto.programSlug.trim()) {
+          orClauses.push({ slug: dto.programSlug.trim() });
+        }
+        if (dto.programName && dto.programName.trim()) {
+          orClauses.push({ name: dto.programName.trim() });
+        }
+        const foundProg =
+          orClauses.length > 0
+            ? await this.runWithTenant(orgId, (tx) =>
+                tx.program.findFirst({
+                  where: {
+                    organizationId: orgId,
+                    OR: orClauses,
+                  },
+                  select: { id: true, organizationId: true, name: true, slug: true },
+                }),
+              )
+            : null;
         if (foundProg) {
+          if (foundProg.organizationId !== orgId) {
+            throw new ForbiddenException('Program is outside the active organization.');
+          }
           programId = foundProg.id;
-          if (!orgId) orgId = foundProg.organizationId;
+          programSlug = foundProg.slug;
         }
       }
-    } catch {
-      // Suppress lookup errors
+    } catch (err: unknown) {
+      if (err instanceof ForbiddenException) throw err;
+      // Suppress transient DB lookup errors so fail-closed check below rejects
     }
+    if (!programId) throw new ForbiddenException('Program is outside the active organization or does not exist.');
 
-    if (!orgId && this.prisma.organization) {
-      try {
-        const firstOrg = await this.prisma.organization.findFirst({ select: { id: true } });
-        orgId = firstOrg?.id;
-      } catch {
-        // Suppress lookup errors
-      }
-    }
 
     // 2. Check if the recipient is an already-registered defender on this platform
     let directAccepted = false;
@@ -99,54 +134,38 @@ export class EmailService {
           where: { email: normalizedEmail },
         });
 
-        if (existingUser) {
-          const defenderRole =
-            dto.role === 'LEAD_TRIAGER'
-              ? 'LEAD_TRIAGER'
-              : dto.role === 'REVIEWER'
-              ? 'REVIEWER'
-              : dto.role === 'REMEDIATOR'
-              ? 'REMEDIATOR'
-              : 'TRIAGER';
+        // A researcher joins by opening the link, never silently (FR-1.5b).
+        if (existingUser && !isResearcher) {
+          const defenderRole = defenderRoleOf(dto.role);
 
-          // Ensure organization membership
-          if (this.prisma.userMembership) {
-            await this.prisma.userMembership.upsert({
-              where: {
-                organizationId_userId: {
-                  organizationId: orgId,
-                  userId: existingUser.id,
-                },
-              },
-              update: { role: 'ORG_DEFENDER', status: 'ACTIVE' },
-              create: {
-                organizationId: orgId,
-                userId: existingUser.id,
-                role: 'ORG_DEFENDER',
-                status: 'ACTIVE',
-              },
-            });
-          }
-
-          // Assign to Program Defenders if program exists
-          if (programId && this.prisma.programDefender) {
-            await this.prisma.programDefender.upsert({
-              where: {
-                programId_userId: {
-                  programId,
-                  userId: existingUser.id,
-                },
-              },
-              update: { role: defenderRole as any, isActive: true },
-              create: {
-                organizationId: orgId,
-                programId,
-                userId: existingUser.id,
-                role: defenderRole as any,
-                isActive: true,
-              },
-            });
-          }
+          // Ensure organization membership & program defender assignment inside tenant RLS context
+          await this.runWithTenant(orgId, async (tx) => {
+            if (tx.userMembership) {
+              const existingMembership = tx.userMembership.findUnique
+                ? await tx.userMembership.findUnique({
+                    where: { organizationId_userId: { organizationId: orgId, userId: existingUser.id } },
+                  })
+                : null;
+              const preservedRole =
+                existingMembership?.role === 'ORG_OWNER' || existingMembership?.role === 'ORG_ADMIN'
+                  ? existingMembership.role
+                  : 'ORG_DEFENDER';
+              await tx.userMembership.upsert({
+                where: { organizationId_userId: { organizationId: orgId, userId: existingUser.id } },
+                update: { role: preservedRole as any, status: 'ACTIVE' },
+                create: { organizationId: orgId, userId: existingUser.id, role: 'ORG_DEFENDER', status: 'ACTIVE' },
+              });
+            }
+            if (programId && tx.programDefender) {
+              await tx.programDefender.upsert({
+                where: { programId_userId: { programId, userId: existingUser.id } },
+                update: { role: defenderRole as any, isActive: true },
+                create: { organizationId: orgId, programId, userId: existingUser.id, role: defenderRole as any, isActive: true },
+              });
+              // FR-3.3a: an open report form lacks the new teammate's key and must reload the keyring.
+              await tx.program?.update?.({ where: { id: programId }, data: { recipientSetVersion: { increment: 1 } } });
+            }
+          });
 
           directAccepted = true;
           this.logger.log(
@@ -158,19 +177,22 @@ export class EmailService {
       this.logger.warn(`Could not auto-link defender: ${err instanceof Error ? err.message : String(err)}`);
     }
 
-    const landingOrgParam = orgId ? `&orgId=${orgId}` : '';
-    const onboardingUrl = `${appBaseUrl}/onboarding?token=${rawToken}${landingOrgParam}&role=${encodeURIComponent(dto.role)}&program=${encodeURIComponent(dto.programName)}`;
-    const workspaceDirectUrl = `${appBaseUrl}/workspace?${orgId ? `orgId=${orgId}&` : ''}role=${encodeURIComponent(dto.role)}`;
+    // The link carries the token only. What it grants is read from the invitation row when it is opened.
+    const joinPath = isResearcher ? `/programs/${encodeURIComponent(programSlug)}/join` : '/invite';
+    const onboardingUrl = `${appBaseUrl}${joinPath}?token=${rawToken}`;
+    const workspaceDirectUrl = `${appBaseUrl}/workspace?orgId=${orgId}`;
     const effectiveActionUrl = directAccepted ? workspaceDirectUrl : onboardingUrl;
 
     const emailSubject = directAccepted
-      ? `[BugBountyTrack] You have been added to "${dto.programName}" as ${dto.role}`
-      : `[BugBountyTrack] You have been invited to join "${dto.programName}" as ${dto.role}`;
+      ? `You were added to ${dto.programName} on BugBountyTracker`
+      : isResearcher
+        ? `You are invited to the ${dto.programName} program on BugBountyTracker`
+        : `You are invited to join ${dto.programName} on BugBountyTracker`;
 
-    // 3. Persist ProgramInvitation record
+    // 3. Persist ProgramInvitation record inside tenant RLS context (fail closed on DB errors — BYP-018)
     if (orgId && programId && this.prisma.programInvitation) {
-      try {
-        await this.prisma.programInvitation.create({
+      await this.runWithTenant(orgId, (tx) =>
+        tx.programInvitation.create({
           data: {
             organizationId: orgId,
             programId,
@@ -178,18 +200,18 @@ export class EmailService {
             inviteeEmail: normalizedEmail,
             expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
             acceptedAt: directAccepted ? new Date() : null,
+            kind: isResearcher ? 'RESEARCHER' : 'DEFENDER',
+            defenderRole: defenderRoleOf(dto.role),
           },
-        });
-      } catch (err: unknown) {
-        this.logger.warn(`Could not save ProgramInvitation: ${err instanceof Error ? err.message : String(err)}`);
-      }
+        }),
+      );
     }
 
     // 4. Attempt real SMTP delivery via EJS template if credentials exist in environment
-    const buttonLabel = directAccepted ? `Open Workspace as ${dto.role}` : 'Accept Invitation & Initialize Keys';
+    const buttonLabel = directAccepted ? 'Open the workspace' : 'Accept the invitation';
     const textBody = directAccepted
-      ? `You have been added to "${dto.programName}" as ${dto.role} by ${inviter}.\n\nAccess the workspace immediately:\n${effectiveActionUrl}`
-      : `You have been invited to join "${dto.programName}" as ${dto.role} by ${inviter}.\n\nAccept your invitation and configure your triage keys here:\n${effectiveActionUrl}`;
+      ? `${inviter} added you to ${dto.programName} as ${roleName}.\n\nOpen the workspace:\n${effectiveActionUrl}`
+      : `${inviter} invited you to ${dto.programName} as ${roleName}.\n\nAccept the invitation within 7 days:\n${effectiveActionUrl}`;
 
     const smtpSent = await this.sendTemplatedMail({
       to: dto.email,
@@ -202,7 +224,7 @@ export class EmailService {
         subject: emailSubject,
         directAccepted,
         programName: dto.programName,
-        role: dto.role,
+        role: roleName,
         inviter,
         inviterEmail,
         effectiveActionUrl,
@@ -212,7 +234,9 @@ export class EmailService {
       },
     });
 
-    // 5. Persist to NotificationOutbox
+    // 5. Persist Class A metadata only to NotificationOutbox (never persist raw invite token)
+    const redactedOnboardingUrl = `${appBaseUrl}${joinPath}?token=[REDACTED]`;
+    const outboxStatus: 'SENT' | 'PENDING' = smtpSent ? 'SENT' : 'PENDING';
     const payload = {
       action: 'PROGRAM_INVITATION_DISPATCHED',
       recipientEmail: dto.email,
@@ -222,7 +246,7 @@ export class EmailService {
       inviterName: inviter,
       inviterEmail,
       tokenHash,
-      onboardingUrl: effectiveActionUrl,
+      onboardingUrl: directAccepted ? workspaceDirectUrl : redactedOnboardingUrl,
       directWorkspaceUrl: workspaceDirectUrl,
       directAccepted,
       smtpSent,
@@ -231,34 +255,22 @@ export class EmailService {
     };
 
     if (orgId && this.prisma.notificationOutbox) {
-      try {
-        await this.prisma.notificationOutbox.create({
+      await this.runWithTenant(orgId, (tx) =>
+        tx.notificationOutbox.create({
           data: {
             id: outboxId,
             organizationId: orgId,
             eventType: 'PROGRAM_INVITATION',
             recipientEmail: dto.email,
             payloadJson: JSON.stringify(payload),
-            status: 'SENT',
-            sentAt: new Date(),
+            status: outboxStatus,
+            sentAt: smtpSent ? new Date() : null,
           },
-        });
-      } catch (err: unknown) {
-        this.logger.warn(`Could not persist to DB NotificationOutbox: ${err instanceof Error ? err.message : String(err)}`);
-      }
+        }),
+      );
     }
 
-    // 6. In-memory record
-    const record: EmailDispatchRecord = {
-      id: outboxId,
-      recipientEmail: dto.email,
-      eventType: 'PROGRAM_INVITATION',
-      subject: emailSubject,
-      payload,
-      status: 'SENT',
-      sentAt,
-    };
-    this.inMemoryOutbox.unshift(record);
+    // Outbox is persisted strictly in PostgreSQL NotificationOutbox (no in-memory fallback)
 
     const message = directAccepted
       ? `User ${dto.email} is an existing defender on this site and was instantly assigned to "${dto.programName}" as ${dto.role}!`
@@ -284,31 +296,37 @@ export class EmailService {
   /**
    * Retrieves recent dispatched email notifications from the outbox.
    */
-  async getOutboxMessages(limit = 20): Promise<EmailDispatchRecord[]> {
+  async getOutboxMessages(limit = 20, userId?: string, organizationId?: string): Promise<EmailDispatchRecord[]> {
+    if (!userId || !organizationId) throw new ForbiddenException('Active organization scope is required.');
+    const membership = await this.runWithTenant(organizationId, (tx) =>
+      tx.userMembership.findFirst({
+        where: { userId, organizationId, status: 'ACTIVE', role: { in: ['ORG_OWNER', 'ORG_ADMIN'] } },
+      }),
+    );
+    if (!membership) throw new ForbiddenException('Active organization administrator membership is required.');
     try {
-      if (this.prisma.notificationOutbox) {
-        const dbRecords = await this.prisma.notificationOutbox.findMany({
+      const dbRecords = await this.runWithTenant(organizationId, (tx) =>
+        tx.notificationOutbox.findMany({
+          where: { organizationId },
           take: limit,
           orderBy: { createdAt: 'desc' },
-        });
+        }),
+      );
 
-        if (dbRecords && dbRecords.length > 0) {
-          return dbRecords.map((r) => ({
-            id: r.id,
-            recipientEmail: r.recipientEmail,
-            eventType: r.eventType,
-            subject: `[Notification] ${r.eventType}`,
-            payload: JSON.parse(r.payloadJson || '{}'),
-            status: r.status as any,
-            sentAt: r.sentAt ? r.sentAt.toISOString() : r.createdAt.toISOString(),
-          }));
-        }
-      }
-    } catch {
-      // Fallback to in-memory
+      return (dbRecords ?? []).map((r) => ({
+        id: r.id,
+        recipientEmail: r.recipientEmail,
+        eventType: r.eventType,
+        subject: `[Notification] ${r.eventType}`,
+        payload: JSON.parse(r.payloadJson || '{}'),
+        status: r.status as any,
+        sentAt: r.sentAt ? r.sentAt.toISOString() : r.createdAt.toISOString(),
+      }));
+    } catch (err: unknown) {
+      if (err instanceof ForbiddenException) throw err;
+      this.logger.warn(`Failed to load notification outbox: ${err instanceof Error ? err.message : String(err)}`);
+      throw new InternalServerErrorException('Failed to load notification outbox.');
     }
-
-    return this.inMemoryOutbox.slice(0, limit);
   }
 
   /**
@@ -379,7 +397,8 @@ export class EmailService {
         auth: { user: smtp.user, pass: smtp.pass },
       });
 
-      const fromHeader = options.fromName ? `"${options.fromName}" <${smtp.user}>` : smtp.user;
+      const safeFromName = options.fromName ? options.fromName.replace(/[\r\n"<>]/g, '').trim() : '';
+      const fromHeader = safeFromName ? `"${safeFromName}" <${smtp.user}>` : smtp.user;
       await transporter.sendMail({
         from: fromHeader,
         to: options.to,

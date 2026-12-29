@@ -1,200 +1,61 @@
 "use client";
 
-import React, { useState } from "react";
-import {
-  Alert,
-  Badge,
-  Box,
-  Button,
-  Divider,
-  Group,
-  Modal,
-  Select,
-  Stack,
-  Text,
-  Textarea,
-  TextInput,
-} from "@mantine/core";
-import { CheckIcon, ShieldIcon } from "../icons";
+import { useState } from "react";
+import { Checkbox, Modal, Select, Stack, Textarea, TextInput } from "@mantine/core";
+import { Note } from "@/components/ui/Bits";
+import { Button } from "@/components/ui/Button";
+import type { InternalVerificationAttestation } from "../report/report-actions";
 
 export interface RecordInternalVerificationModalProps {
   opened: boolean;
   onClose: () => void;
-  reportTitle?: string;
-  reportId?: string;
-  onConfirm?: (attestation: {
-    outcome: string;
-    environment: string;
-    notes: string;
-    testerName: string;
-    evidenceLog: string;
-  }) => void;
+  testerName?: string;
+  /** Resolves when the server has recorded the result; rejects with a message to show. */
+  onConfirm: (attestation: InternalVerificationAttestation) => Promise<void>;
 }
 
-export function RecordInternalVerificationModal({
-  opened,
-  onClose,
-  reportTitle = "Cross-Tenant Workspace Boundary Bypass",
-  reportId = "REP-01",
-  onConfirm,
-}: RecordInternalVerificationModalProps) {
-  const [outcome, setOutcome] = useState<string>("PASS");
-  const [environment, setEnvironment] = useState<string>("Production (v0.8.4)");
-  const [testerName, setTesterName] = useState<string>("Taha Asadullah (Lead Defender)");
-  const [notes, setNotes] = useState<string>(
-    "Executed verification test against authenticated tenant endpoints. Verified boundary enforcement and patched vector. All acceptance criteria PASSED."
-  );
-  const [evidenceLog, setEvidenceLog] = useState<string>(
-    `[SUITE] Tenant Boundary Enforcement Verification\n[CHECK] Scope Isolation Check: PASSED (Strict tenant isolation active)\n[RESULT] HTTP 200 OK - Verification Attested Clean`
-  );
-  const [submitted, setSubmitted] = useState<boolean>(false);
+/** FR-7.2 / FR-7.4: the team's own retest of the live attempt. A pass closes the report as verified by the team. */
+export function RecordInternalVerificationModal({ opened, onClose, testerName: defaultName = "", onConfirm }: RecordInternalVerificationModalProps) {
+  const [outcome, setOutcome] = useState<"PASS" | "FAIL" | null>(null);
+  const [environment, setEnvironment] = useState("");
+  const [testerName, setTesterName] = useState(defaultName);
+  const [notes, setNotes] = useState("");
+  const [evidenceLog, setEvidenceLog] = useState("");
+  const [verifierAuthoredFix, setAuthored] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitted(true);
-    if (onConfirm) {
-      onConfirm({
-        outcome,
-        environment,
-        notes,
-        testerName,
-        evidenceLog,
-      });
-    }
-    setTimeout(() => {
-      setSubmitted(false);
+  const submit = async (event: React.SyntheticEvent) => {
+    event.preventDefault();
+    if (busy) return;
+    if (!outcome) return setError("Say whether the problem still happens.");
+    if (!environment.trim() || !testerName.trim() || !notes.trim()) return setError("Say where you tested, who tested, and what you saw.");
+    setBusy(true);
+    setError(null);
+    try {
+      await onConfirm({ outcome, environment: environment.trim(), notes: notes.trim(), testerName: testerName.trim(), evidenceLog, verifierAuthoredFix });
+      setNotes("");
+      setEvidenceLog("");
       onClose();
-    }, 400);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The result was not recorded.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
-    <Modal
-      opened={opened}
-      onClose={onClose}
-      title={
-        <Group gap="xs">
-          <ShieldIcon size={18} color="var(--mantine-color-teal-6)" />
-          <Text fw={700} style={{ color: "var(--text-primary)" }}>
-            Record Internal Remediation Verification
-          </Text>
-        </Group>
-      }
-      size="lg"
-      centered
-      styles={{
-        content: {
-          backgroundColor: "var(--surface-card)",
-          border: "1px solid var(--border-contrast)",
-        },
-      }}
-    >
-      <form onSubmit={handleSubmit}>
-        <Stack gap="md">
-          <Box>
-            <Group justify="space-between" align="center" mb={4}>
-              <Text size="xs" c="dimmed">
-                Target Report: <strong style={{ color: "var(--text-primary)" }}>{reportTitle}</strong> ({reportId})
-              </Text>
-              <Badge size="xs" variant="outline" color="teal">
-                IEEE/ISO 29147 &amp; FR-6.3
-              </Badge>
-            </Group>
-            <Text size="xs" c="dimmed">
-              Attest to the internal verification of the proposed security remediation before or in parallel with external researcher re-validation.
-            </Text>
-          </Box>
-
-          <Divider style={{ borderColor: "var(--border-subtle)" }} />
-
-          <Group grow align="flex-start">
-            <Select
-              label="Verification Outcome"
-              value={outcome}
-              onChange={(val) => setOutcome(val || "PASS")}
-              data={[
-                { value: "PASS", label: "PASS — Remediation Verified Functional" },
-                { value: "FAIL", label: "FAIL — Vulnerability Still Reproducible" },
-                { value: "REGRESSION", label: "REGRESSION — Unintended Side Effect Detected" },
-              ]}
-              description="Official internal assessment result."
-              required
-            />
-            <Select
-              label="Verification Environment"
-              value={environment}
-              onChange={(val) => setEnvironment(val || "Production (v0.8.4)")}
-              data={[
-                { value: "Production (v0.8.4)", label: "Production (v0.8.4 Live)" },
-                { value: "Staging (RC-2)", label: "Staging (Release Candidate)" },
-                { value: "Hermetic Sandbox", label: "Local Hermetic Sandbox" },
-              ]}
-              description="Target runtime where fix was tested."
-              required
-            />
-          </Group>
-
-          <TextInput
-            label="Attesting Security Engineer"
-            value={testerName}
-            onChange={(e) => setTesterName(e.currentTarget.value)}
-            description="Active defender recording the cryptographic audit trail entry."
-            required
-          />
-
-          <Textarea
-            label="Verification Notes & Steps"
-            rows={3}
-            value={notes}
-            onChange={(e) => setNotes(e.currentTarget.value)}
-            placeholder="Document the exact verification procedure..."
-            description="Detail how the exploit payload was tested and verified neutral."
-            required
-          />
-
-          <Box>
-            <Text size="xs" fw={600} mb={4} style={{ color: "var(--text-secondary)" }}>
-              Test Evidence / HTTP Response Log
-            </Text>
-            <Textarea
-              rows={3}
-              value={evidenceLog}
-              onChange={(e) => setEvidenceLog(e.currentTarget.value)}
-              styles={{
-                input: {
-                  fontFamily: "var(--font-mono)",
-                  fontSize: "11px",
-                  backgroundColor: "var(--surface-subtle)",
-                },
-              }}
-              description="Raw test evidence proving exploit mitigation (e.g. HTTP 403 Forbidden on illegal cross-tenant attempts)."
-            />
-          </Box>
-
-          <Alert
-            color="teal"
-            variant="light"
-            icon={<ShieldIcon size={14} />}
-            title="Audit Chain Integrity"
-          >
-            <Text size="xs">
-              Recording this attestation stamps an immutable event onto the tenant Merkle audit ledger with your Curve25519 defender key.
-            </Text>
-          </Alert>
-
-          <Group justify="flex-end" gap="sm" mt="xs">
-            <Button variant="default" size="sm" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              color="teal"
-              size="sm"
-              loading={submitted}
-              leftSection={<CheckIcon size={14} color="#FFF" />}
-            >
-              Confirm &amp; Record Attestation
-            </Button>
-          </Group>
+    <Modal opened={opened} onClose={onClose} title="Record your team’s retest" size="lg" centered>
+      <form onSubmit={submit} noValidate>
+        <Stack gap={18}>
+          <Select label="Result" placeholder="Choose what you saw" value={outcome} onChange={(v) => setOutcome(v === "PASS" || v === "FAIL" ? v : null)} data={[{ value: "PASS", label: "It is fixed" }, { value: "FAIL", label: "It still happens" }]} description="Fixed closes the report as verified by the team. Still happens sends it back for another fix." required />
+          <TextInput label="Where you tested" placeholder="Production, release 2.4.1" value={environment} onChange={(e) => setEnvironment(e.currentTarget.value)} required />
+          <TextInput label="Who tested" value={testerName} onChange={(e) => setTesterName(e.currentTarget.value)} required />
+          <Textarea label="What you did and saw" description="Sealed for the researcher and your team." autosize minRows={3} value={notes} onChange={(e) => setNotes(e.currentTarget.value)} required />
+          <Textarea label="Output or log (optional)" autosize minRows={2} value={evidenceLog} onChange={(e) => setEvidenceLog(e.currentTarget.value)} spellCheck={false} />
+          <Checkbox checked={verifierAuthoredFix} onChange={(e) => setAuthored(e.currentTarget.checked)} label="I wrote or reviewed this fix myself" description="Shown in the record. Someone else testing it is stronger proof." />
+          {error && <Note kind="bad" title="Not recorded">{error}</Note>}
+          <div className="u-row"><Button type="submit" size="lg" icon="lock" busy={busy} disabled={busy}>{busy ? "Recording" : "Record the result"}</Button><Button size="lg" kind="quiet" onClick={onClose} disabled={busy}>Cancel</Button></div>
         </Stack>
       </form>
     </Modal>

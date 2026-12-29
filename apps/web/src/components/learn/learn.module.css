@@ -1,0 +1,27 @@
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px 48px; margin-bottom: 20px; }
+.head > div { display: grid; justify-items: start; gap: 12px; max-width: 860px; }
+/* Words and pictures change sides, the path stays in the middle and is drawn as the page scrolls (--p) */
+.path { margin: 0 0 40px; padding: 0; list-style: none; }
+.path li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr); grid-template-areas: "words number picture"; align-items: center; gap: clamp(28px, 5vw, 72px); min-height: 320px; }
+.path li:nth-child(even) { grid-template-areas: "picture number words"; }
+.path li::before { content: ""; position: absolute; left: calc(50% - 1.5px); top: 0; bottom: 0; width: 3px; background: var(--c-action); transform: scaleY(min(1, var(--p, 1) * 1.8)); transform-origin: 50% 0; }
+.path li:first-child::before { top: 50%; } .path li:last-child::before { bottom: 50%; }
+.number { grid-area: number; justify-self: center; position: relative; z-index: 1; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--c-accent); color: var(--c-onAccent); font-size: 1.25rem; font-weight: 600; }
+.words { grid-area: words; justify-self: end; display: grid; gap: 12px; justify-items: start; max-width: 480px; } .words h2 { font-size: clamp(1.5rem, 1.3rem + 0.9vw, 2rem); line-height: 1.15; }
+.picture { grid-area: picture; justify-self: start; display: grid; place-items: center; padding: 20px 28px; border-radius: var(--radius-card); background: var(--c-white); box-shadow: var(--shadow-card); transform: translateY(calc((1 - var(--p, 1)) * 56px)); }
+.path li:nth-child(even) .words { justify-self: start; } .path li:nth-child(even) .picture { justify-self: end; }
+@media (max-width: 860px) {
+  .path li, .path li:nth-child(even) { grid-template-columns: 48px minmax(0, 1fr); grid-template-areas: "number words" ". picture"; gap: 14px 18px; min-height: 0; padding-block: 24px; align-items: start; }
+  .number { justify-self: start; } .words, .path li:nth-child(even) .words, .path li:nth-child(even) .picture { justify-self: start; } .picture :global(.fig) { max-width: min(300px, 100%); }
+  .path li::before, .path li:first-child::before { left: 22px; top: 0; } .path li:first-child::before { top: 28px; } .path li:last-child::before { bottom: auto; height: 34px; }
+}
+.ready { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; padding: 24px clamp(20px, 3vw, 32px); border-radius: var(--radius-lg); }
+.ready p { color: var(--c-onDeepSoft); }
+
+.lesson { display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); gap: clamp(32px, 5vw, 72px); align-items: start; }
+.lessonWords { display: grid; gap: 18px; justify-items: start; }
+.dots { display: flex; gap: 8px; } .dots i { width: 28px; height: 8px; border-radius: 3px; background: var(--c-line); transition: width var(--t-swipe) var(--ease-out), background-color var(--t-swipe); } .dots i[data-done] { background: var(--c-action); } .dots i[data-now] { width: 56px; }
+.sample { display: grid; gap: 22px; padding: clamp(20px, 2.6vw, 36px); border-radius: var(--radius-lg); background: var(--c-white); box-shadow: var(--shadow-card); }
+.sample > div { display: grid; gap: 7px; opacity: 0.72; transition: opacity var(--t-swipe); } .sample > div[data-now] { opacity: 1; }
+.sample b { font-size: var(--type-small); font-weight: 500; } .sample p { padding: 13px 14px; border: 1px solid var(--c-lineStrong); border-radius: var(--radius-md); white-space: pre-line; line-height: 1.6; } .sample > div[data-now] p { border-color: var(--c-action); box-shadow: inset 0 0 0 1px var(--c-action); } .sample span { display: flex; align-items: center; gap: 8px; color: var(--c-brand); font-size: var(--type-small); font-weight: 500; }
+@media (max-width: 860px) { .lesson { grid-template-columns: 1fr; } }

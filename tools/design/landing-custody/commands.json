@@ -1,0 +1,11649 @@
+[
+{
+"command": "file.rename",
+"params": {
+"name": "BugBountyTrack / Landing \u00b7 Chain of custody"
+}
+},
+{
+"command": "page.rename",
+"params": {
+"id": 1,
+"name": "Landing \u00b7 Chain of custody"
+}
+},
+{
+"command": "page.setBackground",
+"params": {
+"id": 1,
+"color": "#C9D0D5"
+}
+},
+{
+"command": "variable.createCollection",
+"params": {
+"name": "BugBountyTrack / Landing tokens"
+}
+},
+{
+"command": "variable.create",
+"params": {
+"collection": "BugBountyTrack / Landing tokens",
+"name": "bbt/film",
+"type": "color",
+"value": "#E4E9EC"
+}
+},
+{
+"command": "variable.create",
+"params": {
+"collection": "BugBountyTrack / Landing tokens",
+"name": "bbt/filmDeep",
+"type": "color",
+"value": "#D5DCE1"
+}
+},
+{
+"command": "variable.create",
+"params": {
+"collection": "BugBountyTrack / Landing tokens",
+"name": "bbt/paper",
+"type": "color",
+"value": "#FFFFFF"
+}
+},
+{
+"command": "variable.create",
+"params": {
+"collection": "BugBountyTrack / Landing tokens",
+"name": "bbt/ink",
+"type": "color",
+"value": "#111417"
+}
+},
+{
+"command": "variable.create",
+"params": {
+"collection": "BugBountyTrack / Landing tokens",
+"name": "bbt/inkSoft",
+"type": "color",
+"value": "#454E55"
+}
+},
+{
+"command": "variable.create",
+"params": {
+"collection": "BugBountyTrack / Landing tokens",
+"name": "bbt/rule",
+"type": "color",
+"value": "#9AA4AB"
+}
+},
+{
+"command": "variable.create",
+"params": {
+"collection": "BugBountyTrack / Landing tokens",
+"name": "bbt/red",
+"type": "color",
+"value": "#B3121F"
+}
+},
+{
+"command": "variable.create",
+"params": {
+"collection": "BugBountyTrack / Landing tokens",
+"name": "bbt/redTint",
+"type": "color",
+"value": "#F7E4E5"
+}
+},
+{
+"command": "variable.create",
+"params": {
+"collection": "BugBountyTrack / Landing tokens",
+"name": "bbt/green",
+"type": "color",
+"value": "#1B6A3A"
+}
+},
+{
+"command": "variable.create",
+"params": {
+"collection": "BugBountyTrack / Landing tokens",
+"name": "bbt/onRed",
+"type": "color",
+"value": "#FFFFFF"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 1,
+"name": "Landing / Desktop 1440",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#E4E9EC",
+"layout": "vertical",
+"gap": 0,
+"padding": 0,
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 1440,
+"height": 100
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+2
+],
+"field": "fill",
+"variable": "bbt/film"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "rectangle",
+"parent": 2,
+"name": "Seal strip",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#B3121F"
+},
+"select": false,
+"width": 1440,
+"height": 8
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+3
+],
+"field": "fill",
+"variable": "bbt/red"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 2,
+"name": "Nav",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#E4E9EC",
+"layout": "horizontal",
+"gap": 0,
+"padding": [
+0,
+64,
+0,
+64
+],
+"crossAlign": "center",
+"mainAlign": "spaceBetween",
+"clip": false
+},
+"select": false,
+"width": 1440,
+"height": 80
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+4
+],
+"field": "fill",
+"variable": "bbt/film"
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+4
+],
+"stroke": "#111417",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+4
+],
+"field": "stroke",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 4,
+"name": "Brand",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 10,
+"padding": 0,
+"crossAlign": "center",
+"sizingH": "hug",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "vector",
+"parent": 5,
+"name": "Logo mark",
+"x": 0,
+"y": 0,
+"props": {
+"strokeWeight": 2,
+"strokeCap": "round",
+"strokeJoin": "round",
+"fills": [],
+"stroke": "#111417"
+},
+"select": false,
+"width": 28,
+"height": 34,
+"path": "M4 9 H24 V31 H4 Z M4 13 H24 M11 4 H17 V9 H11 Z M14 20 V25"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+6
+],
+"field": "stroke",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 5,
+"name": "BugBountyTrack",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "SemiBold",
+"fontSize": 21,
+"lineHeight": 28,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "BugBountyTrack"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+7
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 4,
+"name": "Links",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 36,
+"padding": 0,
+"crossAlign": "center",
+"sizingH": "hug",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 8,
+"name": "How it works",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 15,
+"lineHeight": 44,
+"fill": "#454E55",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "How it works"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+9
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 8,
+"name": "Security model",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 15,
+"lineHeight": 44,
+"fill": "#454E55",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Security model"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+10
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 8,
+"name": "For teams",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 15,
+"lineHeight": 44,
+"fill": "#454E55",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "For teams"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+11
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 8,
+"name": "For researchers",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 15,
+"lineHeight": 44,
+"fill": "#454E55",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "For researchers"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+12
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 4,
+"name": "Actions",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 24,
+"padding": 0,
+"crossAlign": "center",
+"sizingH": "hug",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 13,
+"name": "Sign in",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 15,
+"lineHeight": 44,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Sign in"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+14
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 13,
+"name": "Button / Start a program (nav)",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#111417",
+"layout": "horizontal",
+"gap": 10,
+"padding": [
+0,
+18,
+0,
+18
+],
+"crossAlign": "center",
+"sizingH": "hug",
+"cornerRadius": 4,
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 44
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+15
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 15,
+"name": "Start a program",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "SemiBold",
+"fontSize": 15,
+"lineHeight": 20,
+"fill": "#FFFFFF",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Start a program"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+16
+],
+"field": "fill",
+"variable": "bbt/paper"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 2,
+"name": "Hero",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#E4E9EC",
+"layout": null,
+"gap": 0,
+"padding": 0,
+"clip": false
+},
+"select": false,
+"width": 1440,
+"height": 900
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+17
+],
+"layout": null
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+17
+],
+"field": "fill",
+"variable": "bbt/film"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 17,
+"name": "Sealed on report. Closed on",
+"x": 64,
+"y": 88,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Bold",
+"fontSize": 124,
+"lineHeight": 117,
+"fill": "#111417",
+"textCase": "upper",
+"letterSpacing": "0.5%",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 600,
+"text": "Sealed on\nreport.\nClosed on"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+18
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 17,
+"name": "proof.",
+"x": 64,
+"y": 439,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Bold",
+"fontSize": 124,
+"lineHeight": 117,
+"fill": "#B3121F",
+"textCase": "upper",
+"letterSpacing": "0.5%",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 600,
+"text": "proof."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+19
+],
+"field": "fill",
+"variable": "bbt/red"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 17,
+"name": "BugBountyTrack is the vulnerability disclosure desk for smal",
+"x": 64,
+"y": 588,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 19,
+"lineHeight": 30,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 540,
+"text": "BugBountyTrack is the vulnerability disclosure desk for small engineering teams. Reports are encrypted in the researcher\u2019s browser, every handoff is signed into a hash-chained ledger, and a fix only closes when a retest proves it."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+20
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 17,
+"name": "Doors",
+"x": 64,
+"y": 730,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 16,
+"padding": 0,
+"sizingH": "hug",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 21,
+"name": "Button / Start a program",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#111417",
+"layout": "horizontal",
+"gap": 12,
+"padding": [
+12,
+20,
+12,
+20
+],
+"crossAlign": "center",
+"mainAlign": "spaceBetween",
+"cornerRadius": 4,
+"clip": false
+},
+"select": false,
+"width": 264,
+"height": 68
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+22
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 22,
+"name": "Label",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 2,
+"padding": 0,
+"sizingH": "hug",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 23,
+"name": "For security teams",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 12,
+"lineHeight": 16,
+"fill": "#FFFFFF",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "For security teams"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+24
+],
+"field": "fill",
+"variable": "bbt/paper"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 23,
+"name": "Start a program",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "SemiBold",
+"fontSize": 18,
+"lineHeight": 24,
+"fill": "#FFFFFF",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Start a program"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+25
+],
+"field": "fill",
+"variable": "bbt/paper"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "vector",
+"parent": 22,
+"name": "Icon / arrow right",
+"x": 0,
+"y": 0,
+"props": {
+"strokeWeight": 2,
+"strokeCap": "round",
+"strokeJoin": "round",
+"fills": [],
+"stroke": "#FFFFFF"
+},
+"select": false,
+"width": 18,
+"height": 16,
+"path": "M1 8 H17 M11 2 L17 8 L11 14"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+26
+],
+"field": "stroke",
+"variable": "bbt/paper"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 21,
+"name": "Button / Report a vulnerability",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 12,
+"padding": [
+12,
+20,
+12,
+20
+],
+"crossAlign": "center",
+"mainAlign": "spaceBetween",
+"cornerRadius": 4,
+"clip": false
+},
+"select": false,
+"width": 292,
+"height": 68
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+27
+],
+"stroke": "#111417",
+"strokeWeight": 2,
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+27
+],
+"field": "stroke",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 27,
+"name": "Label",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 2,
+"padding": 0,
+"sizingH": "hug",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 28,
+"name": "For researchers",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 12,
+"lineHeight": 16,
+"fill": "#111417",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "For researchers"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+29
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 28,
+"name": "Report a vulnerability",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "SemiBold",
+"fontSize": 18,
+"lineHeight": 24,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Report a vulnerability"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+30
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "vector",
+"parent": 27,
+"name": "Icon / arrow right",
+"x": 0,
+"y": 0,
+"props": {
+"strokeWeight": 2,
+"strokeCap": "round",
+"strokeJoin": "round",
+"fills": [],
+"stroke": "#111417"
+},
+"select": false,
+"width": 18,
+"height": 16,
+"path": "M1 8 H17 M11 2 L17 8 L11 14"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+31
+],
+"field": "stroke",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 17,
+"name": "Reporting needs no account. Your browser keeps the key.",
+"x": 64,
+"y": 818,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 15,
+"lineHeight": 21,
+"fill": "#454E55",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Reporting needs no account. Your browser keeps the key."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+32
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 17,
+"name": "Evidence bag / BBT-0241 (sample)",
+"x": 720,
+"y": 52,
+"props": {
+"fill": "#D5DCE1",
+"layout": "vertical",
+"gap": 14,
+"padding": [
+0,
+20,
+20,
+20
+],
+"sizingV": "hug",
+"cornerRadius": 8,
+"clip": false
+},
+"select": false,
+"width": 656,
+"height": 10
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+33
+],
+"field": "fill",
+"variable": "bbt/filmDeep"
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+33
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+33
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 33,
+"name": "Seal",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": null,
+"gap": 0,
+"padding": 0,
+"clip": false
+},
+"select": false,
+"width": 616,
+"height": 46
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+34
+],
+"layout": null
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "rectangle",
+"parent": 34,
+"name": "Ridge 1",
+"x": 0,
+"y": 12,
+"props": {
+"fill": "#9AA4AB"
+},
+"select": false,
+"width": 616,
+"height": 2
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+35
+],
+"field": "fill",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "rectangle",
+"parent": 34,
+"name": "Ridge 2",
+"x": 0,
+"y": 17,
+"props": {
+"fill": "#9AA4AB"
+},
+"select": false,
+"width": 616,
+"height": 2
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+36
+],
+"field": "fill",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "rectangle",
+"parent": 34,
+"name": "Ridge 3",
+"x": 0,
+"y": 22,
+"props": {
+"fill": "#9AA4AB"
+},
+"select": false,
+"width": 616,
+"height": 2
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+37
+],
+"field": "fill",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "line",
+"parent": 34,
+"name": "Perforation",
+"x": 0,
+"y": 36,
+"props": {
+"stroke": "#111417",
+"strokeWeight": 1,
+"dashes": [
+3,
+4
+]
+},
+"select": false,
+"width": 616,
+"height": 0
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+38
+],
+"field": "stroke",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 33,
+"name": "Header band",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#B3121F",
+"layout": "horizontal",
+"gap": 0,
+"padding": [
+0,
+20,
+0,
+20
+],
+"crossAlign": "center",
+"mainAlign": "spaceBetween",
+"cornerRadius": 3,
+"clip": false
+},
+"select": false,
+"width": 616,
+"height": 64
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+39
+],
+"field": "fill",
+"variable": "bbt/red"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 39,
+"name": "Evidence",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Bold",
+"fontSize": 40,
+"lineHeight": 38,
+"fill": "#FFFFFF",
+"textCase": "upper",
+"letterSpacing": "0.5%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Evidence"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+40
+],
+"field": "fill",
+"variable": "bbt/onRed"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 39,
+"name": "ID",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 0,
+"padding": 0,
+"crossAlign": "max",
+"sizingH": "hug",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 41,
+"name": "BBT-0241",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 18,
+"lineHeight": 28,
+"fill": "#FFFFFF",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "BBT-0241"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+42
+],
+"field": "fill",
+"variable": "bbt/onRed"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 41,
+"name": "Sample record",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 11,
+"lineHeight": 16,
+"fill": "#FFFFFF",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Sample record"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+43
+],
+"field": "fill",
+"variable": "bbt/onRed"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 33,
+"name": "Sealed report body",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 8,
+"padding": 0,
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 616,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 44,
+"name": "Ciphertext",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#FFFFFF",
+"layout": "vertical",
+"gap": 0,
+"padding": [
+12,
+14,
+12,
+14
+],
+"cornerRadius": 3,
+"clip": true,
+"opacity": 0.72
+},
+"select": false,
+"width": 616,
+"height": 104
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+45
+],
+"field": "fill",
+"variable": "bbt/paper"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 45,
+"name": "-----BEGIN PGP MESSAGE----- wcFMA8x1Qk2vR0nEAQ/+Jp7tY3bVqLw0",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 588,
+"text": "-----BEGIN PGP MESSAGE-----\nwcFMA8x1Qk2vR0nEAQ/+Jp7tY3bVqLw0m9Zr8sK2eHf4uNcD1xRaPgT6oB5jWlC\nhQIMA7uT0aZx3c1LAQ//WmE8rQf2nY0kVh6tJpB3sXcLd9uGz4oR1aKyM7eNbTq\nwV4DkqY0b9sE2yASAQdA7fRm3PzQ1cWn5hLx8vJ0tGkY6uD2eBaN9sHqT4oZlMi"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+46
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 44,
+"name": "Report body sealed with OpenPGP v6 in the researcher\u2019s brows",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 20,
+"fill": "#454E55",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Report body sealed with OpenPGP v6 in the researcher\u2019s browser."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+47
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 33,
+"name": "Item panel",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#FFFFFF",
+"layout": "horizontal",
+"gap": 0,
+"padding": [
+14,
+16,
+14,
+16
+],
+"sizingV": "hug",
+"mainAlign": "spaceBetween",
+"cornerRadius": 3,
+"clip": false
+},
+"select": false,
+"width": 616,
+"height": 10
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+48
+],
+"field": "fill",
+"variable": "bbt/paper"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 48,
+"name": "Field / Program",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 4,
+"padding": 0,
+"sizingH": "hug",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 49,
+"name": "Program",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 11,
+"lineHeight": 16,
+"fill": "#454E55",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Program"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+50
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 49,
+"name": "Northstar Labs",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 16,
+"lineHeight": 22,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Northstar Labs"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+51
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 48,
+"name": "Field / Routing label",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 4,
+"padding": 0,
+"sizingH": "hug",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 52,
+"name": "Routing label",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 11,
+"lineHeight": 16,
+"fill": "#454E55",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Routing label"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+53
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 52,
+"name": "AUTH_BYPASS",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 16,
+"lineHeight": 22,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "AUTH_BYPASS"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+54
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 48,
+"name": "Field / Severity \u00b7 CVSS 3.1",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 4,
+"padding": 0,
+"sizingH": "hug",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 55,
+"name": "Severity \u00b7 CVSS 3.1",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 11,
+"lineHeight": 16,
+"fill": "#454E55",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Severity \u00b7 CVSS 3.1"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+56
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 55,
+"name": "6.5 Medium",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 16,
+"lineHeight": 22,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "6.5 Medium"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+57
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 48,
+"name": "Field / Attachments",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 4,
+"padding": 0,
+"sizingH": "hug",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 58,
+"name": "Attachments",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 11,
+"lineHeight": 16,
+"fill": "#454E55",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Attachments"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+59
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 58,
+"name": "2, encrypted",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 16,
+"lineHeight": 22,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "2, encrypted"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+60
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 33,
+"name": "Chain of custody",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#FFFFFF",
+"layout": "vertical",
+"gap": 0,
+"padding": [
+4,
+16,
+8,
+16
+],
+"sizingV": "hug",
+"cornerRadius": 3,
+"clip": false
+},
+"select": false,
+"width": 616,
+"height": 10
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+61
+],
+"field": "fill",
+"variable": "bbt/paper"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 61,
+"name": "Header row",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 0,
+"padding": 0,
+"crossAlign": "center",
+"clip": false
+},
+"select": false,
+"width": 584,
+"height": 34
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+62
+],
+"stroke": "#111417",
+"strokeWeight": 1.5,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+62
+],
+"field": "stroke",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 62,
+"name": "No.",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 11,
+"lineHeight": 16,
+"fill": "#454E55",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 36,
+"text": "No."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+63
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 62,
+"name": "Event",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 11,
+"lineHeight": 16,
+"fill": "#454E55",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 222,
+"text": "Event"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+64
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 62,
+"name": "Custodian",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 11,
+"lineHeight": 16,
+"fill": "#454E55",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 128,
+"text": "Custodian"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+65
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 62,
+"name": "Time, UTC",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 11,
+"lineHeight": 16,
+"fill": "#454E55",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 104,
+"text": "Time, UTC"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+66
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 62,
+"name": "prev_hash",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 11,
+"lineHeight": 16,
+"fill": "#454E55",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 94,
+"text": "prev_hash"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+67
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 61,
+"name": "Row 01",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 0,
+"padding": 0,
+"crossAlign": "center",
+"clip": false
+},
+"select": false,
+"width": 584,
+"height": 40
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+68
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+68
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 68,
+"name": "01",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 13,
+"lineHeight": 20,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 36,
+"text": "01"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+69
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 68,
+"name": "Sealed and submitted",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 20,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 222,
+"text": "Sealed and submitted"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+70
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 68,
+"name": "Alex Rivera",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 20,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 128,
+"text": "Alex Rivera"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+71
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 68,
+"name": "17 Oct 11:41",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 104,
+"text": "17 Oct 11:41"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+72
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 68,
+"name": "0000\u20260000",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 94,
+"text": "0000\u20260000"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+73
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 61,
+"name": "Row 02",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 0,
+"padding": 0,
+"crossAlign": "center",
+"clip": false
+},
+"select": false,
+"width": 584,
+"height": 40
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+74
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+74
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 74,
+"name": "02",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 13,
+"lineHeight": 20,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 36,
+"text": "02"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+75
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 74,
+"name": "Opened for triage",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 20,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 222,
+"text": "Opened for triage"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+76
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 74,
+"name": "Sarah Chen",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 20,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 128,
+"text": "Sarah Chen"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+77
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 74,
+"name": "17 Oct 14:02",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 104,
+"text": "17 Oct 14:02"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+78
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 74,
+"name": "7c1e\u2026b93a",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 94,
+"text": "7c1e\u2026b93a"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+79
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 61,
+"name": "Row 03",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 0,
+"padding": 0,
+"crossAlign": "center",
+"clip": false
+},
+"select": false,
+"width": 584,
+"height": 40
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+80
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+80
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 80,
+"name": "03",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 13,
+"lineHeight": 20,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 36,
+"text": "03"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+81
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 80,
+"name": "Fix linked \u00b7 4f9c2e1 \u00b7 v0.8.4",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 20,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 222,
+"text": "Fix linked \u00b7 4f9c2e1 \u00b7 v0.8.4"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+82
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 80,
+"name": "Sarah Chen",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 20,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 128,
+"text": "Sarah Chen"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+83
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 80,
+"name": "19 Oct 14:22",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 104,
+"text": "19 Oct 14:22"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+84
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 80,
+"name": "2f80\u2026d114",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 94,
+"text": "2f80\u2026d114"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+85
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 61,
+"name": "Row 04",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#F7E4E5",
+"layout": "horizontal",
+"gap": 0,
+"padding": 0,
+"crossAlign": "center",
+"clip": false
+},
+"select": false,
+"width": 584,
+"height": 40
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+86
+],
+"field": "fill",
+"variable": "bbt/redTint"
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+86
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+86
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 86,
+"name": "04",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 13,
+"lineHeight": 20,
+"fill": "#B3121F",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 36,
+"text": "04"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+87
+],
+"field": "fill",
+"variable": "bbt/red"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 86,
+"name": "Retest failed",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "SemiBold",
+"fontSize": 14,
+"lineHeight": 20,
+"fill": "#B3121F",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 222,
+"text": "Retest failed"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+88
+],
+"field": "fill",
+"variable": "bbt/red"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 86,
+"name": "Alex Rivera",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 20,
+"fill": "#B3121F",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 128,
+"text": "Alex Rivera"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+89
+],
+"field": "fill",
+"variable": "bbt/red"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 86,
+"name": "20 Oct 09:15",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#B3121F",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 104,
+"text": "20 Oct 09:15"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+90
+],
+"field": "fill",
+"variable": "bbt/red"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 86,
+"name": "a41f\u202607c2",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#B3121F",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 94,
+"text": "a41f\u202607c2"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+91
+],
+"field": "fill",
+"variable": "bbt/red"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 61,
+"name": "Row 05",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 0,
+"padding": 0,
+"crossAlign": "center",
+"clip": false
+},
+"select": false,
+"width": 584,
+"height": 40
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+92
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+92
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 92,
+"name": "05",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 13,
+"lineHeight": 20,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 36,
+"text": "05"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+93
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 92,
+"name": "Fix linked \u00b7 9b07d3e \u00b7 v0.8.5",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 20,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 222,
+"text": "Fix linked \u00b7 9b07d3e \u00b7 v0.8.5"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+94
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 92,
+"name": "Sarah Chen",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 20,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 128,
+"text": "Sarah Chen"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+95
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 92,
+"name": "21 Oct 16:40",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 104,
+"text": "21 Oct 16:40"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+96
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 92,
+"name": "5d2b\u2026e6f9",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 94,
+"text": "5d2b\u2026e6f9"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+97
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 61,
+"name": "Row 06",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 0,
+"padding": 0,
+"crossAlign": "center",
+"clip": false
+},
+"select": false,
+"width": 584,
+"height": 40
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 98,
+"name": "06",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 13,
+"lineHeight": 20,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 36,
+"text": "06"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+99
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 98,
+"name": "Retest passed",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "SemiBold",
+"fontSize": 14,
+"lineHeight": 20,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 222,
+"text": "Retest passed"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+100
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 98,
+"name": "Alex Rivera",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 20,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 128,
+"text": "Alex Rivera"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+101
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 98,
+"name": "22 Oct 10:03",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 104,
+"text": "22 Oct 10:03"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+102
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 98,
+"name": "c9e4\u20263a08",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 94,
+"text": "c9e4\u20263a08"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+103
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 33,
+"name": "Sample record. Names, commits and hashes are illustrative.",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 13,
+"lineHeight": 18,
+"fill": "#454E55",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Sample record. Names, commits and hashes are illustrative."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+104
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 17,
+"name": "Stamp / Verified",
+"x": 1150,
+"y": 706,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 0,
+"padding": [
+10,
+18,
+12,
+18
+],
+"sizingH": "hug",
+"sizingV": "hug",
+"crossAlign": "center",
+"cornerRadius": 6,
+"rotation": -9,
+"opacity": 0.94,
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+105
+],
+"stroke": "#1B6A3A",
+"strokeWeight": 4,
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+105
+],
+"field": "stroke",
+"variable": "bbt/green"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 105,
+"name": "Verified",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Bold",
+"fontSize": 52,
+"lineHeight": 49,
+"fill": "#1B6A3A",
+"textCase": "upper",
+"letterSpacing": "0.5%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Verified"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+106
+],
+"field": "fill",
+"variable": "bbt/green"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 105,
+"name": "by researcher \u00b7 22 Oct",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 13,
+"lineHeight": 16,
+"fill": "#1B6A3A",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "by researcher \u00b7 22 Oct"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+107
+],
+"field": "fill",
+"variable": "bbt/green"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 2,
+"name": "Section / Server boundary",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#FFFFFF",
+"layout": "vertical",
+"gap": 48,
+"padding": [
+112,
+64,
+112,
+64
+],
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 1440,
+"height": 10
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+108
+],
+"field": "fill",
+"variable": "bbt/paper"
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+108
+],
+"stroke": "#111417",
+"strokeWeight": 1,
+"strokeSides": [
+1,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+108
+],
+"field": "stroke",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 108,
+"name": "Heading",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 64,
+"padding": 0,
+"sizingV": "hug",
+"crossAlign": "max",
+"clip": false
+},
+"select": false,
+"width": 1312,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 109,
+"name": "We can route it. We can\u2019t read it.",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Bold",
+"fontSize": 84,
+"lineHeight": 79,
+"fill": "#111417",
+"textCase": "upper",
+"letterSpacing": "0.5%",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 640,
+"text": "We can route it.\nWe can\u2019t read it."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+110
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 109,
+"name": "Report text, proof-of-concept code, titles and attachments a",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 19,
+"lineHeight": 30,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 560,
+"text": "Report text, proof-of-concept code, titles and attachments are encrypted with OpenPGP before they leave the browser. The server keeps only what it needs to route the case and run the clock."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+111
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 108,
+"name": "Columns",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 32,
+"padding": 0,
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 1312,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 112,
+"name": "Column / In the clear",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 0,
+"padding": 0,
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 640,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 113,
+"name": "Header",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#111417",
+"layout": "horizontal",
+"gap": 0,
+"padding": [
+0,
+20,
+0,
+20
+],
+"crossAlign": "center",
+"clip": false
+},
+"select": false,
+"width": 640,
+"height": 56
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+114
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 114,
+"name": "On the server, in the clear",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Bold",
+"fontSize": 26,
+"lineHeight": 24,
+"fill": "#FFFFFF",
+"textCase": "upper",
+"letterSpacing": "0.5%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "On the server, in the clear"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+115
+],
+"field": "fill",
+"variable": "bbt/paper"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 113,
+"name": "Row / Status and timestamps",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 0,
+"padding": [
+0,
+20,
+0,
+20
+],
+"crossAlign": "center",
+"mainAlign": "spaceBetween",
+"clip": false
+},
+"select": false,
+"width": 640,
+"height": 64
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+116
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+116
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 116,
+"name": "Status and timestamps",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 17,
+"lineHeight": 24,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Status and timestamps"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+117
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 116,
+"name": "RETEST_PENDING \u00b7 19 Oct 14:22 UTC",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 22,
+"fill": "#454E55",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "RETEST_PENDING \u00b7 19 Oct 14:22 UTC"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+118
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 113,
+"name": "Row / Severity",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 0,
+"padding": [
+0,
+20,
+0,
+20
+],
+"crossAlign": "center",
+"mainAlign": "spaceBetween",
+"clip": false
+},
+"select": false,
+"width": 640,
+"height": 64
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+119
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+119
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 119,
+"name": "Severity",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 17,
+"lineHeight": 24,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Severity"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+120
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 119,
+"name": "CVSS 3.1 \u00b7 6.5 Medium",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 22,
+"fill": "#454E55",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "CVSS 3.1 \u00b7 6.5 Medium"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+121
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 113,
+"name": "Row / Fix evidence",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 0,
+"padding": [
+0,
+20,
+0,
+20
+],
+"crossAlign": "center",
+"mainAlign": "spaceBetween",
+"clip": false
+},
+"select": false,
+"width": 640,
+"height": 64
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+122
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+122
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 122,
+"name": "Fix evidence",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 17,
+"lineHeight": 24,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Fix evidence"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+123
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 122,
+"name": "commit 9b07d3e \u00b7 checked against GitHub",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 22,
+"fill": "#454E55",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "commit 9b07d3e \u00b7 checked against GitHub"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+124
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 113,
+"name": "Row / Routing label",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 0,
+"padding": [
+0,
+20,
+0,
+20
+],
+"crossAlign": "center",
+"mainAlign": "spaceBetween",
+"clip": false
+},
+"select": false,
+"width": 640,
+"height": 64
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+125
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+125
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 125,
+"name": "Routing label",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 17,
+"lineHeight": 24,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Routing label"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+126
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 125,
+"name": "AUTH_BYPASS",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 22,
+"fill": "#454E55",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "AUTH_BYPASS"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+127
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 113,
+"name": "Row / Audit ledger",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 0,
+"padding": [
+0,
+20,
+0,
+20
+],
+"crossAlign": "center",
+"mainAlign": "spaceBetween",
+"clip": false
+},
+"select": false,
+"width": 640,
+"height": 64
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+128
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+128
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 128,
+"name": "Audit ledger",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 17,
+"lineHeight": 24,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Audit ledger"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+129
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 128,
+"name": "prev_hash c9e4\u20263a08",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 22,
+"fill": "#454E55",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "prev_hash c9e4\u20263a08"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+130
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 112,
+"name": "Column / Sealed",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 0,
+"padding": 0,
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 640,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 131,
+"name": "Header",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#B3121F",
+"layout": "horizontal",
+"gap": 0,
+"padding": [
+0,
+20,
+0,
+20
+],
+"crossAlign": "center",
+"clip": false
+},
+"select": false,
+"width": 640,
+"height": 56
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+132
+],
+"field": "fill",
+"variable": "bbt/red"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 132,
+"name": "Sealed in the browser",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Bold",
+"fontSize": 26,
+"lineHeight": 24,
+"fill": "#FFFFFF",
+"textCase": "upper",
+"letterSpacing": "0.5%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Sealed in the browser"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+133
+],
+"field": "fill",
+"variable": "bbt/onRed"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 131,
+"name": "Row / Exploit steps",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 0,
+"padding": [
+0,
+20,
+0,
+20
+],
+"crossAlign": "center",
+"mainAlign": "spaceBetween",
+"clip": false
+},
+"select": false,
+"width": 640,
+"height": 64
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+134
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+134
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 134,
+"name": "Exploit steps",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 17,
+"lineHeight": 24,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Exploit steps"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+135
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 134,
+"name": "Ciphertext",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#D5DCE1",
+"layout": "horizontal",
+"gap": 0,
+"padding": [
+0,
+10,
+0,
+10
+],
+"crossAlign": "center",
+"sizingH": "hug",
+"cornerRadius": 3,
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 32
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+136
+],
+"field": "fill",
+"variable": "bbt/filmDeep"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 136,
+"name": "wcFMA8x1Qk2vR0nEAQ/+Jp7t\u2026",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 13,
+"lineHeight": 20,
+"fill": "#454E55",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "wcFMA8x1Qk2vR0nEAQ/+Jp7t\u2026"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+137
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 131,
+"name": "Row / Proof-of-concept code",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 0,
+"padding": [
+0,
+20,
+0,
+20
+],
+"crossAlign": "center",
+"mainAlign": "spaceBetween",
+"clip": false
+},
+"select": false,
+"width": 640,
+"height": 64
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+138
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+138
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 138,
+"name": "Proof-of-concept code",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 17,
+"lineHeight": 24,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Proof-of-concept code"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+139
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 138,
+"name": "Ciphertext",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#D5DCE1",
+"layout": "horizontal",
+"gap": 0,
+"padding": [
+0,
+10,
+0,
+10
+],
+"crossAlign": "center",
+"sizingH": "hug",
+"cornerRadius": 3,
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 32
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+140
+],
+"field": "fill",
+"variable": "bbt/filmDeep"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 140,
+"name": "hQIMA7uT0aZx3c1LAQ//WmE\u2026",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 13,
+"lineHeight": 20,
+"fill": "#454E55",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "hQIMA7uT0aZx3c1LAQ//WmE\u2026"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+141
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 131,
+"name": "Row / Report title",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 0,
+"padding": [
+0,
+20,
+0,
+20
+],
+"crossAlign": "center",
+"mainAlign": "spaceBetween",
+"clip": false
+},
+"select": false,
+"width": 640,
+"height": 64
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+142
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+142
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 142,
+"name": "Report title",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 17,
+"lineHeight": 24,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Report title"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+143
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 142,
+"name": "Ciphertext",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#D5DCE1",
+"layout": "horizontal",
+"gap": 0,
+"padding": [
+0,
+10,
+0,
+10
+],
+"crossAlign": "center",
+"sizingH": "hug",
+"cornerRadius": 3,
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 32
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+144
+],
+"field": "fill",
+"variable": "bbt/filmDeep"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 144,
+"name": "wV4DkqY0b9sE2yASAQdA7fR\u2026",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 13,
+"lineHeight": 20,
+"fill": "#454E55",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "wV4DkqY0b9sE2yASAQdA7fR\u2026"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+145
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 131,
+"name": "Row / Evidence files, up to 25 MB",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 0,
+"padding": [
+0,
+20,
+0,
+20
+],
+"crossAlign": "center",
+"mainAlign": "spaceBetween",
+"clip": false
+},
+"select": false,
+"width": 640,
+"height": 64
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+146
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+146
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 146,
+"name": "Evidence files, up to 25 MB",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 17,
+"lineHeight": 24,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Evidence files, up to 25 MB"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+147
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 146,
+"name": "Ciphertext",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#D5DCE1",
+"layout": "horizontal",
+"gap": 0,
+"padding": [
+0,
+10,
+0,
+10
+],
+"crossAlign": "center",
+"sizingH": "hug",
+"cornerRadius": 3,
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 32
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+148
+],
+"field": "fill",
+"variable": "bbt/filmDeep"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 148,
+"name": "0sAyAeJ9cLmT4wq8n1VdZo\u2026",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 13,
+"lineHeight": 20,
+"fill": "#454E55",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "0sAyAeJ9cLmT4wq8n1VdZo\u2026"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+149
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 131,
+"name": "Row / Internal triage notes",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 0,
+"padding": [
+0,
+20,
+0,
+20
+],
+"crossAlign": "center",
+"mainAlign": "spaceBetween",
+"clip": false
+},
+"select": false,
+"width": 640,
+"height": 64
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+150
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+150
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 150,
+"name": "Internal triage notes",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 17,
+"lineHeight": 24,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Internal triage notes"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+151
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 150,
+"name": "Ciphertext",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#D5DCE1",
+"layout": "horizontal",
+"gap": 0,
+"padding": [
+0,
+10,
+0,
+10
+],
+"crossAlign": "center",
+"sizingH": "hug",
+"cornerRadius": 3,
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 32
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+152
+],
+"field": "fill",
+"variable": "bbt/filmDeep"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 152,
+"name": "wcDMA1n0pRk7bYeTAQv+3uQ\u2026",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 13,
+"lineHeight": 20,
+"fill": "#454E55",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "wcDMA1n0pRk7bYeTAQv+3uQ\u2026"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+153
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 108,
+"name": "Readable only by the researcher, the program\u2019s assigned defe",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 15,
+"lineHeight": 24,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 880,
+"text": "Readable only by the researcher, the program\u2019s assigned defenders (up to 10) and your organization\u2019s offline recovery key. Internal notes exclude the researcher."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+154
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 2,
+"name": "Section / Closures",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#E4E9EC",
+"layout": "vertical",
+"gap": 56,
+"padding": [
+112,
+64,
+112,
+64
+],
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 1440,
+"height": 10
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+155
+],
+"field": "fill",
+"variable": "bbt/film"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 155,
+"name": "A case closes three ways. Only two are passes.",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Bold",
+"fontSize": 84,
+"lineHeight": 79,
+"fill": "#111417",
+"textCase": "upper",
+"letterSpacing": "0.5%",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 1000,
+"text": "A case closes three ways.\nOnly two are passes."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+156
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 155,
+"name": "Tags",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 32,
+"padding": 0,
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 1312,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 157,
+"name": "Tag / VERIFIED_RESEARCHER",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#FFFFFF",
+"layout": "vertical",
+"gap": 20,
+"padding": [
+28,
+28,
+32,
+28
+],
+"sizingV": "hug",
+"cornerRadius": [
+4,
+28,
+4,
+4
+],
+"clip": false
+},
+"select": false,
+"width": 416,
+"height": 10
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+158
+],
+"field": "fill",
+"variable": "bbt/paper"
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+158
+],
+"stroke": "#111417",
+"strokeWeight": 1,
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+158
+],
+"field": "stroke",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 158,
+"name": "Tie",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 0,
+"padding": 0,
+"mainAlign": "spaceBetween",
+"crossAlign": "center",
+"clip": false
+},
+"select": false,
+"width": 360,
+"height": 28
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 159,
+"name": "VERIFIED_RESEARCHER",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#454E55",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "VERIFIED_RESEARCHER"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+160
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "ellipse",
+"parent": 159,
+"name": "Tie hole",
+"x": 0,
+"y": 0,
+"props": {
+"fills": [],
+"stroke": "#111417",
+"strokeWeight": 2
+},
+"select": false,
+"width": 22,
+"height": 22
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+161
+],
+"field": "stroke",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 158,
+"name": "Outcome",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 2,
+"padding": 0,
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 360,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 162,
+"name": "Verified",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Bold",
+"fontSize": 64,
+"lineHeight": 60,
+"fill": "#1B6A3A",
+"textCase": "upper",
+"letterSpacing": "0.5%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Verified"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+163
+],
+"field": "fill",
+"variable": "bbt/green"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 162,
+"name": "By the researcher",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 15,
+"lineHeight": 16,
+"fill": "#1B6A3A",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "By the researcher"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+164
+],
+"field": "fill",
+"variable": "bbt/green"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 158,
+"name": "The person who found it retests the deployed fix and confirm",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 17,
+"lineHeight": 27,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 360,
+"text": "The person who found it retests the deployed fix and confirms it holds."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+165
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 158,
+"name": "Signed by",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 6,
+"padding": [
+14,
+0,
+0,
+0
+],
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 360,
+"height": 10
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+166
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+1,
+0,
+0,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+166
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 166,
+"name": "Signed by",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 11,
+"lineHeight": 16,
+"fill": "#454E55",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Signed by"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+167
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 166,
+"name": "The original researcher",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 16,
+"lineHeight": 22,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "The original researcher"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+168
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+158
+],
+"sizingV": "fixed",
+"height": 372
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 157,
+"name": "Tag / VERIFIED_INTERNAL",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#FFFFFF",
+"layout": "vertical",
+"gap": 20,
+"padding": [
+28,
+28,
+32,
+28
+],
+"sizingV": "hug",
+"cornerRadius": [
+4,
+28,
+4,
+4
+],
+"clip": false
+},
+"select": false,
+"width": 416,
+"height": 10
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+169
+],
+"field": "fill",
+"variable": "bbt/paper"
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+169
+],
+"stroke": "#111417",
+"strokeWeight": 1,
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+169
+],
+"field": "stroke",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 169,
+"name": "Tie",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 0,
+"padding": 0,
+"mainAlign": "spaceBetween",
+"crossAlign": "center",
+"clip": false
+},
+"select": false,
+"width": 360,
+"height": 28
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 170,
+"name": "VERIFIED_INTERNAL",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#454E55",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "VERIFIED_INTERNAL"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+171
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "ellipse",
+"parent": 170,
+"name": "Tie hole",
+"x": 0,
+"y": 0,
+"props": {
+"fills": [],
+"stroke": "#111417",
+"strokeWeight": 2
+},
+"select": false,
+"width": 22,
+"height": 22
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+172
+],
+"field": "stroke",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 169,
+"name": "Outcome",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 2,
+"padding": 0,
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 360,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 173,
+"name": "Verified",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Bold",
+"fontSize": 64,
+"lineHeight": 60,
+"fill": "#1B6A3A",
+"textCase": "upper",
+"letterSpacing": "0.5%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Verified"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+174
+],
+"field": "fill",
+"variable": "bbt/green"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 173,
+"name": "Internally",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 15,
+"lineHeight": 16,
+"fill": "#1B6A3A",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Internally"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+175
+],
+"field": "fill",
+"variable": "bbt/green"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 169,
+"name": "A teammate retests. The ledger records who tested and whethe",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 17,
+"lineHeight": 27,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 360,
+"text": "A teammate retests. The ledger records who tested and whether they wrote the fix."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+176
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 169,
+"name": "Signed by",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 6,
+"padding": [
+14,
+0,
+0,
+0
+],
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 360,
+"height": 10
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+177
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+1,
+0,
+0,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+177
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 177,
+"name": "Signed by",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 11,
+"lineHeight": 16,
+"fill": "#454E55",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Signed by"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+178
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 177,
+"name": "A defender on the program",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 16,
+"lineHeight": 22,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "A defender on the program"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+179
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+169
+],
+"sizingV": "fixed",
+"height": 372
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 157,
+"name": "Tag / CLOSED_UNVERIFIED_TIMEOUT",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 20,
+"padding": [
+28,
+28,
+32,
+28
+],
+"sizingV": "hug",
+"cornerRadius": [
+4,
+28,
+4,
+4
+],
+"clip": false
+},
+"select": false,
+"width": 416,
+"height": 10
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+180
+],
+"stroke": "#454E55",
+"strokeWeight": 2,
+"strokeAlign": "inside",
+"dashes": [
+8,
+6
+]
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+180
+],
+"field": "stroke",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 180,
+"name": "Tie",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 0,
+"padding": 0,
+"mainAlign": "spaceBetween",
+"crossAlign": "center",
+"clip": false
+},
+"select": false,
+"width": 360,
+"height": 28
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 181,
+"name": "CLOSED_UNVERIFIED_TIMEOUT",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#454E55",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "CLOSED_UNVERIFIED_TIMEOUT"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+182
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "ellipse",
+"parent": 181,
+"name": "Tie hole",
+"x": 0,
+"y": 0,
+"props": {
+"fills": [],
+"stroke": "#111417",
+"strokeWeight": 2
+},
+"select": false,
+"width": 22,
+"height": 22
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+183
+],
+"field": "stroke",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 180,
+"name": "Outcome",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 2,
+"padding": 0,
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 360,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 184,
+"name": "Unverified",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Bold",
+"fontSize": 64,
+"lineHeight": 60,
+"fill": "#454E55",
+"textCase": "upper",
+"letterSpacing": "0.5%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Unverified"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+185
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 184,
+"name": "Timed out",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 15,
+"lineHeight": 16,
+"fill": "#454E55",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Timed out"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+186
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 180,
+"name": "The researcher went quiet. A manager closes the case with a ",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 17,
+"lineHeight": 27,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 360,
+"text": "The researcher went quiet. A manager closes the case with a written reason. It never counts as a pass."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+187
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 180,
+"name": "Signed by",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 6,
+"padding": [
+14,
+0,
+0,
+0
+],
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 360,
+"height": 10
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+188
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+1,
+0,
+0,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+188
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 188,
+"name": "Signed by",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 11,
+"lineHeight": 16,
+"fill": "#454E55",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Signed by"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+189
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 188,
+"name": "An authorized manager",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 16,
+"lineHeight": 22,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "An authorized manager"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+190
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+180
+],
+"sizingV": "fixed",
+"height": 372
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 155,
+"name": "Retest failed",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#FFFFFF",
+"layout": "horizontal",
+"gap": 32,
+"padding": [
+24,
+28,
+24,
+28
+],
+"crossAlign": "center",
+"sizingV": "hug",
+"cornerRadius": 4,
+"clip": false
+},
+"select": false,
+"width": 1312,
+"height": 10
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+191
+],
+"field": "fill",
+"variable": "bbt/paper"
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+191
+],
+"stroke": "#B3121F",
+"strokeWeight": 1,
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+191
+],
+"field": "stroke",
+"variable": "bbt/red"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 191,
+"name": "Stamp / Failed",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 0,
+"padding": [
+10,
+18,
+12,
+18
+],
+"sizingH": "hug",
+"sizingV": "hug",
+"crossAlign": "center",
+"cornerRadius": 6,
+"rotation": -4,
+"opacity": 0.94,
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+192
+],
+"stroke": "#B3121F",
+"strokeWeight": 4,
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+192
+],
+"field": "stroke",
+"variable": "bbt/red"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 192,
+"name": "Failed",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Bold",
+"fontSize": 34,
+"lineHeight": 32,
+"fill": "#B3121F",
+"textCase": "upper",
+"letterSpacing": "0.5%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Failed"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+193
+],
+"field": "fill",
+"variable": "bbt/red"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 192,
+"name": "retest \u00b7 attempt 01",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 13,
+"lineHeight": 16,
+"fill": "#B3121F",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "retest \u00b7 attempt 01"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+194
+],
+"field": "fill",
+"variable": "bbt/red"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 191,
+"name": "And when a retest fails? It is recorded as RETEST_FAILED and",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 19,
+"lineHeight": 30,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 900,
+"text": "And when a retest fails? It is recorded as RETEST_FAILED and the report returns to triage with attempt 01 kept on file. The next fix is a new attempt, not an edit."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+195
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 2,
+"name": "Section / Two doors",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#FFFFFF",
+"layout": "vertical",
+"gap": 56,
+"padding": [
+112,
+64,
+112,
+64
+],
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 1440,
+"height": 10
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+196
+],
+"field": "fill",
+"variable": "bbt/paper"
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+196
+],
+"stroke": "#111417",
+"strokeWeight": 1,
+"strokeSides": [
+1,
+0,
+0,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+196
+],
+"field": "stroke",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 196,
+"name": "Two doors. One record.",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Bold",
+"fontSize": 84,
+"lineHeight": 79,
+"fill": "#111417",
+"textCase": "upper",
+"letterSpacing": "0.5%",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 1000,
+"text": "Two doors. One record."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+197
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 196,
+"name": "Doors",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 32,
+"padding": 0,
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 1312,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 198,
+"name": "Door / For security teams",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#E4E9EC",
+"layout": "vertical",
+"gap": 0,
+"padding": 0,
+"sizingV": "hug",
+"cornerRadius": 4,
+"clip": true
+},
+"select": false,
+"width": 640,
+"height": 10
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+199
+],
+"field": "fill",
+"variable": "bbt/film"
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+199
+],
+"stroke": "#111417",
+"strokeWeight": 1,
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+199
+],
+"field": "stroke",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 199,
+"name": "Band",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#111417",
+"layout": "horizontal",
+"gap": 0,
+"padding": [
+0,
+28,
+0,
+28
+],
+"crossAlign": "center",
+"clip": false
+},
+"select": false,
+"width": 640,
+"height": 64
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+200
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 200,
+"name": "For security teams",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Bold",
+"fontSize": 32,
+"lineHeight": 30,
+"fill": "#FFFFFF",
+"textCase": "upper",
+"letterSpacing": "0.5%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "For security teams"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+201
+],
+"field": "fill",
+"variable": "bbt/paper"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 199,
+"name": "Body",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 28,
+"padding": [
+32,
+28,
+36,
+28
+],
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 640,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 202,
+"name": "Run a disclosure program your team can stand behind.",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "SemiBold",
+"fontSize": 30,
+"lineHeight": 38,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 584,
+"text": "Run a disclosure program your team can stand behind."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+203
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 202,
+"name": "Steps",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 0,
+"padding": 0,
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 584,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 204,
+"name": "Step 1",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 16,
+"padding": [
+14,
+0,
+14,
+0
+],
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 584,
+"height": 10
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+205
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+205
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 205,
+"name": "01",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 22,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 28,
+"text": "01"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+206
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 205,
+"name": "Publish a security.txt that points to your program page.",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 17,
+"lineHeight": 26,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 540,
+"text": "Publish a security.txt that points to your program page."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+207
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 204,
+"name": "Step 2",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 16,
+"padding": [
+14,
+0,
+14,
+0
+],
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 584,
+"height": 10
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+208
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+208
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 208,
+"name": "02",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 22,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 28,
+"text": "02"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+209
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 208,
+"name": "Set scope, policy and safe-harbor terms.",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 17,
+"lineHeight": 26,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 540,
+"text": "Set scope, policy and safe-harbor terms."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+210
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 204,
+"name": "Step 3",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 16,
+"padding": [
+14,
+0,
+14,
+0
+],
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 584,
+"height": 10
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+211
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+211
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 211,
+"name": "03",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 22,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 28,
+"text": "03"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+212
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 211,
+"name": "Assign up to 10 defenders to each program.",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 17,
+"lineHeight": 26,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 540,
+"text": "Assign up to 10 defenders to each program."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+213
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 204,
+"name": "Step 4",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 16,
+"padding": [
+14,
+0,
+14,
+0
+],
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 584,
+"height": 10
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+214
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+214
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 214,
+"name": "04",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 22,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 28,
+"text": "04"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+215
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 214,
+"name": "Save an offline recovery key, so one lost laptop never locks",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 17,
+"lineHeight": 26,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 540,
+"text": "Save an offline recovery key, so one lost laptop never locks you out."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+216
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 202,
+"name": "Snippet",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#FFFFFF",
+"layout": "vertical",
+"gap": 0,
+"padding": [
+16,
+18,
+16,
+18
+],
+"sizingV": "hug",
+"cornerRadius": 3,
+"clip": false
+},
+"select": false,
+"width": 584,
+"height": 10
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+217
+],
+"field": "fill",
+"variable": "bbt/paper"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 217,
+"name": "# /.well-known/security.txt Contact: https://<your-program-p",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 13,
+"lineHeight": 20,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 548,
+"text": "# /.well-known/security.txt\nContact: https://<your-program-page>\nPolicy:  https://<your-program-page>/policy\nExpires: 2027-12-31T00:00:00Z"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+218
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 202,
+"name": "Actions",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 24,
+"padding": 0,
+"crossAlign": "center",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 584,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 219,
+"name": "Button / Start a program",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#111417",
+"layout": "horizontal",
+"gap": 12,
+"padding": [
+12,
+20,
+12,
+20
+],
+"crossAlign": "center",
+"mainAlign": "spaceBetween",
+"cornerRadius": 4,
+"clip": false
+},
+"select": false,
+"width": 300,
+"height": 68
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+220
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 220,
+"name": "Label",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 2,
+"padding": 0,
+"sizingH": "hug",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 221,
+"name": "Start a program",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "SemiBold",
+"fontSize": 18,
+"lineHeight": 24,
+"fill": "#FFFFFF",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Start a program"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+222
+],
+"field": "fill",
+"variable": "bbt/paper"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "vector",
+"parent": 220,
+"name": "Icon / arrow right",
+"x": 0,
+"y": 0,
+"props": {
+"strokeWeight": 2,
+"strokeCap": "round",
+"strokeJoin": "round",
+"fills": [],
+"stroke": "#FFFFFF"
+},
+"select": false,
+"width": 18,
+"height": 16,
+"path": "M1 8 H17 M11 2 L17 8 L11 14"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+223
+],
+"field": "stroke",
+"variable": "bbt/paper"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 219,
+"name": "See the security model",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "SemiBold",
+"fontSize": 16,
+"lineHeight": 44,
+"fill": "#111417",
+"textDecoration": "underline",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "See the security model"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+224
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+199
+],
+"sizingV": "fill"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 198,
+"name": "Door / For researchers",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#E4E9EC",
+"layout": "vertical",
+"gap": 0,
+"padding": 0,
+"sizingV": "hug",
+"cornerRadius": 4,
+"clip": true
+},
+"select": false,
+"width": 640,
+"height": 10
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+225
+],
+"field": "fill",
+"variable": "bbt/film"
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+225
+],
+"stroke": "#111417",
+"strokeWeight": 1,
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+225
+],
+"field": "stroke",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 225,
+"name": "Band",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#B3121F",
+"layout": "horizontal",
+"gap": 0,
+"padding": [
+0,
+28,
+0,
+28
+],
+"crossAlign": "center",
+"clip": false
+},
+"select": false,
+"width": 640,
+"height": 64
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+226
+],
+"field": "fill",
+"variable": "bbt/red"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 226,
+"name": "For researchers",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Bold",
+"fontSize": 32,
+"lineHeight": 30,
+"fill": "#FFFFFF",
+"textCase": "upper",
+"letterSpacing": "0.5%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "For researchers"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+227
+],
+"field": "fill",
+"variable": "bbt/onRed"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 225,
+"name": "Body",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 28,
+"padding": [
+32,
+28,
+36,
+28
+],
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 640,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 228,
+"name": "Report safely, without making an account.",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "SemiBold",
+"fontSize": 30,
+"lineHeight": 38,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 584,
+"text": "Report safely, without making an account."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+229
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 228,
+"name": "Steps",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 0,
+"padding": 0,
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 584,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 230,
+"name": "Step 1",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 16,
+"padding": [
+14,
+0,
+14,
+0
+],
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 584,
+"height": 10
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+231
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+231
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 231,
+"name": "01",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 22,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 28,
+"text": "01"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+232
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 231,
+"name": "Read the program\u2019s scope and safe-harbor terms.",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 17,
+"lineHeight": 26,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 540,
+"text": "Read the program\u2019s scope and safe-harbor terms."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+233
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 230,
+"name": "Step 2",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 16,
+"padding": [
+14,
+0,
+14,
+0
+],
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 584,
+"height": 10
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+234
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+234
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 234,
+"name": "02",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 22,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 28,
+"text": "02"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+235
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 234,
+"name": "Submit. Your browser encrypts the report and files before up",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 17,
+"lineHeight": 26,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 540,
+"text": "Submit. Your browser encrypts the report and files before upload."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+236
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 230,
+"name": "Step 3",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 16,
+"padding": [
+14,
+0,
+14,
+0
+],
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 584,
+"height": 10
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+237
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+237
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 237,
+"name": "03",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 22,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 28,
+"text": "03"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+238
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 237,
+"name": "Keep the private tracking link and the recovery file.",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 17,
+"lineHeight": 26,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 540,
+"text": "Keep the private tracking link and the recovery file."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+239
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 230,
+"name": "Step 4",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 16,
+"padding": [
+14,
+0,
+14,
+0
+],
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 584,
+"height": 10
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+240
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+240
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 240,
+"name": "04",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 22,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 28,
+"text": "04"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+241
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 240,
+"name": "Retest the fix when it ships, and sign the outcome.",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 17,
+"lineHeight": 26,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 540,
+"text": "Retest the fix when it ships, and sign the outcome."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+242
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 228,
+"name": "Snippet",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#FFFFFF",
+"layout": "vertical",
+"gap": 0,
+"padding": [
+16,
+18,
+16,
+18
+],
+"sizingV": "hug",
+"cornerRadius": 3,
+"clip": false
+},
+"select": false,
+"width": 584,
+"height": 10
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+243
+],
+"field": "fill",
+"variable": "bbt/paper"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 243,
+"name": "Tracking link /report/track/BBT-RPT-7Q2M#token=<kept-in-your",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 13,
+"lineHeight": 20,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 548,
+"text": "Tracking link\n/report/track/BBT-RPT-7Q2M#token=<kept-in-your-browser>\n\nRecovery file\nnorthstar-BBT-RPT-7Q2M.bbt-recovery.json"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+244
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 228,
+"name": "Actions",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 24,
+"padding": 0,
+"crossAlign": "center",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 584,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 245,
+"name": "Button / Report a vulnerability",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#B3121F",
+"layout": "horizontal",
+"gap": 12,
+"padding": [
+12,
+20,
+12,
+20
+],
+"crossAlign": "center",
+"mainAlign": "spaceBetween",
+"cornerRadius": 4,
+"clip": false
+},
+"select": false,
+"width": 300,
+"height": 68
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+246
+],
+"field": "fill",
+"variable": "bbt/red"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 246,
+"name": "Label",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 2,
+"padding": 0,
+"sizingH": "hug",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 247,
+"name": "Report a vulnerability",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "SemiBold",
+"fontSize": 18,
+"lineHeight": 24,
+"fill": "#FFFFFF",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Report a vulnerability"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+248
+],
+"field": "fill",
+"variable": "bbt/onRed"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "vector",
+"parent": 246,
+"name": "Icon / arrow right",
+"x": 0,
+"y": 0,
+"props": {
+"strokeWeight": 2,
+"strokeCap": "round",
+"strokeJoin": "round",
+"fills": [],
+"stroke": "#FFFFFF"
+},
+"select": false,
+"width": 18,
+"height": 16,
+"path": "M1 8 H17 M11 2 L17 8 L11 14"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+249
+],
+"field": "stroke",
+"variable": "bbt/onRed"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 245,
+"name": "Find a program",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "SemiBold",
+"fontSize": 16,
+"lineHeight": 44,
+"fill": "#111417",
+"textDecoration": "underline",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Find a program"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+250
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+225
+],
+"sizingV": "fill"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 2,
+"name": "Section / Close",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#B3121F",
+"layout": "horizontal",
+"gap": 0,
+"padding": [
+104,
+64,
+104,
+64
+],
+"sizingV": "hug",
+"crossAlign": "max",
+"mainAlign": "spaceBetween",
+"clip": false
+},
+"select": false,
+"width": 1440,
+"height": 10
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+251
+],
+"field": "fill",
+"variable": "bbt/red"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 251,
+"name": "Give the next report a chain of custody.",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Bold",
+"fontSize": 92,
+"lineHeight": 86,
+"fill": "#FFFFFF",
+"textCase": "upper",
+"letterSpacing": "0.5%",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 820,
+"text": "Give the next report\na chain of custody."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+252
+],
+"field": "fill",
+"variable": "bbt/onRed"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 251,
+"name": "Buttons",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 16,
+"padding": 0,
+"sizingH": "hug",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 253,
+"name": "Button / Start a program",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#FFFFFF",
+"layout": "horizontal",
+"gap": 12,
+"padding": [
+12,
+20,
+12,
+20
+],
+"crossAlign": "center",
+"mainAlign": "spaceBetween",
+"cornerRadius": 4,
+"clip": false
+},
+"select": false,
+"width": 300,
+"height": 68
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+254
+],
+"field": "fill",
+"variable": "bbt/paper"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 254,
+"name": "Label",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 2,
+"padding": 0,
+"sizingH": "hug",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 255,
+"name": "For security teams",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 12,
+"lineHeight": 16,
+"fill": "#111417",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "For security teams"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+256
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 255,
+"name": "Start a program",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "SemiBold",
+"fontSize": 18,
+"lineHeight": 24,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Start a program"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+257
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "vector",
+"parent": 254,
+"name": "Icon / arrow right",
+"x": 0,
+"y": 0,
+"props": {
+"strokeWeight": 2,
+"strokeCap": "round",
+"strokeJoin": "round",
+"fills": [],
+"stroke": "#111417"
+},
+"select": false,
+"width": 18,
+"height": 16,
+"path": "M1 8 H17 M11 2 L17 8 L11 14"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+258
+],
+"field": "stroke",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 253,
+"name": "Button / Report a vulnerability",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 12,
+"padding": [
+12,
+20,
+12,
+20
+],
+"crossAlign": "center",
+"mainAlign": "spaceBetween",
+"cornerRadius": 4,
+"clip": false
+},
+"select": false,
+"width": 300,
+"height": 68
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+259
+],
+"stroke": "#FFFFFF",
+"strokeWeight": 2,
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+259
+],
+"field": "stroke",
+"variable": "bbt/onRed"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 259,
+"name": "Label",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 2,
+"padding": 0,
+"sizingH": "hug",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 260,
+"name": "For researchers",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 12,
+"lineHeight": 16,
+"fill": "#FFFFFF",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "For researchers"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+261
+],
+"field": "fill",
+"variable": "bbt/onRed"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 260,
+"name": "Report a vulnerability",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "SemiBold",
+"fontSize": 18,
+"lineHeight": 24,
+"fill": "#FFFFFF",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Report a vulnerability"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+262
+],
+"field": "fill",
+"variable": "bbt/onRed"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "vector",
+"parent": 259,
+"name": "Icon / arrow right",
+"x": 0,
+"y": 0,
+"props": {
+"strokeWeight": 2,
+"strokeCap": "round",
+"strokeJoin": "round",
+"fills": [],
+"stroke": "#FFFFFF"
+},
+"select": false,
+"width": 18,
+"height": 16,
+"path": "M1 8 H17 M11 2 L17 8 L11 14"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+263
+],
+"field": "stroke",
+"variable": "bbt/onRed"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 2,
+"name": "Footer",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#E4E9EC",
+"layout": "vertical",
+"gap": 40,
+"padding": [
+56,
+64,
+48,
+64
+],
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 1440,
+"height": 10
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+264
+],
+"field": "fill",
+"variable": "bbt/film"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 264,
+"name": "Top",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 0,
+"padding": 0,
+"mainAlign": "spaceBetween",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 1312,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 265,
+"name": "Brand",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 8,
+"padding": 0,
+"sizingH": "hug",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 266,
+"name": "Brand row",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 10,
+"padding": 0,
+"crossAlign": "center",
+"sizingH": "hug",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "vector",
+"parent": 267,
+"name": "Logo mark",
+"x": 0,
+"y": 0,
+"props": {
+"strokeWeight": 2,
+"strokeCap": "round",
+"strokeJoin": "round",
+"fills": [],
+"stroke": "#111417"
+},
+"select": false,
+"width": 28,
+"height": 34,
+"path": "M4 9 H24 V31 H4 Z M4 13 H24 M11 4 H17 V9 H11 Z M14 20 V25"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+268
+],
+"field": "stroke",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 267,
+"name": "BugBountyTrack",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "SemiBold",
+"fontSize": 19,
+"lineHeight": 26,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "BugBountyTrack"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+269
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 266,
+"name": "Private disclosure. Proven fixes.",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 15,
+"lineHeight": 21,
+"fill": "#454E55",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Private disclosure. Proven fixes."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+270
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 265,
+"name": "Links",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 40,
+"padding": 0,
+"sizingH": "hug",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 271,
+"name": "Security model",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 15,
+"lineHeight": 44,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Security model"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+272
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 271,
+"name": "security.txt guide",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 15,
+"lineHeight": 44,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "security.txt guide"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+273
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 271,
+"name": "Help",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 15,
+"lineHeight": 44,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Help"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+274
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 271,
+"name": "Contact",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 15,
+"lineHeight": 44,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Contact"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+275
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 271,
+"name": "Restore access",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Medium",
+"fontSize": 15,
+"lineHeight": 44,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Restore access"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+276
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "rectangle",
+"parent": 264,
+"name": "Rule",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#9AA4AB"
+},
+"select": false,
+"width": 1312,
+"height": 1
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+277
+],
+"field": "fill",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 264,
+"name": "Always read a program\u2019s scope before testing. Report data on",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 13,
+"lineHeight": 18,
+"fill": "#454E55",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Always read a program\u2019s scope before testing. Report data on this page is an illustrative sample."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+278
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 1,
+"name": "Landing / Mobile 390",
+"x": 1540,
+"y": 0,
+"props": {
+"fill": "#E4E9EC",
+"layout": "vertical",
+"gap": 0,
+"padding": 0,
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 390,
+"height": 100
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+279
+],
+"field": "fill",
+"variable": "bbt/film"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "rectangle",
+"parent": 279,
+"name": "Seal strip",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#B3121F"
+},
+"select": false,
+"width": 390,
+"height": 6
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+280
+],
+"field": "fill",
+"variable": "bbt/red"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 279,
+"name": "Nav",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#E4E9EC",
+"layout": "horizontal",
+"gap": 0,
+"padding": [
+0,
+16,
+0,
+16
+],
+"crossAlign": "center",
+"mainAlign": "spaceBetween",
+"clip": false
+},
+"select": false,
+"width": 390,
+"height": 64
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+281
+],
+"field": "fill",
+"variable": "bbt/film"
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+281
+],
+"stroke": "#111417",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+281
+],
+"field": "stroke",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 281,
+"name": "Brand",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 8,
+"padding": 0,
+"crossAlign": "center",
+"sizingH": "hug",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "vector",
+"parent": 282,
+"name": "Logo mark",
+"x": 0,
+"y": 0,
+"props": {
+"strokeWeight": 2,
+"strokeCap": "round",
+"strokeJoin": "round",
+"fills": [],
+"stroke": "#111417"
+},
+"select": false,
+"width": 22,
+"height": 27,
+"path": "M4 9 H24 V31 H4 Z M4 13 H24 M11 4 H17 V9 H11 Z M14 20 V25"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+283
+],
+"field": "stroke",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 282,
+"name": "BugBountyTrack",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "SemiBold",
+"fontSize": 18,
+"lineHeight": 24,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "BugBountyTrack"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+284
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 281,
+"name": "Menu button",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 0,
+"padding": 0,
+"crossAlign": "center",
+"mainAlign": "center",
+"clip": false
+},
+"select": false,
+"width": 44,
+"height": 44
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "vector",
+"parent": 285,
+"name": "Icon / menu",
+"x": 0,
+"y": 0,
+"props": {
+"strokeWeight": 2,
+"strokeCap": "round",
+"strokeJoin": "round",
+"fills": [],
+"stroke": "#111417"
+},
+"select": false,
+"width": 24,
+"height": 24,
+"path": "M2 4 H22 M2 12 H22 M2 20 H22"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+286
+],
+"field": "stroke",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 279,
+"name": "Hero",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#E4E9EC",
+"layout": "vertical",
+"gap": 20,
+"padding": [
+36,
+16,
+40,
+16
+],
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 390,
+"height": 10
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+287
+],
+"field": "fill",
+"variable": "bbt/film"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 287,
+"name": "Headline",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 0,
+"padding": 0,
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 358,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 288,
+"name": "Sealed on report. Closed on",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Bold",
+"fontSize": 64,
+"lineHeight": 60,
+"fill": "#111417",
+"textCase": "upper",
+"letterSpacing": "0.5%",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 358,
+"text": "Sealed on report.\nClosed on"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+289
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 288,
+"name": "proof.",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Bold",
+"fontSize": 64,
+"lineHeight": 60,
+"fill": "#B3121F",
+"textCase": "upper",
+"letterSpacing": "0.5%",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 358,
+"text": "proof."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+290
+],
+"field": "fill",
+"variable": "bbt/red"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 287,
+"name": "The vulnerability disclosure desk for small engineering team",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 17,
+"lineHeight": 26,
+"fill": "#454E55",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 358,
+"text": "The vulnerability disclosure desk for small engineering teams. Reports are encrypted in the researcher\u2019s browser, and a fix only closes when a retest proves it."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+291
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 287,
+"name": "Doors",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 12,
+"padding": 0,
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 358,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 292,
+"name": "Button / Start a program",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#111417",
+"layout": "horizontal",
+"gap": 12,
+"padding": [
+12,
+20,
+12,
+20
+],
+"crossAlign": "center",
+"mainAlign": "spaceBetween",
+"cornerRadius": 4,
+"clip": false
+},
+"select": false,
+"width": 358,
+"height": 68
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+293
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 293,
+"name": "Label",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 2,
+"padding": 0,
+"sizingH": "hug",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 294,
+"name": "For security teams",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 12,
+"lineHeight": 16,
+"fill": "#FFFFFF",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "For security teams"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+295
+],
+"field": "fill",
+"variable": "bbt/paper"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 294,
+"name": "Start a program",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "SemiBold",
+"fontSize": 18,
+"lineHeight": 24,
+"fill": "#FFFFFF",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Start a program"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+296
+],
+"field": "fill",
+"variable": "bbt/paper"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "vector",
+"parent": 293,
+"name": "Icon / arrow right",
+"x": 0,
+"y": 0,
+"props": {
+"strokeWeight": 2,
+"strokeCap": "round",
+"strokeJoin": "round",
+"fills": [],
+"stroke": "#FFFFFF"
+},
+"select": false,
+"width": 18,
+"height": 16,
+"path": "M1 8 H17 M11 2 L17 8 L11 14"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+297
+],
+"field": "stroke",
+"variable": "bbt/paper"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 292,
+"name": "Button / Report a vulnerability",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 12,
+"padding": [
+12,
+20,
+12,
+20
+],
+"crossAlign": "center",
+"mainAlign": "spaceBetween",
+"cornerRadius": 4,
+"clip": false
+},
+"select": false,
+"width": 358,
+"height": 68
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+298
+],
+"stroke": "#111417",
+"strokeWeight": 2,
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+298
+],
+"field": "stroke",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 298,
+"name": "Label",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 2,
+"padding": 0,
+"sizingH": "hug",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 299,
+"name": "For researchers",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 12,
+"lineHeight": 16,
+"fill": "#111417",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "For researchers"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+300
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 299,
+"name": "Report a vulnerability",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "SemiBold",
+"fontSize": 18,
+"lineHeight": 24,
+"fill": "#111417",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Report a vulnerability"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+301
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "vector",
+"parent": 298,
+"name": "Icon / arrow right",
+"x": 0,
+"y": 0,
+"props": {
+"strokeWeight": 2,
+"strokeCap": "round",
+"strokeJoin": "round",
+"fills": [],
+"stroke": "#111417"
+},
+"select": false,
+"width": 18,
+"height": 16,
+"path": "M1 8 H17 M11 2 L17 8 L11 14"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+302
+],
+"field": "stroke",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 287,
+"name": "Reporting needs no account.",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 20,
+"fill": "#454E55",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Reporting needs no account."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+303
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 279,
+"name": "Evidence",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#E4E9EC",
+"layout": "vertical",
+"gap": 0,
+"padding": [
+8,
+16,
+88,
+16
+],
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 390,
+"height": 10
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+304
+],
+"field": "fill",
+"variable": "bbt/film"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 304,
+"name": "Evidence bag / BBT-0241 (sample)",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#D5DCE1",
+"layout": "vertical",
+"gap": 12,
+"padding": [
+0,
+12,
+14,
+12
+],
+"sizingV": "hug",
+"cornerRadius": 8,
+"clip": false
+},
+"select": false,
+"width": 358,
+"height": 10
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+305
+],
+"field": "fill",
+"variable": "bbt/filmDeep"
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+305
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+305
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 305,
+"name": "Seal",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": null,
+"gap": 0,
+"padding": 0,
+"clip": false
+},
+"select": false,
+"width": 334,
+"height": 32
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+306
+],
+"layout": null
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "rectangle",
+"parent": 306,
+"name": "Ridge 1",
+"x": 0,
+"y": 8,
+"props": {
+"fill": "#9AA4AB"
+},
+"select": false,
+"width": 334,
+"height": 2
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+307
+],
+"field": "fill",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "rectangle",
+"parent": 306,
+"name": "Ridge 2",
+"x": 0,
+"y": 12,
+"props": {
+"fill": "#9AA4AB"
+},
+"select": false,
+"width": 334,
+"height": 2
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+308
+],
+"field": "fill",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "rectangle",
+"parent": 306,
+"name": "Ridge 3",
+"x": 0,
+"y": 16,
+"props": {
+"fill": "#9AA4AB"
+},
+"select": false,
+"width": 334,
+"height": 2
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+309
+],
+"field": "fill",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "line",
+"parent": 306,
+"name": "Perforation",
+"x": 0,
+"y": 26,
+"props": {
+"stroke": "#111417",
+"strokeWeight": 1,
+"dashes": [
+3,
+4
+]
+},
+"select": false,
+"width": 334,
+"height": 0
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+310
+],
+"field": "stroke",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 305,
+"name": "Header band",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#B3121F",
+"layout": "horizontal",
+"gap": 0,
+"padding": [
+0,
+14,
+0,
+14
+],
+"crossAlign": "center",
+"mainAlign": "spaceBetween",
+"cornerRadius": 3,
+"clip": false
+},
+"select": false,
+"width": 334,
+"height": 52
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+311
+],
+"field": "fill",
+"variable": "bbt/red"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 311,
+"name": "Evidence",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Bold",
+"fontSize": 30,
+"lineHeight": 28,
+"fill": "#FFFFFF",
+"textCase": "upper",
+"letterSpacing": "0.5%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Evidence"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+312
+],
+"field": "fill",
+"variable": "bbt/onRed"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 311,
+"name": "ID",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 0,
+"padding": 0,
+"crossAlign": "max",
+"sizingH": "hug",
+"sizingV": "hug",
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 313,
+"name": "BBT-0241",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 15,
+"lineHeight": 23,
+"fill": "#FFFFFF",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "BBT-0241"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+314
+],
+"field": "fill",
+"variable": "bbt/onRed"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 313,
+"name": "Sample record",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 10,
+"lineHeight": 16,
+"fill": "#FFFFFF",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Sample record"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+315
+],
+"field": "fill",
+"variable": "bbt/onRed"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 305,
+"name": "Chain of custody",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#FFFFFF",
+"layout": "vertical",
+"gap": 0,
+"padding": [
+2,
+12,
+4,
+12
+],
+"sizingV": "hug",
+"cornerRadius": 3,
+"clip": false
+},
+"select": false,
+"width": 334,
+"height": 10
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+316
+],
+"field": "fill",
+"variable": "bbt/paper"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 316,
+"name": "Row 01",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 8,
+"padding": 0,
+"crossAlign": "center",
+"clip": false
+},
+"select": false,
+"width": 310,
+"height": 44
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+317
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+317
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 317,
+"name": "01",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 24,
+"text": "01"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+318
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 317,
+"name": "Sealed and submitted",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 20,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 214,
+"text": "Sealed and submitted"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+319
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 317,
+"name": "17 Oct",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#454E55",
+"textAlign": "right",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 56,
+"text": "17 Oct"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+320
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 316,
+"name": "Row 02",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 8,
+"padding": 0,
+"crossAlign": "center",
+"clip": false
+},
+"select": false,
+"width": 310,
+"height": 44
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+321
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+321
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 321,
+"name": "02",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 24,
+"text": "02"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+322
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 321,
+"name": "Opened for triage",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 20,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 214,
+"text": "Opened for triage"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+323
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 321,
+"name": "17 Oct",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#454E55",
+"textAlign": "right",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 56,
+"text": "17 Oct"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+324
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 316,
+"name": "Row 03",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 8,
+"padding": 0,
+"crossAlign": "center",
+"clip": false
+},
+"select": false,
+"width": 310,
+"height": 44
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+325
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+325
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 325,
+"name": "03",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 24,
+"text": "03"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+326
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 325,
+"name": "Fix linked \u00b7 v0.8.4",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 20,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 214,
+"text": "Fix linked \u00b7 v0.8.4"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+327
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 325,
+"name": "19 Oct",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#454E55",
+"textAlign": "right",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 56,
+"text": "19 Oct"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+328
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 316,
+"name": "Row 04",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#F7E4E5",
+"layout": "horizontal",
+"gap": 8,
+"padding": 0,
+"crossAlign": "center",
+"clip": false
+},
+"select": false,
+"width": 310,
+"height": 44
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+329
+],
+"field": "fill",
+"variable": "bbt/redTint"
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+329
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+329
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 329,
+"name": "04",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#B3121F",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 24,
+"text": "04"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+330
+],
+"field": "fill",
+"variable": "bbt/red"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 329,
+"name": "Retest failed",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "SemiBold",
+"fontSize": 14,
+"lineHeight": 20,
+"fill": "#B3121F",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 214,
+"text": "Retest failed"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+331
+],
+"field": "fill",
+"variable": "bbt/red"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 329,
+"name": "20 Oct",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#B3121F",
+"textAlign": "right",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 56,
+"text": "20 Oct"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+332
+],
+"field": "fill",
+"variable": "bbt/red"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 316,
+"name": "Row 05",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 8,
+"padding": 0,
+"crossAlign": "center",
+"clip": false
+},
+"select": false,
+"width": 310,
+"height": 44
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+333
+],
+"stroke": "#9AA4AB",
+"strokeWeight": 1,
+"strokeSides": [
+0,
+0,
+1,
+0
+],
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+333
+],
+"field": "stroke",
+"variable": "bbt/rule"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 333,
+"name": "05",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 24,
+"text": "05"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+334
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 333,
+"name": "Fix linked \u00b7 v0.8.5",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 14,
+"lineHeight": 20,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 214,
+"text": "Fix linked \u00b7 v0.8.5"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+335
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 333,
+"name": "21 Oct",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#454E55",
+"textAlign": "right",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 56,
+"text": "21 Oct"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+336
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 316,
+"name": "Row 06",
+"x": 0,
+"y": 0,
+"props": {
+"fill": "#00000000",
+"layout": "horizontal",
+"gap": 8,
+"padding": 0,
+"crossAlign": "center",
+"clip": false
+},
+"select": false,
+"width": 310,
+"height": 44
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 337,
+"name": "06",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 24,
+"text": "06"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+338
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 337,
+"name": "Retest passed",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "SemiBold",
+"fontSize": 14,
+"lineHeight": 20,
+"fill": "#111417",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 214,
+"text": "Retest passed"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+339
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 337,
+"name": "22 Oct",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "JetBrains Mono",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 19,
+"fill": "#111417",
+"textAlign": "right",
+"textAutoResize": "height"
+},
+"select": false,
+"width": 56,
+"text": "22 Oct"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+340
+],
+"field": "fill",
+"variable": "bbt/ink"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 305,
+"name": "Sample record. Names and data are illustrative.",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans",
+"fontStyle": "Regular",
+"fontSize": 12,
+"lineHeight": 16,
+"fill": "#454E55",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Sample record. Names and data are illustrative."
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+341
+],
+"field": "fill",
+"variable": "bbt/inkSoft"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "frame",
+"parent": 304,
+"name": "Stamp / Verified",
+"x": 176,
+"y": 428,
+"props": {
+"fill": "#00000000",
+"layout": "vertical",
+"gap": 0,
+"padding": [
+10,
+18,
+12,
+18
+],
+"sizingH": "hug",
+"sizingV": "hug",
+"crossAlign": "center",
+"cornerRadius": 6,
+"rotation": -9,
+"opacity": 0.94,
+"clip": false
+},
+"select": false,
+"width": 10,
+"height": 10
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+342
+],
+"stroke": "#1B6A3A",
+"strokeWeight": 4,
+"strokeAlign": "inside"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+342
+],
+"field": "stroke",
+"variable": "bbt/green"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 342,
+"name": "Verified",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Bold",
+"fontSize": 38,
+"lineHeight": 36,
+"fill": "#1B6A3A",
+"textCase": "upper",
+"letterSpacing": "0.5%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "Verified"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+343
+],
+"field": "fill",
+"variable": "bbt/green"
+}
+},
+{
+"command": "node.create",
+"params": {
+"type": "text",
+"parent": 342,
+"name": "by researcher",
+"x": 0,
+"y": 0,
+"props": {
+"fontFamily": "Fira Sans Compressed",
+"fontStyle": "Medium",
+"fontSize": 13,
+"lineHeight": 16,
+"fill": "#1B6A3A",
+"textCase": "upper",
+"letterSpacing": "6%",
+"textAutoResize": "widthAndHeight"
+},
+"select": false,
+"text": "by researcher"
+}
+},
+{
+"command": "variable.bind",
+"params": {
+"ids": [
+344
+],
+"field": "fill",
+"variable": "bbt/green"
+}
+},
+{
+"command": "node.set",
+"params": {
+"ids": [
+342
+],
+"absolute": true,
+"x": 176,
+"y": 428
+}
+}
+]

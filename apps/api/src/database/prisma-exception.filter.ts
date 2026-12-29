@@ -7,17 +7,38 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { Response } from 'express';
+import { DATABASE_FULL, isDatabaseFull, QUOTA_ERROR_MESSAGE, QUOTA_ERROR_STATUS, quotaCodeFromError } from './quota-errors.js';
 
-@Catch(Prisma.PrismaClientKnownRequestError, Prisma.PrismaClientInitializationError)
+@Catch(Prisma.PrismaClientKnownRequestError, Prisma.PrismaClientUnknownRequestError, Prisma.PrismaClientInitializationError)
 export class PrismaExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(PrismaExceptionFilter.name);
 
   catch(
-    exception: Prisma.PrismaClientKnownRequestError | Prisma.PrismaClientInitializationError,
+    exception:
+      | Prisma.PrismaClientKnownRequestError
+      | Prisma.PrismaClientUnknownRequestError
+      | Prisma.PrismaClientInitializationError,
     host: ArgumentsHost,
   ) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
+
+    // FR-8.4: logical quota rejections raised by trg_enforce_tenant_db_quota (SQLSTATE P0001).
+    const quotaCode = quotaCodeFromError(exception);
+    if (quotaCode) {
+      const status = QUOTA_ERROR_STATUS[quotaCode];
+      return response.status(status).json({
+        statusCode: status,
+        error: quotaCode,
+        error_code: quotaCode,
+        message: QUOTA_ERROR_MESSAGE[quotaCode],
+      });
+    }
+
+    if (isDatabaseFull(exception)) {
+      this.logger.error(`PHYSICAL_DB_STORAGE_CRITICAL: PostgreSQL is out of disk space (53100). ${exception.message}`);
+      return response.status(DATABASE_FULL.statusCode).json(DATABASE_FULL);
+    }
 
     this.logger.error(`Prisma database exception [${(exception as any).code || 'INIT'}]: ${exception.message}`);
 

@@ -1,0 +1,25 @@
+/* One ledger, ruled into cells, instead of a row of separate cards */
+.figures { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0 0 var(--space-8); padding: 0; list-style: none; border: 1px solid var(--c-line); border-radius: var(--radius-lg); background: var(--c-white); overflow: hidden; }
+.figures li + li { border-left: 1px solid var(--c-line); }
+.figures a { display: grid; gap: 4px; height: 100%; padding: 16px 20px; color: var(--c-ink); text-decoration: none; transition: background-color var(--t-state); } .figures a:hover { background: var(--c-tint); } .figures a:focus-visible { outline-offset: -3px; }
+.figures span { font-size: var(--type-small); color: var(--c-inkSoft); } .figures b { font-size: 1.75rem; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.figures [data-late] :is(span, b) { color: var(--c-bad); }
+
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: var(--space-8) var(--space-12); align-items: start; }
+.cols h2 { font-size: var(--type-h3); }
+.next header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--c-lineStrong); }
+.next ol { margin: 0; padding: 0; list-style: none; } .next > p { padding-top: var(--space-4); }
+.next li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 132px 150px; gap: 4px 20px; align-items: center; min-height: 68px; padding: 10px 0; border-bottom: 1px solid var(--c-line); font-size: var(--type-small); }
+.next li a { color: var(--c-ink); font-size: var(--type-ui); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; } .next li a::after { content: ""; position: absolute; inset: 0; } .next li:hover a { text-decoration: underline; text-underline-offset: 3px; }
+.next small { display: block; margin-top: 2px; font-size: var(--type-small); color: var(--c-inkSoft); } .next small span { margin-right: 8px; }
+.due[data-late] { color: var(--c-bad); font-weight: 500; }
+
+.side { display: grid; gap: var(--space-8); } .side section { display: grid; gap: var(--space-2); } .side h2 { line-height: 44px; }
+.levels { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; } .levels li { display: grid; grid-template-columns: 104px minmax(0, 1fr) 28px; align-items: center; gap: 12px; } .levels b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+.levels > li > i { height: 6px; border-radius: 3px; background: var(--c-tint2); overflow: hidden; } .levels > li > i > i { display: block; height: 100%; background: var(--c-slate); transform-origin: left; }
+.levels [data-level="Critical"] { background: var(--c-sevCritical); } .levels [data-level="High"] { background: var(--c-sevHigh); } .levels [data-level="Medium"] { background: var(--c-sevMedium); } .levels [data-level="Low"] { background: var(--c-sevLow); } .levels :global(.u-sev) { background: none !important; }
+
+.recent { margin: 0; padding: 0; list-style: none; } .recent li { position: relative; padding: 0 0 16px 24px; font-size: var(--type-small); } .recent li::before { content: ""; position: absolute; left: 1px; top: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--c-brand); } .recent li::after { content: ""; position: absolute; left: 5px; top: 18px; bottom: -2px; border-left: 1.5px solid var(--c-line); } .recent li:last-child::after { display: none; } .recent small { display: block; font-size: var(--type-caption); color: var(--c-inkSoft); } .recent a { color: var(--c-brand); }
+
+@media (max-width: 1160px) { .cols { grid-template-columns: 1fr; } .side { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); } }
+@media (max-width: 760px) { .figures { grid-template-columns: 1fr 1fr; } .figures li { border-left: 0 !important; border-bottom: 1px solid var(--c-line); } .figures li:nth-child(even) { border-left: 1px solid var(--c-line) !important; } .figures li:last-child { grid-column: 1 / -1; border-bottom: 0; } .next li { grid-template-columns: minmax(0, 1fr) auto; } .next li > div { grid-column: 1 / -1; } }

@@ -8,7 +8,7 @@
 | Attribute | Specification |
 | :--- | :--- |
 | **Document Title** | High-Level Architecture & Cloud Topology Specification |
-| **Document Version** | **Revision 1.2 (Milestone Architecture Baseline — Work-in-Progress Review)** |
+| **Document Version** | **Revision 1.4 (As-Built Sync — 2026-12-29; supersedes Revision 1.3 of 2026-12-20)** |
 | **Release Date** | October 16, 2026 |
 | **Author / Candidate** | **Taha Asadullah** (Roll No: **`24-ST-013`**) |
 | **Academic Institution** | Punjab Tianjin University of Technology (PTUT), Lahore |
@@ -18,7 +18,7 @@
 | **Project Identifier** | `PTUT - PRJ - 089` (Sub-Field: 9. Cybersecurity, Privacy & LegalTech) |
 | **Milestone** | **Week 3** — High-Level Architecture & Cloud Topology |
 | **Governing Standards** | IEEE Std 42010-2011 (Architecture Description), IEEE Std 830-1998 & ISO/IEC/IEEE 29148:2018 |
-| **Technical Stack** | Next.js 14+ (App Router, TypeScript), Node.js 22 LTS, PostgreSQL 16 (Neon), Cloudflare R2, OpenPGP.js v6 |
+| **Technical Stack** | **As built (DEC-027 / ADR-015):** Next.js 16.4 web app (React 19.3, Mantine 9.8) + separate NestJS 12 API on Node.js 22 LTS, Prisma 6.19, PostgreSQL 16, OpenPGP.js 6.3. Hosting: Vercel (two services) and Neon (DEC-044). Attachments, mail and the scheduled worker are built but not yet tested against the real R2, SMTP and cron services. |
 | **Requirements Baseline** | Submitted IEEE 830 SRS (`Revision 2.8`, Pending Formal Supervisor Evaluation) |
 
 ---
@@ -30,6 +30,77 @@
 | **Week 1 Discovery: Personas, Charter & MVP Features (`WEEK_1_DISCOVERY_REPORT.docx`)** | Executive Context, 4 Operational Frictions, 2 Provisional Composite Personas, and 5 Core MVP Features | [View Week 1 Discovery Doc (Google Drive)](https://docs.google.com/document/d/1drXMfAk4pIKc_9aMKZav62KfVZQ04--zT6VyuhDZKFA/edit?usp=drive_link) |
 | **Week 2 Formal IEEE 830 Software Requirements Specification (`SRS.docx`)** | Complete Submitted IEEE 830 SRS (`Revision 2.8`), Table 2.2 Permission Matrix, `FR-1` to `FR-8`, `UC-01` to `UC-07`, 4 UML Diagrams, and NFRs | [View Week 2 IEEE 830 SRS Doc (Google Drive)](https://docs.google.com/document/d/1n8VKmXeK4TSTPPR-mDXp3NkKwDxvzTzEWR9tgdZlxSg/edit?usp=drive_link) |
 | **Week 3 High-Level Architecture & Cloud Topology (`HIGH_LEVEL_ARCHITECTURE.docx`)** | 3-Tier Zero-Plaintext Model, Balanced DFD Level 0 & Level 1, Defensible System Boundaries, and Cloud Topology Justification | Local Word: `architecture/HIGH_LEVEL_ARCHITECTURE.docx` / `Resources/HIGH_LEVEL_ARCHITECTURE.docx` |
+
+---
+
+## 0. As-Built Implementation Snapshot (Revision 1.4, 2026-12-29)
+
+Revision 1.2 described the target design. This section records what the codebase implements today, so the document can be checked against the running prototype. Sections 1–4 keep the target design; where the build differs, an **As built** note says so. The web app is named **Tracewren** since DEC-043; this document keeps the project name BugBountyTrack.
+
+### 0.1 Stack: target vs. as built
+
+| Concern | Target (Rev 1.2 / DEC-002) | As built (DEC-027 / ADR-015, DEC-044) |
+| :--- | :--- | :--- |
+| Web UI | Next.js 14, React 18, Tailwind CSS | `apps/web`: Next.js 16.4 App Router, React 19.3, **Mantine 9.8**, OpenPGP.js 6.3 |
+| API | Next.js API routes on Vercel serverless | `apps/api`: **NestJS 12** service on Node.js 22; the web app forwards `/api/*` to it (`API_URL`) and has no API routes of its own (DEC-051) |
+| ORM / DB | Prisma 5, Neon PostgreSQL 16 | Prisma 6.19, PostgreSQL 16 (`bbt_core` schema, 30 migrations); Neon for hosting (DEC-044), a disposable local PostgreSQL 16 for tests |
+| Session cookie | `__Host-bbt-session` | `caulvyn_session` (HttpOnly, SameSite=Lax, Secure in production); rename deferred |
+| Rate limiting | Shared PostgreSQL store | `@nestjs/throttler` with a PostgreSQL-backed storage (`PgThrottlerStorage`) |
+| Attachments | Cloudflare R2 presigned PUT/GET | Built (`src/attachments/`), with file areas (DEC-048); a real R2 bucket has not been tested |
+| Mail | Resend API | nodemailer over SMTP, sent from the notification outbox; a real mail server has not been tested |
+| Live updates | Not planned | Server-sent events, `GET /api/v1/live`: hints only, never report content (DEC-040) |
+| Scheduled jobs | Hourly HMAC cron worker | `POST /api/cron/lifecycle-evaluate` (HMAC, 3-phase claim-lease), called by `lifecycle-cron.yml` once its secrets are set; overdue reports are closed in the API, not SQL (DEC-028) |
+| CI / hosting | Vercel + GitHub Actions | `vercel.json` deploys `web` and `api` as two services (DEC-044). GitHub Actions runs the API and web tests; the live database and browser suites are run by hand |
+
+### 0.2 As-built topology
+
+```
+Browser (Next.js 16 client, Mantine, OpenPGP.js 6 v6 keys in IndexedDB, Turnstile)
+   |  HTTPS, session cookie                         |  presigned PUT/GET, ciphertext only
+   v                                                v
+apps/web  (Next.js 16 server: pages, nonce CSP,   Cloudflare R2
+   |        /api/* forwarded to API_URL)
+   |  HTTP /api/v1/*, /api/auth/*, /api/reports/submit
+   v
+apps/api  (NestJS 12: guards [session, tenant scope, roles, MFA step-up], ThrottlerGuard,
+           reports, researcher, guest, keys, attachments, quota, notifications, live, cron, audit)
+   |  Prisma 6 as bbt_app_runtime (NOSUPERUSER, NOBYPASSRLS)
+   |  withTenantContext -> set_config('app.current_tenant_id')
+   |  withUserContext   -> set_config('app.current_user_id')
+   v
+PostgreSQL 16, schema bbt_core
+   - ENABLE + FORCE RLS on tenant tables; SECURITY DEFINER lookups owned by bbt_fn_owner
+   - append-only audit_events (UPDATE/DELETE denied), organization_audit_heads, Ed25519 checkpoints
+```
+
+### 0.3 Implementation status by area (2026-12-29)
+
+"Built" means the code exists and its tests pass. Which requirement was checked by whom is in `requirements/TRACEABILITY_MATRIX.md`.
+
+| Area | Status | Where |
+| :--- | :--- | :--- |
+| Tenant isolation, RBAC, FORCE RLS (FR-1.1, 1.2, 8.2) | Built, with foreign keys that include the organization (DEC-052) | `test/live-pg/rls-checks.sql`, runtime-role suite |
+| Auth, TOTP, recovery codes, attempt limits, onboarding, recovery key (FR-1.3, 1.4, 3.6) | Built | `src/auth/`, `src/account/` |
+| Domain check by DNS (FR-2.5) | Built, and proven against a real domain on 2026-12-21. The DNS record of that domain has been changed on purpose since, so its live test no longer passes | `test/live-pg/domain-verification.e2e-spec.ts` |
+| Guest and researcher intake, guest follow-up (FR-1.6, 3.3a, 3.4, 3.5a) | Built; the report labels differ from FR-3.4 (DEC-053, accepted) | `src/reports/`, `src/researcher/` |
+| Browser keystore (FR-3.1, 3.2) | Built: IndexedDB, Argon2id; an open key closes after 15 minutes without use (DEC-041) | `apps/web/src/lib/key-vault.ts` |
+| Attachments (FR-3.5b/c) | Built; real R2 bucket pending | `src/attachments/` |
+| Offboarding, key revocation and re-wrap (FR-3.8) | Built, with a screen in Settings. Route and column names differ from the SRS text | `src/keys/` |
+| CVSS 3.1 engine and rescoring (FR-4) | Built; 45 reference fixtures pass | `src/cvss/` |
+| Triage, conversation, fix and retest (FR-5.1, 5.2, 6) | Built; commits are checked with GitHub by the server (DEC-046, DEC-047) | `src/programs/`, `src/reports/` |
+| Lifecycle FSM and audit ledger (FR-7.1, 8.5) | Built; signed hash chain | `src/audit/` |
+| Notification inbox (FR-5.6), email and Slack (FR-5.3) | Built; real mail server and Slack pending | `src/notifications/`, `src/email/` |
+| Hourly lifecycle scheduler (FR-5.4, FR-7.5) | Built; not yet run against the hosted API | `src/cron/` |
+| Storage quotas and capacity pause (FR-8.4) | Built, including the answer for a full database disk (DEC-051) | `src/quota/`, `src/database/` |
+| Closure export (FR-7.7, P2) | JSON export built; PDF not built | `GET /api/v1/audit/reports/:id/closure-export` |
+| Markdown sanitizing (FR-8.1), CSP (NFR-05) | Built: allowlist sanitizer, one nonce per request | `apps/web/src/lib/csp.ts`, `markdown-pipeline.ts` |
+| security.txt signing and checking (FR-2.1–2.3) | Built | `src/security-txt/` |
+| Public program pages, banners, researcher credit (FR-2.4) | Built (DEC-049) | `src/programs/`, `src/researcher/credit.controller.ts` |
+| Billing, disaster recovery drill, SuperAdmin console | Not built | |
+
+### 0.4 Verification baseline
+
+Run on 2026-12-29. In CI on every push to `main` or `develop`: `apps/api`, 576 unit tests; `apps/web`, 343 unit tests and ESLint. By hand: the live PostgreSQL suites (`apps/api/test/live-pg/run-live-pg.sh`: migrations from empty, schema parity, RLS checks and 12 suites as the runtime role), where all passed but domain verification, whose real DNS record was changed on purpose; and the browser suite (`apps/web/e2e/run.sh`), 39 checks from sign-up to a verified fix, with stand-ins for GitHub, file storage and the bot check.
 
 ---
 
@@ -91,6 +162,8 @@ The system is structured as an authoritative **3-Tier Distributed Architecture**
 ```
 
 #### Tier 1: Client Presentation & Cryptographic Boundary (Web Browser)
+> **As built (Rev 1.4):** Next.js 16 / React 19 with **Mantine 9.8** (not Tailwind). OpenPGP.js 6 v6 key generation, multi-recipient encryption and the `.bbt-recovery.json` package are implemented. Private keys are kept encrypted in IndexedDB (`lib/key-vault.ts`, FR-3.2); decrypted Markdown goes through an allowlist sanitizer (`SafeMarkdown`, FR-8.1). See §0.
+
 The client tier executes inside the user's web browser (Firefox, Chromium, Safari). It is the **sole trust boundary where unencrypted vulnerability data exists**:
 * **UI & Rendering Engine**: Next.js 14+ Client Components styled with Tailwind CSS, conforming to WCAG 2.2 AA accessibility standards (`24 x 24 px` minimum touch targets).
 * **Client Cryptographic Engine**: Pinned **OpenPGP.js v6** utilizing the browser's native `crypto.subtle` WebCrypto API and WebAssembly for Curve25519 (`Ed25519` signing, `X25519` encryption). It executes:
@@ -100,6 +173,8 @@ The client tier executes inside the user's web browser (Firefox, Chromium, Safar
 * **Client Storage & Sanitization**: Private keys are maintained in `IndexedDB` protected by user passphrases. Decrypted report bodies and Markdown comments pass through `rehype-sanitize` AST cleansing, filtering unsafe HTML elements, scripting attributes, and dangerous URI schemes via strict Markdown AST sanitization prior to DOM rendering.
 
 #### Tier 2: Presentation & Gateway / API Server Tier (Serverless Compute)
+> **As built (Rev 1.4):** Tier 2 is two processes, not one serverless fleet: the Next.js 16 web server (pages + `/api/*` rewrite) and a **NestJS 12 API service** on Node.js 22 that implements every endpoint below. The session cookie is `caulvyn_session`; the CVSS engine, RBAC guards and GitHub adapter live in the NestJS service. Mail goes through SMTP instead of Resend, and the scheduled worker is `POST /api/cron/lifecycle-evaluate`. See §0.
+
 The application tier runs as a serverless fleet on **Node.js 22 LTS** hosted on Vercel's global infrastructure:
 * **Stateless API Gateway**: Exposes structured JSON REST endpoints under `/api/v1/` and public RFC 9116 endpoints (`/.well-known/security.txt`). Serverless functions are stateless, with an engineering design latency target of p95 <= 400 ms and p99 <= 800 ms under specified benchmark conditions (`NFR-01`).
 * **Authentication & RBAC Middleware**: Manages session governance using 256-bit cryptographically secure pseudorandom values (CSPRNG), storing only SHA-256 hashes in the database (`bbt_core.sessions.token_hash`). User passwords are protected using Argon2id (`FR-1.3a`). Session cookies use the secure cookie name `__Host-bbt-session` with attributes `SameSite=Lax`, `Secure`, `HttpOnly`, and `Path=/`. The `SameSite=Lax` policy allows legitimate top-level navigations (such as following email notifications or external bookmarks) to retain active session state, preventing disruptive session drops on safe GET requests, while withholding cookies on cross-site subrequests. All state-changing endpoints (POST, PUT, PATCH, DELETE) enforce JSON payload requirements and anti-CSRF request validation. Tenant isolation is enforced by injecting `organization_id` into database execution contexts, and mandatory TOTP MFA step-up is required for `ORG_OWNER` operations (`FR-1.3c`).
@@ -107,6 +182,8 @@ The application tier runs as a serverless fleet on **Node.js 22 LTS** hosted on 
 * **External Adapters & Scheduled Worker**: Integrates with the GitHub REST API v3 to check commit existence and verify its ancestry relationship with the target branch via `GET /repos/{owner}/{repo}/compare/{branch}...{sha}` (`FR-6.2`). A successful API response confirms repository ancestry; it does not establish production deployment or prove the fix works. Dispatches metadata-only notification emails via Resend (`FR-5.3`), and executes hourly claim-lease cleanup tasks on `POST /api/v1/internal/cron/sla-check` authenticated via HMAC-SHA256 request headers (`X-Cron-Timestamp` and `X-Cron-Signature: sha256=<64-hex-hmac>`, `FR-5.4`).
 
 #### Tier 3: Persistence & Storage Tier (Managed Cloud Data)
+> **As built (Rev 1.4):** PostgreSQL 16 `bbt_core` with FORCE RLS on the tenant tables, runtime role `bbt_app_runtime` and definer role `bbt_fn_owner` (30 Prisma migrations, baseline included). Tested on a disposable local PostgreSQL 16; hosted on Neon (DEC-044). Storage quota triggers (FR-8.4) and presigned R2 uploads are built; a real R2 bucket has not been tested. See §0.
+
 The persistence tier provides durability, multi-tenant isolation, and binary storage:
 * **Neon Serverless PostgreSQL 16**: Relational storage partitioned under the dedicated `bbt_core` schema. All tables enforce **`FORCE ROW LEVEL SECURITY`** using the unprivileged `bbt_app` database role (`NOSUPERUSER NOBYPASSRLS`). Connection pooling is multiplexed through PgBouncer (`?pgbouncer=true`) to eliminate connection exhaustion during traffic spikes.
 * **Dual Hash-Chained Audit Ledger**: Implements an immutable audit trail (`bbt_core.audit_events`) where every state transition, access grant, and remediation attestation is cryptographically bound using two concurrent hash chains:
@@ -130,13 +207,13 @@ The structural relationship, protocols, and security boundaries across the three
 
 | Interface Channel | Source Tier | Destination Tier | Transport Protocol | Authentication & Payload Contract |
 | :--- | :--- | :--- | :--- | :--- |
-| **Client API Calls** | Tier 1 (Browser) | Tier 2 (Next.js API) | HTTPS (TLS 1.3) | `__Host-bbt-session` Cookie (`SameSite=Lax`, `Secure`, `HttpOnly`) or Turnstile Token; JSON payloads (Class A metadata + Class B/C armored ciphertext). |
+| **Client API Calls** | Tier 1 (Browser) | Tier 2 (NestJS API; Next.js API in Rev 1.2) | HTTPS (TLS 1.3) | `__Host-bbt-session` Cookie (as built: `caulvyn_session`, §0.1) (`SameSite=Lax`, `Secure`, `HttpOnly`) or Turnstile Token; JSON payloads (Class A metadata + Class B/C armored ciphertext). |
 | **Direct Attachment Upload** | Tier 1 (Browser) | Tier 3 (Cloudflare R2) | HTTPS (TLS 1.3) | Pre-signed S3 `PUT` URL with `If-None-Match: *`; binary RFC 9580 SEIPDv2 encrypted ciphertext. |
 | **Direct Attachment Download**| Tier 1 (Browser) | Tier 3 (Cloudflare R2) | HTTPS (TLS 1.3) | Pre-signed S3 `GET` URL (15-minute lease expiry); streaming binary ciphertext decrypted locally in browser. |
-| **Database Queries & Pools** | Tier 2 (Next.js API) | Tier 3 (Neon DB) | TLS 1.3 TCP (Port 6543)| Prisma ORM 5.x connection via PgBouncer as unprivileged `bbt_app` role; queries execute within parameterized SQL transactions. |
-| **Commit Attestation Query** | Tier 2 (Next.js API) | External (GitHub API)| HTTPS (TLS 1.3) | GitHub App / PAT Bearer token; queries `GET /repos/{owner}/{repo}/compare/{branch}...{sha}` to confirm commit existence and branch ancestry. |
-| **Transactional Email Alerts**| Tier 2 (Next.js API) | External (Resend API)| HTTPS (TLS 1.3) | Resend API Bearer Token; dispatches JSON containing Class A metadata only (zero vulnerability body). |
-| **Hourly Cron Invocation** | External (GitHub GHA)| Tier 2 (Next.js API) | HTTPS (TLS 1.3) | HTTP `POST /api/v1/internal/cron/sla-check` with `X-Cron-Timestamp` and `X-Cron-Signature: sha256=<64-hex-hmac>` (`FR-5.4`). |
+| **Database Queries & Pools** | Tier 2 (NestJS API; Next.js API in Rev 1.2) | Tier 3 (Neon DB) | TLS 1.3 TCP (Port 6543)| Prisma ORM 6.19 (as built; 5.x in Rev 1.2) connection via PgBouncer as unprivileged `bbt_app` role; queries execute within parameterized SQL transactions. |
+| **Commit Attestation Query** | Tier 2 (NestJS API; Next.js API in Rev 1.2) | External (GitHub API)| HTTPS (TLS 1.3) | GitHub App / PAT Bearer token; queries `GET /repos/{owner}/{repo}/compare/{branch}...{sha}` to confirm commit existence and branch ancestry. |
+| **Transactional Email Alerts**| Tier 2 (NestJS API; Next.js API in Rev 1.2) | External (Resend API)| HTTPS (TLS 1.3) | Resend API Bearer Token; dispatches JSON containing Class A metadata only (zero vulnerability body). |
+| **Hourly Cron Invocation** | External (GitHub GHA)| Tier 2 (NestJS API; Next.js API in Rev 1.2) | HTTPS (TLS 1.3) | HTTP `POST /api/cron/lifecycle-evaluate` with `X-Cron-Timestamp` and `X-Cron-Signature: sha256=<64-hex-hmac>` (`FR-5.4`). |
 
 ---
 
@@ -165,7 +242,7 @@ The Level 0 Context Diagram models BugBountyTrack as a unified central process (
    - *Inflows to Storage*: Direct streaming encrypted binary ciphertext uploads (`PUT`) via presigned URLs issued to researchers.
    - *Outflows to System / Browser*: Direct streaming encrypted binary ciphertext downloads (`GET`) via presigned URLs issued to authorized defenders; attachment storage health and lease reclamation confirmations.
 6. **E6: Scheduled Job Runner (GitHub Actions Automation)**
-   - *Inflows to System*: Scheduled hourly HTTP `POST /api/v1/internal/cron/sla-check` triggers authenticated via HMAC-SHA256 request signatures (`X-Cron-Signature: sha256=<64-hex-hmac>`) initiating claim-lease cleanup, overdue clarification timeouts, and storage reclamation (`FR-5.4`).
+   - *Inflows to System*: Scheduled hourly HTTP `POST /api/cron/lifecycle-evaluate` triggers authenticated via HMAC-SHA256 request signatures (`X-Cron-Signature: sha256=<64-hex-hmac>`) initiating claim-lease cleanup, overdue clarification timeouts, and storage reclamation (`FR-5.4`).
    - *Outflows to Scheduler*: Structured JSON execution summary containing processed count, reclaimed bytes, and backlog status (`has_more_backlog`).
 
 ---

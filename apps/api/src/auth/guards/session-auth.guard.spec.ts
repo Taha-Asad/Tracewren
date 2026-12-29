@@ -1,3 +1,4 @@
+import { addSessionGraphContexts } from '../../../test/setup/session-graph-mock.js';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -17,6 +18,7 @@ describe('SessionAuthGuard', () => {
         delete: vi.fn().mockResolvedValue({}),
       },
     };
+    addSessionGraphContexts(mockPrisma);
     guard = new SessionAuthGuard(reflector, mockPrisma);
   });
 
@@ -133,8 +135,9 @@ describe('SessionAuthGuard', () => {
 
     const result = await guard.canActivate(mockContext);
     expect(result).toBe(true);
-    expect(mockReq.user).toBe(validSession.user);
-    expect(mockReq.session).toBe(validSession);
+    expect(mockReq.user).toEqual(validSession.user);
+    expect(mockReq.session).toEqual({ id: validSession.id, expiresAt: validSession.expiresAt });
+    expect((mockReq.session as any).user).toBeUndefined();
     expect(mockReq.organization.slug).toBe('acme-cyber');
   });
 
@@ -161,7 +164,7 @@ describe('SessionAuthGuard', () => {
 
     const result = await guard.canActivate(mockContext);
     expect(result).toBe(true);
-    expect(mockReq.user).toBe(validSession.user);
+    expect(mockReq.user).toEqual(validSession.user);
   });
 
   it('should swallow error in lazy cleanup if session deletion fails', async () => {
@@ -189,6 +192,22 @@ describe('SessionAuthGuard', () => {
     await expect(guard.canActivate(mockContext)).rejects.toThrow(
       new UnauthorizedException('Session token has expired. Please re-authenticate.'),
     );
+  });
+
+  it('reads tenant tables only inside user/tenant RLS context, never through a session join', async () => {
+    vi.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+    mockPrisma.session.findUnique.mockResolvedValue({
+      id: 's1',
+      userId: '00000000-0000-4000-8000-0000000000a9',
+      expiresAt: new Date(Date.now() + 60_000),
+      user: { id: 'u1', memberships: [{ organizationId: 'org-a', status: 'ACTIVE', organization: { id: 'org-a', slug: 'a' } }], assignedPrograms: [] },
+    });
+    const req: any = { headers: { authorization: 'Bearer t' }, cookies: {} };
+    await guard.canActivate({ getHandler: () => {}, getClass: () => {}, switchToHttp: () => ({ getRequest: () => req }) } as any);
+    expect(mockPrisma.session.findUnique).toHaveBeenCalledWith({ where: { tokenHash: expect.any(String) } });
+    expect(mockPrisma.withUserContext).toHaveBeenCalledWith('00000000-0000-4000-8000-0000000000a9', expect.any(Function));
+    expect(mockPrisma.withTenantContext).toHaveBeenCalledWith('org-a', expect.any(Function));
+    expect(req.user.memberships[0].organization.slug).toBe('a');
   });
 
   it('should not attach activeMembership if requestedOrgId does not match any user membership', async () => {

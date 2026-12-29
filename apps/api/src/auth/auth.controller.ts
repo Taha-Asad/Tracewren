@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Headers,
+  HttpException,
   HttpCode,
   HttpStatus,
   Ip,
@@ -12,10 +13,13 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service.js';
 import { RegisterWorkspaceDto } from './dto/register-workspace.dto.js';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
 import { CompleteOnboardingDto } from './dto/complete-onboarding.dto.js';
+import { EnrollTotpDto } from './dto/enroll-totp.dto.js';
+import { StepUpMfaDto } from './dto/step-up-mfa.dto.js';
 import { VerifyDomainDto } from './dto/verify-domain.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { Public } from './decorators/public.decorator.js';
@@ -37,6 +41,7 @@ export class AuthController {
    * assigns the creator as ORG_OWNER, and issues a 30-day session token.
    */
   @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('register-organization')
   @HttpCode(HttpStatus.CREATED)
   async registerOrganization(
@@ -70,6 +75,36 @@ export class AuthController {
     @Body() dto: CreateWorkspaceDto,
   ) {
     return this.authService.createWorkspaceForUser(user.id, dto);
+  }
+
+  /**
+   * Authenticated Endpoint: Enrolls and persists encrypted TOTP MFA at onboarding Step 2 (BYP-005).
+   */
+  @UseGuards(SessionAuthGuard)
+  @Post('enroll-totp')
+  @HttpCode(HttpStatus.OK)
+  async enrollTotp(
+    @CurrentUser() user: any,
+    @Body() dto: EnrollTotpDto,
+    @Req() req?: Request,
+  ) {
+    return this.authService.enrollTotp(user.id, dto, (req as any)?.session?.id);
+  }
+
+  /**
+   * Authenticated Endpoint (FR-1.3c): Verifies a fresh 6-digit TOTP code and refreshes the
+   * 10-minute step-up MFA window on the caller's active session.
+   */
+  @UseGuards(SessionAuthGuard)
+  @Post('mfa/step-up')
+  @HttpCode(HttpStatus.OK)
+  async verifyStepUpMfa(
+    @CurrentUser() user: any,
+    @Req() req: Request,
+    @Body() dto: StepUpMfaDto,
+  ) {
+    const sessionId = (req as any).session?.id as string | undefined;
+    return this.authService.verifyStepUpMfa(user.id, sessionId, dto.totpCode);
   }
 
   /**
@@ -111,7 +146,18 @@ export class AuthController {
     @Ip() ipAddress: string,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.authService.login(dto, userAgent, ipAddress);
+    let result: Awaited<ReturnType<AuthService['login']>>;
+    try {
+      result = await this.authService.login(dto, userAgent, ipAddress);
+    } catch (error) {
+      if (error instanceof HttpException) {
+        const body = error.getResponse();
+        if (typeof body === 'object' && body !== null && 'retryAfterSeconds' in body) {
+          res.setHeader('Retry-After', String((body as { retryAfterSeconds: number }).retryAfterSeconds));
+        }
+      }
+      throw error;
+    }
 
     if ('token' in result) {
       res.cookie('caulvyn_session', result.token, {
@@ -136,15 +182,27 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const rawToken =
-      (req.headers?.authorization?.replace('Bearer ', '') as string) ||
-      (req as any).cookies?.caulvyn_session;
+    const authHeader = req.headers?.authorization;
+    const bearerToken =
+      typeof authHeader === 'string' && /^bearer\s+/i.test(authHeader)
+        ? authHeader.replace(/^bearer\s+/i, '').trim()
+        : '';
+    const cookieToken =
+      typeof (req as any).cookies?.caulvyn_session === 'string'
+        ? (req as any).cookies.caulvyn_session.trim()
+        : '';
+    const rawToken = bearerToken || cookieToken;
 
     if (rawToken) {
       await this.authService.logout(rawToken);
     }
 
-    res.clearCookie('caulvyn_session', { path: '/' });
+    res.clearCookie('caulvyn_session', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+    });
     return { success: true, message: 'Logged out successfully.' };
   }
 
@@ -167,10 +225,11 @@ export class AuthController {
   async checkOrgAdminClearance(
     @CurrentUser() user: any,
     @CurrentOrganization() org: any,
+    @Req() req?: any,
   ) {
     return {
       authorized: true,
-      role: (user as any).activeMembership?.role,
+      role: req?.activeMembership?.role ?? (user as any)?.activeMembership?.role,
       organization: org?.name,
       message: 'Clearance verified for organization management and privileged operations.',
     };

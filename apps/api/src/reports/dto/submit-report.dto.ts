@@ -1,4 +1,4 @@
-import { IsEnum, IsNotEmpty, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
+import { IsEnum, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Length, Matches, MaxLength, Min } from 'class-validator';
 import { OperationalLabel } from '@prisma/client';
 
 export class SubmitReportDto {
@@ -9,6 +9,15 @@ export class SubmitReportDto {
   @IsUUID('4', { message: 'programId must be a valid UUIDv4' })
   @IsNotEmpty()
   programId!: string;
+
+  @IsString()
+  @IsNotEmpty({ message: 'submissionSessionToken is required' })
+  @MaxLength(128)
+  submissionSessionToken!: string;
+
+  @IsInt({ message: 'recipientSetVersion must be a positive integer' })
+  @Min(1)
+  recipientSetVersion!: number;
 
   @IsString()
   @IsNotEmpty()
@@ -39,6 +48,11 @@ export class SubmitReportDto {
   @IsString()
   @Matches(/^CVSS:3\.1\//, { message: "cvssVector must start with 'CVSS:3.1/'" })
   cvssVector?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20000)
+  guestPublicKey?: string;
 
   @IsOptional()
   @IsUUID('4')

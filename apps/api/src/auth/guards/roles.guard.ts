@@ -31,33 +31,35 @@ export class RolesGuard implements CanActivate {
       throw new UnauthorizedException('Authentication required before evaluating role permissions.');
     }
 
-    // Determine target organization from header, route param, or query
-    const targetOrgIdentifier =
-      request.headers['x-organization-id'] ||
-      request.params?.orgId ||
-      request.params?.orgSlug ||
-      request.query?.orgId;
+    // Route params take precedence over headers; reject conflicting identifiers (header smuggling protection)
+    const paramOrg = request.params?.orgId || request.params?.orgSlug;
+    const headerOrg = request.headers?.['x-organization-id'];
+    const queryOrg = request.query?.orgId;
 
-    if (!targetOrgIdentifier) {
-      // If user is ORG_OWNER in any organization, check if that satisfies
-      const hasRoleInAny = user.memberships.some((m: any) => requiredRoles.includes(m.role));
-      if (hasRoleInAny) {
-        return true;
-      }
+    if (paramOrg && headerOrg && paramOrg !== headerOrg) {
+      throw new ForbiddenException('Conflicting organization scope in route parameter and header.');
+    }
+
+    const targetOrgIdentifier = paramOrg || headerOrg || queryOrg;
+
+    if (!targetOrgIdentifier || typeof targetOrgIdentifier !== 'string') {
       throw new ForbiddenException(
         'Missing organization scope context (x-organization-id) for role authorization.',
       );
     }
 
-    // Match membership for target organization
-    const membership = user.memberships.find(
+    const memberships = Array.isArray(user.memberships) ? user.memberships : [];
+
+    // Match ACTIVE membership for target organization
+    const membership = memberships.find(
       (m: any) =>
-        m.organizationId === targetOrgIdentifier ||
-        m.organization?.slug === targetOrgIdentifier,
+        (!m.status || m.status === 'ACTIVE') &&
+        (m.organizationId === targetOrgIdentifier ||
+          m.organization?.slug === targetOrgIdentifier),
     );
 
     if (!membership) {
-      throw new ForbiddenException('You are not a member of the requested organization.');
+      throw new ForbiddenException('You are not an active member of the requested organization.');
     }
 
     const hasPermission = requiredRoles.includes(membership.role);

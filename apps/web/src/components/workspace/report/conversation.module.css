@@ -1,0 +1,14 @@
+.conversation { display: grid; gap: var(--space-4); } .conversation > :global(.u-seg) { justify-self: start; }
+/* The two lanes look different on purpose: the team's side is ruled, tinted and dashed. */
+.lane { border: 1px solid var(--c-line); border-radius: var(--radius-lg); background: var(--c-white); overflow: hidden; }
+.lane[data-lane="team"] { border: 1px dashed var(--c-lineStrong); background: var(--c-tint2); }
+.readers { display: flex; align-items: flex-start; gap: 12px; padding: 16px 24px; border-bottom: 1px solid var(--c-line); } .readers h2 { font-size: var(--type-h4); line-height: 1.3; } .readers p { margin-top: 2px; font-size: var(--type-small); color: var(--c-inkSoft); } .readers > svg { color: var(--c-slate); }
+.lane[data-lane="team"] .readers { background: var(--c-deep); color: var(--c-onDeep); border: 0; } .lane[data-lane="team"] .readers :is(p, svg) { color: var(--c-onDeepSoft); }
+.body { display: grid; gap: var(--space-4); padding: 20px 24px; }
+.transcript { max-width: 76ch; }
+.day { display: flex; align-items: center; gap: 12px; margin: 12px 0; font-size: var(--type-caption); color: var(--c-inkSoft); } .day::after { content: ""; flex: 1; border-top: 1px solid var(--c-line); } .lane[data-lane="team"] .day::after { border-color: var(--c-lineStrong); }
+.message { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 16px; padding: 12px 0 4px; } .message[data-same] { padding-top: 4px; }
+.message header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; } .message strong { font-weight: 600; } .message header span, .message time { font-size: var(--type-caption); color: var(--c-inkSoft); } .message time { grid-column: 2; font-variant-numeric: tabular-nums; line-height: 1.8; } .message > div { grid-column: 1; min-width: 0; }
+.message[data-same] > :is(time, div) { grid-row: 1; }
+.compose { display: grid; gap: 12px; padding: 20px 24px; border-top: 1px solid var(--c-line); } .lane[data-lane="team"] .compose { border-color: var(--c-lineStrong); }
+@media (max-width: 640px) { .conversation > :global(.u-seg) { width: 100%; } .conversation > :global(.u-seg) > * { flex: 1; padding-inline: 8px; } .readers, .body, .compose { padding-inline: 16px; } }

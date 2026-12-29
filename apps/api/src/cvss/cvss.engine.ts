@@ -126,7 +126,11 @@ export function parseCvssVector(vec: string): CvssMetrics {
       throw new Error(`Malformed metric segment (missing ':'): '${seg}'`);
     }
 
-    const [rawK, rawV] = seg.split(':', 2);
+    const parts = seg.split(':');
+    if (parts.length !== 2) {
+      throw new Error(`Malformed metric segment (unexpected ':'): '${seg}'`);
+    }
+    const [rawK, rawV] = parts;
     const k = rawK.trim() as keyof CvssMetrics;
     const v = rawV.trim();
 
@@ -135,7 +139,7 @@ export function parseCvssVector(vec: string): CvssMetrics {
     }
     seenKeys.add(k);
 
-    if (!(k in ALLOWED_VALUES)) {
+    if (!Object.prototype.hasOwnProperty.call(ALLOWED_VALUES, k)) {
       throw new Error(`Unknown metric key: '${k}'`);
     }
 

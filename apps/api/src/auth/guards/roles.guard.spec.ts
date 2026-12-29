@@ -47,7 +47,7 @@ describe('RolesGuard & ProgramRolesGuard (RBAC)', () => {
       );
     });
 
-    it('should permit when targetOrgIdentifier is omitted but user possesses required role in any organization', () => {
+    it('should reject when targetOrgIdentifier is omitted even if user possesses required role in another organization (fail-closed)', () => {
       vi.spyOn(reflector, 'getAllAndOverride').mockReturnValue([MembershipRole.ORG_OWNER]);
 
       const mockRequest: any = {
@@ -57,6 +57,7 @@ describe('RolesGuard & ProgramRolesGuard (RBAC)', () => {
             {
               organizationId: 'org-1',
               role: MembershipRole.ORG_OWNER,
+              status: 'ACTIVE',
               organization: { id: 'org-1' },
             },
           ],
@@ -71,7 +72,7 @@ describe('RolesGuard & ProgramRolesGuard (RBAC)', () => {
         switchToHttp: () => ({ getRequest: () => mockRequest }),
       };
 
-      expect(rolesGuard.canActivate(mockContext)).toBe(true);
+      expect(() => rolesGuard.canActivate(mockContext)).toThrow(ForbiddenException);
     });
 
     it('should throw ForbiddenException when targetOrgIdentifier is omitted and user does not have required role anywhere', () => {
@@ -263,7 +264,7 @@ describe('RolesGuard & ProgramRolesGuard (RBAC)', () => {
   });
 
   describe('ProgramRolesGuard (Program/Triage-Level RBAC)', () => {
-    it('should permit access when no program roles are required on endpoint', () => {
+    it('should permit access when no program roles are required on endpoint', async () => {
       vi.spyOn(reflector, 'getAllAndOverride').mockReturnValue(undefined);
 
       const mockContext: any = {
@@ -274,10 +275,10 @@ describe('RolesGuard & ProgramRolesGuard (RBAC)', () => {
         }),
       };
 
-      expect(programRolesGuard.canActivate(mockContext)).toBe(true);
+      await expect(programRolesGuard.canActivate(mockContext)).resolves.toBe(true);
     });
 
-    it('should throw UnauthorizedException if req.user is absent', () => {
+    it('should throw UnauthorizedException if req.user is absent', async () => {
       vi.spyOn(reflector, 'getAllAndOverride').mockReturnValue([ProgramDefenderRole.LEAD_TRIAGER]);
 
       const mockContext: any = {
@@ -288,12 +289,12 @@ describe('RolesGuard & ProgramRolesGuard (RBAC)', () => {
         }),
       };
 
-      expect(() => programRolesGuard.canActivate(mockContext)).toThrow(
+      await expect(programRolesGuard.canActivate(mockContext)).rejects.toThrow(
         new UnauthorizedException('Authentication required before evaluating program roles.'),
       );
     });
 
-    it('should throw ForbiddenException if target program identifier is omitted', () => {
+    it('should throw ForbiddenException if target program identifier is omitted', async () => {
       vi.spyOn(reflector, 'getAllAndOverride').mockReturnValue([ProgramDefenderRole.LEAD_TRIAGER]);
 
       const mockRequest: any = {
@@ -307,10 +308,10 @@ describe('RolesGuard & ProgramRolesGuard (RBAC)', () => {
         switchToHttp: () => ({ getRequest: () => mockRequest }),
       };
 
-      expect(() => programRolesGuard.canActivate(mockContext)).toThrow(ForbiddenException);
+      await expect(programRolesGuard.canActivate(mockContext)).rejects.toThrow(ForbiddenException);
     });
 
-    it('should permit access when user has LEAD_TRIAGER role on program', () => {
+    it('should permit access when user has LEAD_TRIAGER role on program', async () => {
       vi.spyOn(reflector, 'getAllAndOverride').mockReturnValue([
         ProgramDefenderRole.LEAD_TRIAGER,
         ProgramDefenderRole.TRIAGER,
@@ -323,6 +324,7 @@ describe('RolesGuard & ProgramRolesGuard (RBAC)', () => {
             {
               programId: 'prog-1',
               role: ProgramDefenderRole.LEAD_TRIAGER,
+              isActive: true,
               program: { id: 'prog-1', slug: 'acme-vdp' },
             },
           ],
@@ -336,14 +338,22 @@ describe('RolesGuard & ProgramRolesGuard (RBAC)', () => {
         switchToHttp: () => ({ getRequest: () => mockRequest }),
       };
 
-      expect(programRolesGuard.canActivate(mockContext)).toBe(true);
+      await expect(programRolesGuard.canActivate(mockContext)).resolves.toBe(true);
       expect(mockRequest.activeProgramAssignment.role).toBe(ProgramDefenderRole.LEAD_TRIAGER);
     });
 
-    it('should allow ORG_OWNER or ORG_ADMIN to inherit program access when not explicitly assigned', () => {
+    it('should allow ORG_OWNER or ORG_ADMIN to inherit program access ONLY when program ownership in org is verified', async () => {
       vi.spyOn(reflector, 'getAllAndOverride').mockReturnValue([ProgramDefenderRole.LEAD_TRIAGER]);
 
-      const mockRequest: any = {
+      const mockPrisma: any = {
+        program: {
+          findFirst: vi.fn().mockResolvedValueOnce({ id: 'owned-prog-id' }).mockResolvedValueOnce(null),
+        },
+      };
+      mockPrisma.withTenantContext = vi.fn(async (_orgId: string, fn: (tx: any) => Promise<any>) => fn(mockPrisma));
+      const dbGuard = new ProgramRolesGuard(reflector, mockPrisma);
+
+      const mockRequestOwned: any = {
         user: {
           id: 'u1',
           assignedPrograms: [],
@@ -351,23 +361,38 @@ describe('RolesGuard & ProgramRolesGuard (RBAC)', () => {
             {
               organizationId: 'org-1',
               role: MembershipRole.ORG_OWNER,
+              status: 'ACTIVE',
             },
           ],
         },
         organization: { id: 'org-1' },
-        headers: { 'x-program-id': 'unassigned-prog-id' },
+        headers: { 'x-program-id': 'owned-prog-id' },
       };
 
-      const mockContext: any = {
+      const mockContextOwned: any = {
         getHandler: () => {},
         getClass: () => {},
-        switchToHttp: () => ({ getRequest: () => mockRequest }),
+        switchToHttp: () => ({ getRequest: () => mockRequestOwned }),
       };
 
-      expect(programRolesGuard.canActivate(mockContext)).toBe(true);
+      await expect(dbGuard.canActivate(mockContextOwned)).resolves.toBe(true);
+      expect(mockRequestOwned.activeProgramAssignment.role).toBe(ProgramDefenderRole.LEAD_TRIAGER);
+
+      // Cross-tenant program NOT owned by org-1 must be rejected
+      const mockRequestForeign: any = {
+        user: mockRequestOwned.user,
+        organization: { id: 'org-1' },
+        headers: { 'x-program-id': 'foreign-tenant-prog-id' },
+      };
+      const mockContextForeign: any = {
+        getHandler: () => {},
+        getClass: () => {},
+        switchToHttp: () => ({ getRequest: () => mockRequestForeign }),
+      };
+      await expect(dbGuard.canActivate(mockContextForeign)).rejects.toThrow(ForbiddenException);
     });
 
-    it('should reject with ForbiddenException if defender role is insufficient (e.g. REMEDIATOR attempting triage review)', () => {
+    it('should reject with ForbiddenException if defender role is insufficient (e.g. REMEDIATOR attempting triage review)', async () => {
       vi.spyOn(reflector, 'getAllAndOverride').mockReturnValue([ProgramDefenderRole.LEAD_TRIAGER]);
 
       const mockRequest: any = {
@@ -377,6 +402,7 @@ describe('RolesGuard & ProgramRolesGuard (RBAC)', () => {
             {
               programId: 'prog-1',
               role: ProgramDefenderRole.REMEDIATOR,
+              isActive: true,
             },
           ],
           memberships: [],
@@ -390,10 +416,10 @@ describe('RolesGuard & ProgramRolesGuard (RBAC)', () => {
         switchToHttp: () => ({ getRequest: () => mockRequest }),
       };
 
-      expect(() => programRolesGuard.canActivate(mockContext)).toThrow(ForbiddenException);
+      await expect(programRolesGuard.canActivate(mockContext)).rejects.toThrow(ForbiddenException);
     });
 
-    it('should reject with ForbiddenException when user is neither assigned nor org owner/admin', () => {
+    it('should reject with ForbiddenException when user is neither assigned nor org owner/admin', async () => {
       vi.spyOn(reflector, 'getAllAndOverride').mockReturnValue([ProgramDefenderRole.LEAD_TRIAGER]);
 
       const mockRequest: any = {
@@ -404,6 +430,7 @@ describe('RolesGuard & ProgramRolesGuard (RBAC)', () => {
             {
               organizationId: 'org-1',
               role: MembershipRole.ORG_DEFENDER,
+              status: 'ACTIVE',
             },
           ],
         },
@@ -417,10 +444,10 @@ describe('RolesGuard & ProgramRolesGuard (RBAC)', () => {
         switchToHttp: () => ({ getRequest: () => mockRequest }),
       };
 
-      expect(() => programRolesGuard.canActivate(mockContext)).toThrow(ForbiddenException);
+      await expect(programRolesGuard.canActivate(mockContext)).rejects.toThrow(ForbiddenException);
     });
 
-    it('should resolve target program by slug from params.programSlug and match program.slug', () => {
+    it('should resolve target program by slug from params.programSlug and match program.slug', async () => {
       vi.spyOn(reflector, 'getAllAndOverride').mockReturnValue([ProgramDefenderRole.TRIAGER]);
 
       const mockRequest: any = {
@@ -430,6 +457,7 @@ describe('RolesGuard & ProgramRolesGuard (RBAC)', () => {
             {
               programId: 'prog-uuid-1',
               role: ProgramDefenderRole.TRIAGER,
+              isActive: true,
               program: { id: 'prog-uuid-1', slug: 'vdp-public' },
             },
           ],
@@ -444,11 +472,11 @@ describe('RolesGuard & ProgramRolesGuard (RBAC)', () => {
         switchToHttp: () => ({ getRequest: () => mockRequest }),
       };
 
-      expect(programRolesGuard.canActivate(mockContext)).toBe(true);
+      await expect(programRolesGuard.canActivate(mockContext)).resolves.toBe(true);
       expect(mockRequest.activeProgramAssignment.role).toBe(ProgramDefenderRole.TRIAGER);
     });
 
-    it('should resolve target program from params.programId and query.programId', () => {
+    it('should resolve target program from params.programId and query.programId', async () => {
       vi.spyOn(reflector, 'getAllAndOverride').mockReturnValue([ProgramDefenderRole.TRIAGER]);
 
       const mockRequestParams: any = {
@@ -458,6 +486,7 @@ describe('RolesGuard & ProgramRolesGuard (RBAC)', () => {
             {
               programId: 'prog-1',
               role: ProgramDefenderRole.TRIAGER,
+              isActive: true,
               program: { id: 'prog-1', slug: 'vdp-1' },
             },
           ],
@@ -470,7 +499,7 @@ describe('RolesGuard & ProgramRolesGuard (RBAC)', () => {
         getClass: () => {},
         switchToHttp: () => ({ getRequest: () => mockRequestParams }),
       };
-      expect(programRolesGuard.canActivate(mockContextParams)).toBe(true);
+      await expect(programRolesGuard.canActivate(mockContextParams)).resolves.toBe(true);
 
       const mockRequestQuery: any = {
         user: {
@@ -479,6 +508,7 @@ describe('RolesGuard & ProgramRolesGuard (RBAC)', () => {
             {
               programId: 'prog-1',
               role: ProgramDefenderRole.TRIAGER,
+              isActive: true,
               program: { id: 'prog-1', slug: 'vdp-1' },
             },
           ],
@@ -492,13 +522,13 @@ describe('RolesGuard & ProgramRolesGuard (RBAC)', () => {
         getClass: () => {},
         switchToHttp: () => ({ getRequest: () => mockRequestQuery }),
       };
-      expect(programRolesGuard.canActivate(mockContextQuery)).toBe(true);
+      await expect(programRolesGuard.canActivate(mockContextQuery)).resolves.toBe(true);
     });
 
-    it('should inherit program access for ORG_ADMIN via x-organization-id header or when orgId is undefined', () => {
+    it('should reject ORG_ADMIN inheritance when orgId is omitted or program ownership is unverified (cross-tenant fail-closed)', async () => {
       vi.spyOn(reflector, 'getAllAndOverride').mockReturnValue([ProgramDefenderRole.LEAD_TRIAGER]);
 
-      // Via x-organization-id header with ORG_ADMIN
+      // Without prisma or verified request.program ownership, must fail closed
       const mockRequestHeader: any = {
         user: {
           id: 'u1',
@@ -507,6 +537,7 @@ describe('RolesGuard & ProgramRolesGuard (RBAC)', () => {
             {
               organizationId: 'org-99',
               role: MembershipRole.ORG_ADMIN,
+              status: 'ACTIVE',
             },
           ],
         },
@@ -522,9 +553,9 @@ describe('RolesGuard & ProgramRolesGuard (RBAC)', () => {
         switchToHttp: () => ({ getRequest: () => mockRequestHeader }),
       };
 
-      expect(programRolesGuard.canActivate(mockContextHeader)).toBe(true);
+      await expect(programRolesGuard.canActivate(mockContextHeader)).rejects.toThrow(ForbiddenException);
 
-      // When orgId is undefined (!orgId branch)
+      // When orgId is undefined, must also fail closed
       const mockRequestNoOrg: any = {
         user: {
           id: 'u1',
@@ -533,6 +564,7 @@ describe('RolesGuard & ProgramRolesGuard (RBAC)', () => {
             {
               organizationId: 'any-org',
               role: MembershipRole.ORG_ADMIN,
+              status: 'ACTIVE',
             },
           ],
         },
@@ -547,7 +579,7 @@ describe('RolesGuard & ProgramRolesGuard (RBAC)', () => {
         switchToHttp: () => ({ getRequest: () => mockRequestNoOrg }),
       };
 
-      expect(programRolesGuard.canActivate(mockContextNoOrg)).toBe(true);
+      await expect(programRolesGuard.canActivate(mockContextNoOrg)).rejects.toThrow(ForbiddenException);
     });
   });
 });

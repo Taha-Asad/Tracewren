@@ -1,0 +1,69 @@
+/* A program's page: a navy opening, a bar with its parts, the parts with a column beside them, and the thanks over the full width. */
+
+/* The opening. Quiet buttons and small text take night colours here, in both themes. */
+.hero { position: relative; isolation: isolate; overflow: hidden; background: var(--c-night); color: var(--c-nightLine); --c-ink: var(--c-nightLine); --c-white: var(--c-nightCard); --c-tint2: var(--c-deep2); --c-lineStrong: var(--c-nightDim); }
+.heroIn { display: grid; justify-items: start; gap: 20px; padding-block: calc(var(--header) + clamp(20px, 3vw, 44px)) clamp(36px, 5vw, 76px); }
+.crumbs a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--c-nightSoft); font-size: var(--type-small); font-weight: 500; text-decoration: none; } .crumbs a:hover { color: var(--c-nightLine); text-decoration: underline; text-underline-offset: 5px; }
+.title { display: grid; gap: 20px; max-width: 100%; } .title h1 { max-width: 15ch; font-size: clamp(2.375rem, 1.5rem + 4vw, 5rem); line-height: 1.02; letter-spacing: -0.04em; text-wrap: balance; overflow-wrap: anywhere; } .title h1[data-long] { max-width: 22ch; font-size: clamp(1.875rem, 1.4rem + 2vw, 3.25rem); letter-spacing: -0.035em; }
+.mark { width: 56px; height: 56px; fill: var(--c-accent); }
+.owner { display: flex; align-items: flex-start; gap: 10px; max-width: 46ch; font-size: var(--type-lead); line-height: 1.5; color: var(--c-nightSoft); } .owner svg { margin-top: 5px; color: var(--c-accent); }
+.acts { margin-top: 12px; }
+.board { display: none; }
+/* The company's own picture. It fades into the navy before it reaches the words, so they stay readable on any picture. */
+.banner { display: block; width: 100%; height: clamp(190px, 34vw, 360px); margin-top: var(--header); object-fit: cover; mask-image: linear-gradient(#000 60%, transparent); }
+.hero[data-banner] .heroIn { padding-top: 8px; }
+@media (min-width: 1200px) {
+  .mark { display: none; }
+  .heroIn > :not(.crumbs) { max-width: 58%; }
+  .hero[data-banner] .heroIn { padding-top: calc(var(--header) + clamp(20px, 3vw, 44px)); } .hero[data-banner] .heroIn > :not(.crumbs) { max-width: 50%; }
+  .banner { position: absolute; z-index: -1; inset: 0 0 0 auto; width: 56%; height: 100%; margin: 0; mask-image: linear-gradient(90deg, transparent 10%, #000 56%); }
+  .board { position: absolute; z-index: -1; inset: 0 0 0 auto; display: block; width: 62%; height: 100%; mask-image: linear-gradient(90deg, transparent 6%, #000 62%); }
+  .board rect { fill: var(--c-nightLine); fill-opacity: 0.025; } .board [data-dim="1"] { fill-opacity: 0.045; } .board [data-dim="2"] { fill-opacity: 0.07; } .board [data-dim="3"] { fill-opacity: 0.1; }
+  .board [data-lit] { fill: var(--c-accent); fill-opacity: 1; animation: lit 520ms var(--ease-out) backwards; }
+}
+@keyframes lit { from { fill: var(--c-nightLine); fill-opacity: 0.1; } }
+@media (prefers-reduced-motion: reduce) { .board [data-lit] { animation: none; } }
+
+/* The parts of the page. Under the floating header it closes the gap above itself once it sticks. */
+.bar { position: sticky; top: 64px; z-index: 40; background: var(--c-white); box-shadow: inset 0 -1px 0 var(--c-line); }
+.bar > div { position: relative; display: flex; gap: clamp(20px, 2.6vw, 40px); overflow-x: auto; scrollbar-width: none; } .bar > div::-webkit-scrollbar { display: none; }
+.bar a { position: relative; flex: none; display: inline-flex; align-items: center; min-height: 58px; color: var(--c-inkSoft); font-size: var(--type-ui); font-weight: 500; text-decoration: none; transition: color var(--t-state); } .bar a:hover { color: var(--c-ink); } .bar a:focus-visible { outline-offset: -4px; }
+.bar a::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--c-accent); transform: scaleX(0); transition: transform var(--t-page) var(--ease-out); } .bar [aria-current] { color: var(--c-ink); font-weight: 600; } .bar [aria-current]::after { transform: scaleX(1); }
+@media (min-width: 961px) { .bar { top: var(--header); } .bar[data-stuck]::before { content: ""; position: absolute; inset: auto 0 100%; height: var(--header); background: var(--c-white); } .bar [data-narrow] { display: none; } }
+
+/* The same parts as a list beside a long text */
+@media (min-width: 961px) {
+  .bar[data-side] { top: calc(var(--header) + 28px); z-index: 1; margin-top: clamp(48px, 5vw, 80px); background: none; box-shadow: none; } .bar[data-side]::before { content: none; }
+  .bar[data-side] > div { flex-direction: column; gap: 0; max-height: calc(100vh - var(--header) - 60px); padding: 0; overflow: hidden auto; box-shadow: inset 2px 0 0 var(--c-line); }
+  .bar[data-side] a { min-height: 44px; padding: 9px 12px 9px 20px; line-height: 1.35; } .bar[data-side] a::after { inset: 6px auto 6px 0; width: 3px; height: auto; border-radius: 0 3px 3px 0; transform: scaleY(0); } .bar[data-side] [aria-current]::after { transform: scaleY(1); }
+}
+
+.body { padding-block: clamp(32px, 4vw, 64px) clamp(56px, 6vw, 96px); } /* On top of the room the site keeps for its header: the section bar. */
+.body section[id] { scroll-margin-top: 86px; } @media (max-width: 960px) { .body section[id] { scroll-margin-top: 54px; } }
+.body h2 { font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem); line-height: 1.15; letter-spacing: -0.03em; text-wrap: balance; }
+.note { margin-bottom: 28px; } @media (max-width: 640px) { .note > :global(.u-note) { flex-wrap: wrap; } .note :global(.u-note-body) { flex-basis: 70%; } .note :global(.u-note > .u-btn) { flex: 1 0 100%; margin-block: 4px 0; } }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); align-items: start; gap: clamp(36px, 4vw, 64px); } .parts { display: grid; gap: clamp(44px, 5vw, 76px); min-width: 0; }
+.parts > section { display: grid; gap: 20px; min-width: 0; } .prose { max-width: 72ch; } .prose > p + p { margin-top: 12px; } .terms { font-weight: 600; text-underline-offset: 4px; }
+
+/* What may be tested, and beside it what may not: one surface, two halves */
+.scope { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: var(--radius-card); background: var(--c-white); box-shadow: var(--shadow-card); } .scope > div { min-width: 0; padding: clamp(20px, 2.2vw, 32px); } .scope > div + div { border-left: 1px solid var(--c-line); }
+.scope h3 { font-size: var(--type-ui-lg); } .scope p { margin-top: 12px; }
+.scope ul { margin: 10px 0 0; padding: 0; list-style: none; } .scope li { display: flex; align-items: center; gap: 14px; min-height: 52px; padding-block: 10px; font-size: var(--type-ui); overflow-wrap: anywhere; } .scope li + li { border-top: 1px solid var(--c-line); } .scope svg { flex: none; color: var(--c-good); } .scope [data-no] svg { color: var(--c-bad); }
+
+/* Time limits: a table at every width. The line under a fix is as long as its share of the longest one. */
+.limits { width: 100%; border-collapse: separate; border-spacing: 0; border-radius: var(--radius-card); overflow: hidden; background: var(--c-white); box-shadow: var(--shadow-card); font-variant-numeric: tabular-nums; }
+.limits :is(th, td) { padding: 16px 12px; border-top: 1px solid var(--c-line); text-align: left; white-space: nowrap; } .limits :is(th, td):first-child { padding-left: clamp(16px, 2.2vw, 32px); } .limits :is(th, td):last-child { padding-right: clamp(16px, 2.2vw, 32px); } .limits thead th { border-top: 0; padding-block: 14px; font-size: var(--type-caption); font-weight: 500; color: var(--c-inkSoft); background: var(--c-tint2); } .limits td { font-weight: 600; }
+.length { display: none; }
+@media (min-width: 720px) { .limits td:last-child { width: 46%; } .fix { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); align-items: center; gap: 12px; } .length { display: block; height: 6px; border-radius: 3px; } }
+
+/* Beside the parts: whom to ask, and how to check the key */
+.aside { position: sticky; top: calc(var(--header) + 58px + 28px); display: grid; min-width: 0; padding-inline: clamp(20px, 2vw, 32px); border-radius: var(--radius-card); background: var(--c-white); box-shadow: var(--shadow-card); } .aside > section { display: grid; gap: 14px; min-width: 0; padding-block: clamp(22px, 2vw, 32px); } .aside > section + section { border-top: 1px solid var(--c-line); } .aside h2 { font-size: 1.375rem; letter-spacing: -0.02em; }
+.address { justify-self: start; display: inline-flex; flex-wrap: wrap; align-items: center; max-width: 100%; min-height: 44px; font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem); font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; color: var(--c-accentInk); text-decoration-thickness: 2px; text-underline-offset: 0.22em; overflow-wrap: anywhere; } .address:hover { color: var(--c-ink); }
+.never { display: flex; align-items: flex-start; gap: 12px; font-size: var(--type-small); line-height: 1.5; } .never svg { flex: none; margin-top: 2px; } .never a { font-weight: 600; text-underline-offset: 4px; }
+.thanks { margin-top: clamp(44px, 5vw, 76px); }
+
+@media (max-width: 1080px) { .columns { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1080px), (max-height: 800px) { .aside { position: static; } }
+@media (min-width: 700px) and (max-width: 1080px) { .aside { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; } .aside > section { align-content: start; } .aside > section + section { padding-left: 32px; border-top: 0; border-left: 1px solid var(--c-line); } }
+@media (max-width: 640px) { .scope { grid-template-columns: minmax(0, 1fr); } .scope > div + div { border-top: 1px solid var(--c-line); border-left: 0; } .acts > :global(.u-btn) { flex: 1 1 auto; padding-inline: 12px; } .acts > :global(.u-btn[data-kind="primary"]) { flex-basis: 100%; } }
+@media (max-width: 360px) { .limits :is(th, td) { padding-inline: 6px; } .limits :is(th, td):first-child { padding-left: 14px; } .limits :is(th, td):last-child { padding-right: 10px; } }

@@ -16,18 +16,20 @@ describe('CompleteOnboardingDto & VerifyDomainDto ValidationPipe Integration', (
       metatype: CompleteOnboardingDto,
     };
 
-    it('should accept valid payload with UUIDv4 organizationId', async () => {
+    it('should accept valid payload with UUIDv4 organizationId and reject client-supplied domainVerified', async () => {
       const payload = {
         organizationId: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d',
         domain: 'northstar.example',
-        domainVerified: true,
       };
 
       const transformed = await pipe.transform(payload, metadata);
       expect(transformed).toBeInstanceOf(CompleteOnboardingDto);
       expect(transformed.organizationId).toBe('9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d');
       expect(transformed.domain).toBe('northstar.example');
-      expect(transformed.domainVerified).toBe(true);
+
+      await expect(
+        pipe.transform({ ...payload, domainVerified: true }, metadata),
+      ).rejects.toThrow();
     });
 
     it('should reject non-UUID organizationId', async () => {

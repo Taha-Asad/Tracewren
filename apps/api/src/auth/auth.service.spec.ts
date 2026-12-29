@@ -1,49 +1,23 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { BadRequestException, ConflictException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
+import { generateTotpCode } from './totp.util.js';
+import { encryptTotpSecret } from './totp-encryption.js';
 import * as argon2 from 'argon2';
+import { createAuthServiceMockPrisma } from '../../test/setup/auth-service-mock.js';
 
 describe('AuthService', () => {
   let authService: AuthService;
   let mockPrisma: any;
 
   beforeEach(() => {
-    mockPrisma = {
-      user: {
-        findUnique: vi.fn(),
-        create: vi.fn(),
-      },
-      organization: {
-        findUnique: vi.fn(),
-        create: vi.fn(),
-        update: vi.fn(),
-      },
-      userMembership: {
-        findUnique: vi.fn(),
-        create: vi.fn(),
-      },
-      program: {
-        create: vi.fn(),
-      },
-      programDefender: {
-        create: vi.fn(),
-      },
-      organizationAuditHead: {
-        create: vi.fn(),
-      },
-      auditEvent: {
-        create: vi.fn(),
-      },
-      session: {
-        create: vi.fn(),
-        findUnique: vi.fn(),
-        deleteMany: vi.fn(),
-      },
-      $executeRawUnsafe: vi.fn().mockResolvedValue(1),
-      $transaction: vi.fn(async (cb) => cb(mockPrisma)),
-    };
-
+    vi.stubEnv('TOTP_ENCRYPTION_KEY', Buffer.alloc(32, 7).toString('base64'));
+    mockPrisma = createAuthServiceMockPrisma();
     authService = new AuthService(mockPrisma);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   describe('registerWorkspace', () => {
@@ -83,6 +57,8 @@ describe('AuthService', () => {
         fullName: 'Sarah Chen',
         email: 'sarah@acme.com',
         password: 'SuperSecretPassphrase123!',
+        totpSecret: 'JBSWY3DPEHPK3PXP',
+        totpCode: generateTotpCode('JBSWY3DPEHPK3PXP'),
         agreedToTerms: true,
       });
 
@@ -91,6 +67,10 @@ describe('AuthService', () => {
       expect(result.memberships[0].role).toBe('ORG_OWNER');
       expect(result.memberships[0].organizationSlug).toBe('acme-cyber');
       expect(result.token).toHaveLength(64); // 32 bytes hex
+      expect(mockPrisma.user.create.mock.calls[0][0].data.totpSecretCipher)
+        .toMatch(/^v1\./);
+      expect(mockPrisma.user.create.mock.calls[0][0].data.totpSecretCipher)
+        .not.toBe('JBSWY3DPEHPK3PXP');
       expect(mockPrisma.$transaction).toHaveBeenCalledWith(
         expect.any(Function),
         expect.objectContaining({ maxWait: 10000, timeout: 25000 }),
@@ -128,10 +108,25 @@ describe('AuthService', () => {
         organizationSlug: 'alias-org',
         email: 'alex@acme.com',
         password: 'Passphrase123!',
+        totpSecret: 'JBSWY3DPEHPK3PXP',
+        totpCode: generateTotpCode('JBSWY3DPEHPK3PXP'),
       });
 
       expect(result.success).toBe(true);
       expect(result.memberships[0].organizationName).toBe('Alias Org');
+    });
+
+    it('rejects registration when the owner TOTP code is invalid', async () => {
+      await expect(authService.registerWorkspace({
+        orgName: 'Acme Cyber',
+        slug: 'acme-cyber',
+        email: 'sarah@acme.com',
+        password: 'Password123!',
+        totpSecret: 'JBSWY3DPEHPK3PXP',
+        totpCode: '000000',
+      })).rejects.toThrow(BadRequestException);
+
+      expect(mockPrisma.user.create).not.toHaveBeenCalled();
     });
 
     it('should throw BadRequestException if orgName is missing or too short', async () => {
@@ -277,6 +272,10 @@ describe('AuthService', () => {
       });
 
       expect(result.success).toBe(true);
+      expect(mockPrisma.$executeRawUnsafe).toHaveBeenCalledWith(
+        'DELETE FROM bbt_core.auth_login_attempt_buckets WHERE key_hash = $1',
+        expect.any(String),
+      );
       if ('token' in result) {
         expect(result.user.email).toBe('sarah@acme.com');
         expect(result.memberships[0].role).toBe('ORG_OWNER');
@@ -305,6 +304,81 @@ describe('AuthService', () => {
       ).rejects.toThrow(UnauthorizedException);
     });
 
+    it.each([
+      { label: 'account', accountAttempts: 6, ipAttempts: 1, expectedRetry: 417 },
+      { label: 'IP', accountAttempts: 1, ipAttempts: 21, expectedRetry: 732 },
+    ])('returns HTTP 429 with the database-calculated Retry-After when the $label limit is exceeded', async ({
+      accountAttempts,
+      ipAttempts,
+      expectedRetry,
+    }) => {
+      const passwordHash = await argon2.hash('ActualPassword123!', { type: argon2.argon2id });
+      mockPrisma.user.findUnique.mockResolvedValue({
+        id: 'user-uuid-1',
+        email: 'sarah@acme.com',
+        passwordHash,
+        mfaEnabled: false,
+      });
+      mockPrisma.$queryRawUnsafe
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ attempt_count: accountAttempts, retry_after_seconds: 417 }])
+        .mockResolvedValueOnce([{ attempt_count: ipAttempts, retry_after_seconds: 732 }]);
+
+      let caught: unknown;
+      try {
+        await authService.login({ email: 'sarah@acme.com', password: 'WrongPassword!' }, undefined, '192.0.2.10');
+      } catch (error) {
+        caught = error;
+      }
+
+      expect(caught).toBeInstanceOf(HttpException);
+      expect((caught as HttpException).getStatus()).toBe(429);
+      expect((caught as HttpException).getResponse()).toMatchObject({ retryAfterSeconds: expectedRetry });
+      const upsertCalls = mockPrisma.$queryRawUnsafe.mock.calls.filter(
+        ([sql]: [string]) => sql.includes('INSERT INTO bbt_core.auth_login_attempt_buckets'),
+      );
+      expect(upsertCalls).toHaveLength(2);
+      expect(upsertCalls[0][0]).toContain('ON CONFLICT');
+      expect(upsertCalls[0][0]).toContain('RETURNING attempt_count');
+    });
+
+    it('blocks login with HTTP 429 BEFORE checking credentials when account or IP bucket is already at limit', async () => {
+      const passwordHash = await argon2.hash('ActualPassword123!', { type: argon2.argon2id });
+      mockPrisma.user.findUnique.mockResolvedValue({
+        id: 'user-uuid-1',
+        email: 'sarah@acme.com',
+        passwordHash,
+        mfaEnabled: false,
+        fullName: 'Sarah Chen',
+        avatarUrl: null,
+        createdAt: new Date(),
+        memberships: [],
+        assignedPrograms: [],
+      });
+      mockPrisma.$queryRawUnsafe.mockImplementation(async (query: string, accountHash: string) => {
+        if (query.includes('FROM bbt_core.auth_login_attempt_buckets')) {
+          return [{ key_hash: accountHash, attempt_count: 5, retry_after_seconds: 512 }];
+        }
+        return [{ attempt_count: 1, retry_after_seconds: 900 }];
+      });
+
+      let caught: unknown;
+      try {
+        await authService.login(
+          { email: 'sarah@acme.com', password: 'ActualPassword123!' },
+          undefined,
+          '192.0.2.10',
+        );
+      } catch (error) {
+        caught = error;
+      }
+
+      expect(caught).toBeInstanceOf(HttpException);
+      expect((caught as HttpException).getStatus()).toBe(429);
+      expect((caught as HttpException).getResponse()).toMatchObject({ retryAfterSeconds: 512 });
+      expect(mockPrisma.user.findUnique).not.toHaveBeenCalled();
+    });
+
     it('should reject with UnauthorizedException and execute dummy hash on non-existent email', async () => {
       mockPrisma.user.findUnique.mockResolvedValue(null);
 
@@ -325,7 +399,7 @@ describe('AuthService', () => {
         email: 'sarah@acme.com',
         passwordHash,
         mfaEnabled: true,
-        totpSecretCipher: 'enc_secret_key',
+        totpSecretCipher: encryptTotpSecret('JBSWY3DPEHPK3PXP'),
         memberships: [],
         assignedPrograms: [],
       });
@@ -336,6 +410,10 @@ describe('AuthService', () => {
       });
 
       expect(result.success).toBe(false);
+      const insertCalls = mockPrisma.$queryRawUnsafe.mock.calls.filter(
+        ([sql]: [string]) => sql.includes('INSERT INTO bbt_core.auth_login_attempt_buckets'),
+      );
+      expect(insertCalls).toHaveLength(0);
       if ('mfaRequired' in result) {
         expect(result.mfaRequired).toBe(true);
       }
@@ -344,13 +422,15 @@ describe('AuthService', () => {
     it('should authenticate successfully when mfaEnabled is true and a valid 6-digit TOTP code is provided', async () => {
       const plainPassword = 'MfaPassword123!';
       const passwordHash = await argon2.hash(plainPassword, { type: argon2.argon2id });
+      const base32Secret = 'JBSWY3DPEHPK3PXP';
+      const validCode = generateTotpCode(base32Secret);
 
       mockPrisma.user.findUnique.mockResolvedValue({
         id: 'user-uuid-1',
         email: 'sarah@acme.com',
         passwordHash,
         mfaEnabled: true,
-        totpSecretCipher: 'cipher_secret',
+        totpSecretCipher: encryptTotpSecret(base32Secret),
         fullName: 'Sarah Chen',
         avatarUrl: null,
         createdAt: new Date(),
@@ -361,13 +441,92 @@ describe('AuthService', () => {
       const result = await authService.login({
         email: 'sarah@acme.com',
         password: plainPassword,
-        totpCode: '123456',
+        totpCode: validCode,
       });
 
       expect(result.success).toBe(true);
       if ('token' in result) {
         expect(result.token).toBeDefined();
       }
+    });
+
+    it('should reject authenticator-only login because TOTP is a second factor', async () => {
+      const passwordHash = await argon2.hash('MfaPassword123!', { type: argon2.argon2id });
+      const base32Secret = 'JBSWY3DPEHPK3PXP';
+
+      mockPrisma.user.findUnique.mockResolvedValue({
+        id: 'user-uuid-1',
+        email: 'sarah@acme.com',
+        passwordHash,
+        mfaEnabled: true,
+        totpSecretCipher: base32Secret,
+        fullName: 'Sarah Chen',
+        avatarUrl: null,
+        createdAt: new Date(),
+        memberships: [],
+        assignedPrograms: [],
+      });
+
+      await expect(
+        authService.login({
+          email: 'sarah@acme.com',
+          totpCode: generateTotpCode(base32Secret),
+        }),
+      ).rejects.toThrow(new UnauthorizedException('Password is required.'));
+    });
+
+    it('should reject with UnauthorizedException when TOTP code does not match the secret', async () => {
+      const plainPassword = 'MfaPassword123!';
+      const passwordHash = await argon2.hash(plainPassword, { type: argon2.argon2id });
+
+      mockPrisma.user.findUnique.mockResolvedValue({
+        id: 'user-uuid-1',
+        email: 'sarah@acme.com',
+        passwordHash,
+        mfaEnabled: true,
+        totpSecretCipher: encryptTotpSecret('JBSWY3DPEHPK3PXP'),
+        memberships: [],
+        assignedPrograms: [],
+      });
+
+      await expect(
+        authService.login({
+          email: 'sarah@acme.com',
+          password: plainPassword,
+          totpCode: '000000',
+        }),
+      ).rejects.toThrow(new UnauthorizedException('Invalid 6-digit TOTP authenticator code.'));
+    });
+
+    it('rejects a replayed TOTP counter when the atomic compare-and-set updates no row', async () => {
+      const passwordHash = await argon2.hash('MfaPassword123!', { type: argon2.argon2id });
+      const secret = 'JBSWY3DPEHPK3PXP';
+      mockPrisma.user.findUnique.mockResolvedValue({
+        id: 'user-uuid-1',
+        email: 'sarah@acme.com',
+        passwordHash,
+        mfaEnabled: true,
+        totpSecretCipher: encryptTotpSecret(secret),
+        memberships: [],
+        assignedPrograms: [],
+      });
+      mockPrisma.$executeRawUnsafe.mockImplementation(async (query: string) =>
+        query.includes('UPDATE bbt_core.users SET last_totp_counter') ? 0 : 1,
+      );
+
+      await expect(authService.login({
+        email: 'sarah@acme.com',
+        password: 'MfaPassword123!',
+        totpCode: generateTotpCode(secret),
+      })).rejects.toThrow(new UnauthorizedException('Invalid 6-digit TOTP authenticator code.'));
+
+      expect(mockPrisma.$executeRawUnsafe.mock.calls[0][0]).toContain(
+        'last_totp_counter IS NULL OR last_totp_counter < $1',
+      );
+      const replayUpserts = mockPrisma.$queryRawUnsafe.mock.calls.filter(
+        ([sql]: [string]) => sql.includes('INSERT INTO bbt_core.auth_login_attempt_buckets'),
+      );
+      expect(replayUpserts).toHaveLength(2);
     });
 
     it('should reject with UnauthorizedException when TOTP code format is invalid', async () => {
@@ -379,7 +538,7 @@ describe('AuthService', () => {
         email: 'sarah@acme.com',
         passwordHash,
         mfaEnabled: true,
-        totpSecretCipher: 'cipher_secret',
+        totpSecretCipher: encryptTotpSecret('JBSWY3DPEHPK3PXP'),
         memberships: [],
         assignedPrograms: [],
       });
@@ -393,7 +552,7 @@ describe('AuthService', () => {
       ).rejects.toThrow(new UnauthorizedException('Invalid 6-digit TOTP authenticator code.'));
     });
 
-    it('should authenticate successfully when mfaEnabled is true and totpSecretCipher is null', async () => {
+    it('should reject login when MFA is enabled but the TOTP secret is missing', async () => {
       const plainPassword = 'MfaPassword123!';
       const passwordHash = await argon2.hash(plainPassword, { type: argon2.argon2id });
 
@@ -410,16 +569,52 @@ describe('AuthService', () => {
         assignedPrograms: [],
       });
 
-      const result = await authService.login({
+      await expect(
+        authService.login({
+          email: 'sarah@acme.com',
+          password: plainPassword,
+          totpCode: '123456',
+        }),
+      ).rejects.toThrow(new UnauthorizedException('Invalid 6-digit authenticator configuration.'));
+    });
+
+    it('should reject login when MFA is enabled but its stored TOTP envelope is invalid', async () => {
+      const plainPassword = 'MfaPassword123!';
+      const passwordHash = await argon2.hash(plainPassword, { type: argon2.argon2id });
+      mockPrisma.user.findUnique.mockResolvedValue({
+        id: 'user-uuid-1',
+        email: 'sarah@acme.com',
+        passwordHash,
+        mfaEnabled: true,
+        totpSecretCipher: 'vault_totp_placeholder',
+        memberships: [],
+        assignedPrograms: [],
+      });
+
+      await expect(authService.login({
         email: 'sarah@acme.com',
         password: plainPassword,
         totpCode: '123456',
+      })).rejects.toThrow(new UnauthorizedException('Invalid 6-digit authenticator configuration.'));
+    });
+
+    it('should reject authenticator-only login because TOTP is a second factor', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue({
+        id: 'user-uuid-1',
+        email: 'sarah@acme.com',
+        passwordHash: await argon2.hash('MfaPassword123!', { type: argon2.argon2id }),
+        mfaEnabled: true,
+        totpSecretCipher: 'JBSWY3DPEHPK3PXP',
+        fullName: 'Sarah Chen',
+        avatarUrl: null,
+        createdAt: new Date(),
+        memberships: [],
+        assignedPrograms: [],
       });
 
-      expect(result.success).toBe(true);
-      if ('token' in result) {
-        expect(result.token).toBeDefined();
-      }
+      await expect(
+        authService.login({ email: 'sarah@acme.com', totpCode: generateTotpCode('JBSWY3DPEHPK3PXP') }),
+      ).rejects.toThrow(new UnauthorizedException('Password is required.'));
     });
   });
 
@@ -614,114 +809,6 @@ describe('AuthService', () => {
           domain: 'registered.com',
         }),
       ).rejects.toThrow(ConflictException);
-    });
-  });
-
-  describe('completeOnboarding', () => {
-    it('should complete onboarding successfully for an organization owner', async () => {
-      const orgId = '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
-      const mockMembership = {
-        userId: 'u-1',
-        organizationId: orgId,
-        role: 'ORG_OWNER',
-        organization: { id: orgId, name: 'Acme', slug: 'acme' },
-      };
-      mockPrisma.userMembership.findUnique.mockResolvedValue(mockMembership);
-
-      const completedAt = new Date();
-      mockPrisma.organization.update.mockResolvedValue({
-        id: orgId,
-        name: 'Acme',
-        slug: 'acme',
-        domain: 'acme.com',
-        domainVerified: true,
-        onboardingCompletedAt: completedAt,
-      });
-
-      const result = await authService.completeOnboarding('u-1', {
-        organizationId: orgId,
-        domain: 'acme.com',
-        domainVerified: true,
-      });
-
-      expect(result.success).toBe(true);
-      expect(result.organization.onboardingCompletedAt).toBe(completedAt.toISOString());
-      expect(result.organization.domainVerified).toBe(true);
-      expect(mockPrisma.organization.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { id: orgId },
-          data: expect.objectContaining({
-            domain: 'acme.com',
-            domainVerified: true,
-          }),
-        }),
-      );
-    });
-
-    it('should throw ForbiddenException if user has no membership or insufficient role', async () => {
-      const orgId = '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
-      mockPrisma.userMembership.findUnique.mockResolvedValueOnce(null);
-
-      await expect(
-        authService.completeOnboarding('u-ghost', {
-          organizationId: orgId,
-        }),
-      ).rejects.toThrow(ForbiddenException);
-
-      mockPrisma.userMembership.findUnique.mockResolvedValueOnce({
-        userId: 'u-guest',
-        organizationId: orgId,
-        role: 'ORG_MEMBER',
-      });
-
-      await expect(
-        authService.completeOnboarding('u-guest', {
-          organizationId: orgId,
-        }),
-      ).rejects.toThrow(ForbiddenException);
-    });
-  });
-
-  describe('verifyDomain', () => {
-    it('should confirm domain challenge and update organization domainVerified to true', async () => {
-      const orgId = '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
-      mockPrisma.userMembership.findUnique.mockResolvedValue({
-        userId: 'u-1',
-        organizationId: orgId,
-        role: 'ORG_OWNER',
-      });
-      mockPrisma.organization.update.mockResolvedValue({
-        id: orgId,
-        domain: 'acme-corp.com',
-        domainVerified: true,
-      });
-
-      const result = await authService.verifyDomain('u-1', {
-        organizationId: orgId,
-        domain: 'ACME-CORP.COM  ',
-      });
-
-      expect(result.verified).toBe(true);
-      expect(result.domain).toBe('acme-corp.com');
-      expect(mockPrisma.organization.update).toHaveBeenCalledWith({
-        where: { id: orgId },
-        data: {
-          domain: 'acme-corp.com',
-          domainVerified: true,
-        },
-      });
-    });
-
-    it('should throw ForbiddenException if user is not an owner or admin', async () => {
-      const orgId = '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
-      mockPrisma.userMembership.findUnique.mockResolvedValue(null);
-
-      await expect(
-        authService.verifyDomain('u-ghost', {
-          organizationId: orgId,
-          domain: 'acme.com',
-        }),
-      ).rejects.toThrow(ForbiddenException);
     });
   });
 });

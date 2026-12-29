@@ -1,0 +1,75 @@
+# Hourly lifecycle scheduler trigger (SRS FR-5.4 / Section 2.6; DEC-028).
+# Signs POST /api/cron/lifecycle-evaluate with X-Cron-Timestamp + X-Cron-Signature
+# (HMAC-SHA256 over "<timestamp>.<raw body>") and, while the API reports has_more_backlog,
+# chains up to 10 follow-up runs through workflow_dispatch.
+#
+# Repository configuration:
+#   secret   CRON_HMAC_SECRET     same value as the API's CRON_HMAC_SECRET (at least 32 bytes)
+#   variable LIFECYCLE_API_URL    public API origin, e.g. https://api.example.com (no trailing slash)
+name: lifecycle-cron
+
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch:
+    inputs:
+      chain:
+        description: 'Follow-up run number (0 for a manual run; set automatically when draining backlog)'
+        required: false
+        default: '0'
+
+permissions:
+  contents: read
+  actions: write # only to dispatch the follow-up run
+
+concurrency:
+  group: lifecycle-cron
+  cancel-in-progress: false
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Call the lifecycle endpoint
+        id: call
+        env:
+          CRON_HMAC_SECRET: ${{ secrets.CRON_HMAC_SECRET }}
+          LIFECYCLE_API_URL: ${{ vars.LIFECYCLE_API_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CRON_HMAC_SECRET}" ] || [ -z "${LIFECYCLE_API_URL}" ]; then
+            echo "::error::CRON_HMAC_SECRET secret and LIFECYCLE_API_URL variable must both be configured."
+            exit 1
+          fi
+          body='{}'
+          ts="$(date +%s)"
+          # The secret is read from the environment inside node, never placed on a command line.
+          sig="$(BODY="$body" TS="$ts" node -e '
+            const c = require("node:crypto");
+            const h = c.createHmac("sha256", process.env.CRON_HMAC_SECRET);
+            h.update(process.env.TS + "." + process.env.BODY);
+            process.stdout.write("sha256=" + h.digest("hex"));
+          ')"
+          response="$(curl -sS --fail-with-body --max-time 20 \
+            -X POST "${LIFECYCLE_API_URL}/api/cron/lifecycle-evaluate" \
+            -H 'Content-Type: application/json' \
+            -H "X-Cron-Timestamp: ${ts}" \
+            -H "X-Cron-Signature: ${sig}" \
+            --data-raw "$body")"
+          echo "$response" | jq '{status, batches, deadlines_applied, r2_deleted, r2_failed, has_more_backlog, has_more_deadline_backlog, has_more_r2_backlog, has_more_purge_backlog}'
+          echo "has_more_backlog=$(echo "$response" | jq -r '.has_more_backlog == true')" >> "$GITHUB_OUTPUT"
+
+      - name: Chain a follow-up run while backlog remains
+        if: steps.call.outputs.has_more_backlog == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHAIN: ${{ github.event.inputs.chain || '0' }}
+        run: |
+          set -euo pipefail
+          case "$CHAIN" in ''|*[!0-9]*) echo "::error::chain input must be a non-negative integer"; exit 1 ;; esac
+          if [ "$CHAIN" -ge 10 ]; then
+            echo "::warning::Backlog remains after 10 chained runs; the next hourly run continues."
+            exit 0
+          fi
+          gh workflow run lifecycle-cron.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f chain="$((CHAIN + 1))"

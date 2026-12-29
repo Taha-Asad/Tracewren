@@ -7,11 +7,12 @@ export default defineConfig({
   test: {
     globals: true,
     root: './',
-    include: ['**/*.spec.ts'],
+    include: ['**/*.spec.ts', '../web/src/**/*.spec.ts'],
+    setupFiles: ['./test/setup/no-live-smtp.ts'],
     coverage: {
       provider: 'v8',
-      include: ['src/auth/**/*.ts'],
-      exclude: ['**/*.spec.ts', 'src/auth/**/*.dto.ts'],
+      include: ['src/**/*.ts'],
+      exclude: ['**/*.spec.ts'],
     },
   },
 });
