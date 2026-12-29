@@ -10,7 +10,7 @@
 | **Department** | Department of Software Engineering Technology |
 | **Milestone Period** | **Week 7** — Live Working Prototype Milestone Gate (Mid-Term Evaluation) |
 | **Verified Repository Baseline** | Branch `feat/pro-01-merge` (commits `d3a6133`, `81fa1a9`, `06cf4c7`, `50d4534` on `2026-12-29`) |
-| **Official Submissions Drive** | *(Upload Week 7 folder to Google Drive and paste share link here prior to final portal submission)* |
+| **Official Submissions Drive** | [View Week 7 Submissions Folder (Google Drive)](https://drive.google.com/drive/folders/1PXQI3vvQTDJ8lfKz2-3ZdqtnnogIvQBF) |
 
 ---
 
@@ -69,6 +69,7 @@
 
 ### Verification & Submission Reference
 - **Git Repository & Branch**: `https://github.com/Taha-Asad/Tracewren` — branch `feat/pro-01-merge` (HEAD `50d4534`)
+- **Google Drive Submissions Folder**: [https://drive.google.com/drive/folders/1PXQI3vvQTDJ8lfKz2-3ZdqtnnogIvQBF](https://drive.google.com/drive/folders/1PXQI3vvQTDJ8lfKz2-3ZdqtnnogIvQBF)
 - **Week 7 Mid-Term Progress Report**: `university submissions/week-7/week-07-live-working-prototype-milestone-gate.md`
 - **Weekly Progress Summary**: `university submissions/week-7/PROGRESS_REPORT.md`
 - **Mid-Term Slide Deck**: `university submissions/week-7/BugBountyTrack_MidTerm_Presentation.pptx` & `BugBountyTrack_MidTerm_Presentation.html`
