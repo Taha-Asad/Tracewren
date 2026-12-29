@@ -71,12 +71,12 @@ export class ResearcherController {
 
   @Get('programs/:slug')
   getProgram(@Param('slug') slug: string, @CurrentUser('id') userId: string) {
-    return this.researcher.getProgram(userId, slug);
+    return this.researcher.getPage(userId, slug);
   }
 
   @Get('programs/:slug/banner')
   async getBanner(@Param('slug') slug: string, @CurrentUser('id') userId: string, @Res({ passthrough: true }) res: Response) {
-    const program = await this.researcher.getProgram(userId, slug);
+    const program = await this.researcher.getPage(userId, slug);
     return sendBanner(res, await this.banners.read(program.organizationId, program.id), 'private');
   }
 

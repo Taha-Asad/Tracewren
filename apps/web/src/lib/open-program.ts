@@ -10,7 +10,7 @@ const read = async (path: string): Promise<PublicProgram | null> => {
   return data?.id ? data : null;
 };
 
-/** Public programs are open to everyone; a private one only to the researchers it invited (FR-1.5b, G-27). */
+/** Public programs are open to everyone; a private one only to the researchers it invited and its own team (FR-1.5b, G-27). */
 export async function openProgram(slug: string): Promise<OpenProgram | null> {
   const id = encodeURIComponent(slug);
   const open = await read(`/api/v1/public/programs/${id}`);

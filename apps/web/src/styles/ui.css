@@ -65,6 +65,14 @@
 .u-note-body strong { font-size: var(--type-ui); }
 .u-note > .u-btn { align-self: center; margin-block: -6px; }
 
+/* A new password or passphrase, and what it still needs: an open ring until it is met, like the trace */
+.u-secret { display: grid; gap: 10px; }
+.u-needs { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; font-size: var(--type-small); line-height: 1.4; color: var(--c-inkSoft); }
+.u-needs li { display: inline-flex; align-items: center; gap: 8px; }
+.u-needs-mark { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid var(--c-slate); border-radius: 50%; color: var(--c-white); }
+.u-needs [data-met] { color: var(--c-ink); }
+.u-needs [data-met] .u-needs-mark { border-color: var(--c-good); background: var(--c-good); }
+
 /* Status: words with a small mark in front. The mark's shape differs as well as its colour. */
 .u-status { display: inline-flex; align-items: center; gap: 8px; font-size: var(--type-small); font-weight: 500; line-height: 1.4; color: var(--c-ink); }
 .u-status::before { content: ""; flex: none; width: 8px; height: 8px; border: 2px solid var(--c-slate); border-radius: 50%; }

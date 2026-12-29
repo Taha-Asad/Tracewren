@@ -11,7 +11,9 @@ async function register(p, email) {
     await o.go('/workspace/new'); await o.fill('Company or team', 'Northstar'); await o.fill('Program address', 'northstar'); await o.fill(/Your domain/, 'northstar.test'); await o.click('Continue');
     await o.fill('Full name (optional)', 'Olive Owner'); await o.fill('Work email', 'owner@northstar.test'); await o.fill('Password', 'short-pass'); await o.fill('Repeat password', 'short-pass'); await o.click('Continue');
     await o.see('Use at least 12 characters for the password.');
-    await o.fill('Password', PASS); await o.fill('Repeat password', PASS); await o.page.getByLabel(/may publish disclosure rules/).check(); await o.click('Continue');
+    const needs = async () => Object.fromEntries(await o.page.getByRole('list', { name: 'What it needs' }).locator('li').evaluateAll((all) => all.map((li) => [li.lastElementChild.firstChild.textContent, li.hasAttribute('data-met')])));
+    eq(await needs(), { '12 to 128 characters': false, 'Typed the same twice': true }); await o.shot('password-needs');
+    await o.fill('Password', PASS); eq(await needs(), { '12 to 128 characters': true, 'Typed the same twice': false }); await o.fill('Repeat password', PASS); eq(await needs(), { '12 to 128 characters': true, 'Typed the same twice': true }); await o.shot('password-needs-met'); await o.page.getByLabel(/may publish disclosure rules/).check(); await o.click('Continue');
     await o.see('Read and accept the documents to continue.');
     await o.page.getByLabel(/I have read and accept/).check(); await o.click('Continue');
     const secret = (await o.page.locator('code').first().innerText()).replace(/\s/g, ''); save({ owner: { email: 'owner@northstar.test', secret }, PASS, KEY });
@@ -54,6 +56,7 @@ async function register(p, email) {
     eq(sql(`select count(*) from program_banners b join programs p on p.id=b.program_id where p.slug='northstar'`), '0');
     await v.go('/safe-harbor'); await v.see(/helpful to the overall security of the Internet/);
   });
+  let team;
   const invite = async (email, role, program) => {
     await o.go('/workspace?view=people'); await o.click(/Add someone/);
     await o.fill('Email', email); await o.pick('Role', role); await o.pick('Program', program); await o.fill('Authenticator code', code('owner')); await o.page.getByRole('dialog').getByRole('button', { name: /Add to program|Invite researcher/ }).click();
@@ -61,7 +64,7 @@ async function register(p, email) {
   };
   await check('G-02', 'a teammate without an account joins from the invitation link', async () => {
     const url = await invite('dana@northstar.test', /^Triager/, 'Northstar Disclosure');
-    const d = await person('defender', { fresh: true }); await d.go(url); await d.see('Join Northstar.'); await d.shot('invite'); await d.link('Create an account'); await d.page.waitForURL(/register/);
+    const d = await person('defender', { fresh: true }); team = d; await d.go(url); await d.see('Join Northstar.'); await d.shot('invite'); await d.link('Create an account'); await d.page.waitForURL(/register/);
     eq(await d.page.getByLabel('Email').inputValue(), 'dana@northstar.test'); await d.fill('Name or handle (optional)', 'Dana Defender'); await register(d); await d.link('Continue');
     await d.click('Accept the invitation'); await d.page.waitForURL(/\/workspace/); await d.see('No reports yet.'); save({ defender: { email: 'dana@northstar.test' } });
     await d.go(url); await d.see('This invitation was already used.');
@@ -71,6 +74,21 @@ async function register(p, email) {
     await v.go('/programs/quiet-lab'); await v.see('Program not found.');
     const r = await person('researcher', { fresh: true }); await r.go(url); await r.see('Quiet lab invited you.'); await r.link('Create an account'); await r.page.waitForURL(/register/);
     await register(r); await r.link('Continue'); await r.click('Accept the invitation'); await r.page.waitForURL(/programs\/quiet-lab$/); await r.see('A private program'); await r.see('lab.northstar.test'); await r.shot('private-program');
+  });
+  await check('own program', 'someone signs in, opens their own program from the landing page and gets the team page; signed out it is the normal page', async () => {
+    const s = await person('signin', { fresh: true }), main = s.page.getByRole('main'); const submit = () => s.page.locator('form button[type=submit]').click();
+    const asks = async (p) => p.page.getByRole('main').locator('a[href$="/report"]').count();
+    await s.go('/auth/login'); await s.fill('Email', 'owner@northstar.test'); await s.page.getByLabel('Password').first().fill('not the password'); await submit(); await s.see('Could not sign you in');
+    await s.page.getByLabel('Password').first().fill(PASS); await submit(); await s.see('Enter your code.'); await s.fill('Six-digit code', code('owner')); await submit(); await s.page.waitForURL(/\/workspace/, { timeout: 15000 });
+    await s.go('/'); await main.locator('a[href="/programs/northstar"]').first().click(); await s.page.waitForURL(/programs\/northstar$/); await s.see('This is your own program.'); await main.getByRole('link', { name: 'Manage program' }).waitFor();
+    eq(await asks(s), 0); eq(await main.getByText(/Report a problem$|How reporting works|could be the first name|Send a report/).count(), 0); await s.shot('own-program');
+    for (const width of [390, 320]) { await s.page.setViewportSize({ width, height: 760 }); await s.page.waitForTimeout(350); eq(await s.page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1), false); await s.shot('own-program-' + width); } await s.page.setViewportSize({ width: 1440, height: 1000 });
+    await s.go('/programs/northstar/report'); await s.see('This is your own program.'); eq(await s.page.getByLabel('Title').count(), 0); await s.shot('own-report-form');
+    await s.go('/programs/quiet-lab'); await s.see('This is your own program.'); await s.see(/Only your team and the researchers you invited/); eq(await asks(s), 0); await s.shot('own-private-program');
+    await s.link('Manage program'); await s.page.waitForURL(/workspace\?view=programs/); await s.page.getByRole('heading', { name: /Quiet lab/ }).waitFor();
+    const d = team; await d.go('/programs/northstar'); await d.see('This is your own program.'); await d.page.getByRole('link', { name: 'Open in workspace' }).waitFor(); eq(await asks(d), 0);
+    await s.go('/programs/northstar'); await s.see('This is your own program.'); await s.click('Sign out'); await s.page.waitForURL((u) => u.pathname === '/'); await s.go('/programs/northstar'); await main.getByRole('link', { name: 'Report a problem' }).first().waitFor(); eq(await s.page.getByText('This is your own program.').count(), 0);
+    await s.go('/programs/quiet-lab'); await s.see('Program not found.');
   });
   await done();
 })();

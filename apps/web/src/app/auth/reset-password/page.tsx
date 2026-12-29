@@ -8,6 +8,8 @@ import { Figure } from "@/components/figures/Figure";
 import { AuthFrame } from "@/components/auth/AuthFrame";
 import { Note } from "@/components/ui/Bits";
 import { Button, ButtonLink } from "@/components/ui/Button";
+import { NewSecret } from "@/components/ui/NewSecret";
+import { secretNeeds } from "@/lib/secret-needs";
 import { confirmPasswordReset, requestPasswordReset } from "@/lib/account-api";
 
 function RequestForm() {
@@ -89,9 +91,10 @@ function ConfirmForm({ token }: { token: string }) {
     <form onSubmit={submit} noValidate>
       <Stack gap={18}>
         {error && <Note kind="bad" title={error} />}
-        <PasswordInput
+        <NewSecret
+          needs={secretNeeds(password, { max: 128, again: confirm })}
           label="New password"
-          description="At least 12 characters."
+          description="A short sentence works well."
           autoComplete="new-password"
           value={password}
           onChange={(e) => setPassword(e.currentTarget.value)}

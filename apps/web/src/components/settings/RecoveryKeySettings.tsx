@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { PasswordInput, Stack } from "@mantine/core";
 import { Note } from "@/components/ui/Bits";
+import { NewSecret } from "@/components/ui/NewSecret";
+import { secretNeeds } from "@/lib/secret-needs";
 import { Button } from "@/components/ui/Button";
 import type { ProgramItem } from "@/components/workspace/types";
 import { fetchServerPrograms } from "@/components/workspace/storage";
@@ -104,7 +106,7 @@ export function RecoveryKeySettings({ organizationId, isOwner, organizationName 
               Replace it if the recovery key file or its passphrase may be exposed, or when the people who held it leave. The new key
               covers {programs.length === 1 ? "your program" : `all ${programs.length} programs`}.
             </p>
-            <PasswordInput label="New recovery passphrase" description="At least 16 characters. Store it apart from the key file." value={passphrase} onChange={(e) => setPassphrase(e.currentTarget.value)} autoComplete="new-password" required />
+            <NewSecret needs={secretNeeds(passphrase, { min: 16, again: confirm })} label="New recovery passphrase" description="Store it apart from the key file." value={passphrase} onChange={(e) => setPassphrase(e.currentTarget.value)} autoComplete="new-password" required />
             <PasswordInput label="Confirm passphrase" value={confirm} onChange={(e) => setConfirm(e.currentTarget.value)} autoComplete="new-password" required />
             <div className="u-row">
               <Button type="submit" disabled={busy}>Make, test and download</Button>

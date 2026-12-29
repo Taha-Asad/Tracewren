@@ -2,6 +2,8 @@
 
 import { useState, type ReactNode } from "react";
 import { PasswordInput, Textarea, TextInput } from "@mantine/core";
+import { NewSecret } from "@/components/ui/NewSecret";
+import { secretNeeds } from "@/lib/secret-needs";
 import { Figure } from "@/components/figures/Figure";
 import frame from "@/components/auth/AuthFrame.module.css";
 import { AuthenticatorPairing } from "@/components/auth/AuthenticatorPairing";
@@ -128,14 +130,14 @@ export function PersonalKeyStep({ flow }: StepProps) {
   }
   return (
     <Step title="Make the key that opens reports." text="It is created in this browser and never leaves it unprotected. Pick a passphrase you do not use anywhere else." art={<Figure name="seal" width={400} />} problem={personalKeyError} actions={<><Button size="lg" icon="download" onClick={() => void handleGeneratePersonalKey()}>Create my key</Button><Back flow={flow} to={3} /></>}>
-      <PasswordInput label="Key passphrase" description="At least 12 characters. Four or more unrelated words is ideal." required value={personalPassphrase} onChange={(e) => setPersonalPassphrase(e.currentTarget.value)} autoComplete="new-password" />
+      <NewSecret needs={secretNeeds(personalPassphrase, { again: confirmPersonalPassphrase })} label="Key passphrase" description="Four or more unrelated words is ideal." required value={personalPassphrase} onChange={(e) => setPersonalPassphrase(e.currentTarget.value)} autoComplete="new-password" />
       <PasswordInput label="Repeat key passphrase" required value={confirmPersonalPassphrase} onChange={(e) => setConfirmPersonalPassphrase(e.currentTarget.value)} autoComplete="new-password" />
     </Step>
   );
 }
 
 export function RecoveryKeyStep({ flow }: StepProps) {
-  const { recoveryPassphrase, setRecoveryPassphrase, confirmRecoveryPassphrase, setConfirmRecoveryPassphrase, recoveryDownloaded, recoveryFingerprint, testPassphrase, setTestPassphrase, recoveryChallengePassed, recoveryError, handleDownloadRecoveryKey, handleRunRecoveryTest } = flow;
+  const { recoveryPassphrase, setRecoveryPassphrase, personalPassphrase, confirmRecoveryPassphrase, setConfirmRecoveryPassphrase, recoveryDownloaded, recoveryFingerprint, testPassphrase, setTestPassphrase, recoveryChallengePassed, recoveryError, handleDownloadRecoveryKey, handleRunRecoveryTest } = flow;
   if (recoveryChallengePassed) {
     return (
       <Step title="The recovery key works." text="Store the file offline, away from the people who hold everyday keys." art={<Figure name="recovery" width={400} />} actions={<><Next flow={flow} to={6} /><Back flow={flow} to={4} /></>}>
@@ -161,7 +163,7 @@ export function RecoveryKeyStep({ flow }: StepProps) {
         <PasswordInput label="Type the recovery passphrase again" required value={testPassphrase} onChange={(e) => setTestPassphrase(e.currentTarget.value)} autoComplete="off" />
       ) : (
         <>
-          <PasswordInput label="Recovery passphrase" description="At least 12 characters, and not your key passphrase." required value={recoveryPassphrase} onChange={(e) => setRecoveryPassphrase(e.currentTarget.value)} autoComplete="new-password" />
+          <NewSecret needs={secretNeeds(recoveryPassphrase, { unlike: personalPassphrase ? { value: personalPassphrase, name: "key passphrase" } : undefined, again: confirmRecoveryPassphrase })} label="Recovery passphrase" description="Not the one of your key." required value={recoveryPassphrase} onChange={(e) => setRecoveryPassphrase(e.currentTarget.value)} autoComplete="new-password" />
           <PasswordInput label="Repeat recovery passphrase" required value={confirmRecoveryPassphrase} onChange={(e) => setConfirmRecoveryPassphrase(e.currentTarget.value)} autoComplete="new-password" />
         </>
       )}

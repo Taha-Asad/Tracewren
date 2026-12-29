@@ -26,6 +26,7 @@ const { KEY, PASS } = state;
     await o.go('/workspace?view=people'); await o.page.getByRole('button', { name: /Remove Dana/ }).click(); await box(o).getByLabel('Authenticator code').fill(code('owner')); await o.shot('remove'); await box(o).getByRole('button', { name: 'Remove member' }).click(); await o.see(/Dana Defender was removed/, { timeout: 15000 });
     await o.page.getByRole('link', { name: 'Re-seal reports' }).waitFor();
     eq((await d.page.request.get(BASE + '/api/v1/reports/' + state.guestReport + '/attachments')).status() >= 401, true);
+    eq((await d.page.request.get(BASE + '/api/v1/hunter/programs/quiet-lab')).status(), 403);
   });
   const resealAll = async () => {
     await o.go('/settings#reseal'); await o.click('Unlock to re-seal'); await box(o).getByLabel('Key passphrase').fill(KEY); await box(o).getByRole('button', { name: 'Unlock' }).click(); await box(o).waitFor({ state: 'detached', timeout: 20000 });

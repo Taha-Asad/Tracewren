@@ -41,7 +41,7 @@
 .body { padding-block: clamp(32px, 4vw, 64px) clamp(56px, 6vw, 96px); } /* On top of the room the site keeps for its header: the section bar. */
 .body section[id] { scroll-margin-top: 86px; } @media (max-width: 960px) { .body section[id] { scroll-margin-top: 54px; } }
 .body h2 { font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem); line-height: 1.15; letter-spacing: -0.03em; text-wrap: balance; }
-.note { margin-bottom: 28px; }
+.note { margin-bottom: 28px; } @media (max-width: 640px) { .note > :global(.u-note) { flex-wrap: wrap; } .note :global(.u-note-body) { flex-basis: 70%; } .note :global(.u-note > .u-btn) { flex: 1 0 100%; margin-block: 4px 0; } }
 .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); align-items: start; gap: clamp(36px, 4vw, 64px); } .parts { display: grid; gap: clamp(44px, 5vw, 76px); min-width: 0; }
 .parts > section { display: grid; gap: 20px; min-width: 0; } .prose { max-width: 72ch; } .prose > p + p { margin-top: 12px; } .terms { font-weight: 600; text-underline-offset: 4px; }
 

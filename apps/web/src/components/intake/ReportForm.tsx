@@ -1,11 +1,14 @@
 "use client";
 
-import { Autocomplete, PasswordInput, Select, Textarea, TextInput } from "@mantine/core";
+import { Autocomplete, Select, Textarea, TextInput } from "@mantine/core";
 import Link from "next/link";
 import { Figure } from "@/components/figures/Figure";
 import { Note, Pairs, StatePanel } from "@/components/ui/Bits";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
+import { NewSecret } from "@/components/ui/NewSecret";
+import { teamHref } from "@/lib/own-team";
+import { secretNeeds } from "@/lib/secret-needs";
 import { withNext } from "@/lib/next-path";
 import { PROBLEM_KINDS } from "@/lib/report-words";
 import { TurnstileWidget } from "./TurnstileWidget";
@@ -36,6 +39,14 @@ export function ReportForm({ slug }: { slug: string }) {
   if (!program) return <ProgramMissing />;
   const here = `/programs/${encodeURIComponent(program.slug)}/report`;
   const team = program.organization?.name || program.name;
+
+  if (s.team) {
+    return (
+      <StatePanel as="h1" art={<Figure name="queue" width={260} />} title="This is your own program." actions={<><ButtonLink href={teamHref(s.team)}>Open reports</ButtonLink><ButtonLink kind="quiet" href={`/programs/${encodeURIComponent(program.slug)}`}>Program page</ButtonLink></>}>
+        Researchers report here. Members of {team} cannot report to their own organization.
+      </StatePanel>
+    );
+  }
 
   if (program.submissionsPaused && !s.submittedId) {
     return (
@@ -104,9 +115,10 @@ export function ReportForm({ slug }: { slug: string }) {
         </details>
 
         {!signedIn && (
-          <PasswordInput
+          <NewSecret
+            needs={secretNeeds(s.recoveryPassphrase)}
             label="Recovery passphrase"
-            description={s.hasPendingRetry ? "Locked while we retry, so your recovery file still matches." : "At least 12 characters. It opens the recovery file you get after sending."}
+            description={s.hasPendingRetry ? "Locked while we retry, so your recovery file still matches." : "It opens the recovery file you get after sending."}
             disabled={s.hasPendingRetry}
             required
             value={s.recoveryPassphrase}

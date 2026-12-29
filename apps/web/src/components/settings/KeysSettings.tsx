@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { PasswordInput, Stack } from "@mantine/core";
 import { Note } from "@/components/ui/Bits";
+import { NewSecret } from "@/components/ui/NewSecret";
+import { secretNeeds } from "@/lib/secret-needs";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { StepUpCodeInput } from "@/components/workspace/StepUpCodeInput";
 import { useOpenKey } from "@/components/workspace/key-session";
@@ -139,7 +141,7 @@ export function KeysSettings({ userName, userEmail, mfaEnabled, onRewrapNeeded }
         <form onSubmit={generate} noValidate>
           <Stack gap={18}>
             <p><strong>Make a new key</strong></p>
-            <PasswordInput label="Passphrase" description="At least 12 characters. It protects the private key file." value={passphrase} onChange={(e) => setPassphrase(e.currentTarget.value)} autoComplete="new-password" required />
+            <NewSecret needs={secretNeeds(passphrase, { again: confirm })} label="Passphrase" description="It protects the private key file." value={passphrase} onChange={(e) => setPassphrase(e.currentTarget.value)} autoComplete="new-password" required />
             <PasswordInput label="Confirm passphrase" value={confirm} onChange={(e) => setConfirm(e.currentTarget.value)} autoComplete="new-password" required />
             <div className="u-row">
               <Button type="submit" disabled={busy}>Make and download the key</Button>

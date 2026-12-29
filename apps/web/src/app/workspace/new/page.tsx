@@ -11,6 +11,8 @@ import { AuthenticatorPairing } from "@/components/auth/AuthenticatorPairing";
 import frame from "@/components/auth/AuthFrame.module.css";
 import { Note } from "@/components/ui/Bits";
 import { BRAND } from "@/lib/brand";
+import { NewSecret } from "@/components/ui/NewSecret";
+import { secretNeeds } from "@/lib/secret-needs";
 import { Button } from "@/components/ui/Button";
 import { ConsentCheck } from "@/components/legal/ConsentCheck";
 import { consentFields, needsConsent, useLegalVersions } from "@/lib/legal";
@@ -241,7 +243,7 @@ export default function CreateWorkspacePage() {
             <>
               <TextInput label="Full name (optional)" value={fullName} onChange={(e) => setFullName(e.currentTarget.value)} autoComplete="name" />
               <TextInput label="Work email" required type="email" value={email} onChange={(e) => setEmail(e.currentTarget.value)} autoComplete="email" />
-              <PasswordInput label="Password" description="At least 12 characters. A short sentence works well." required value={password} onChange={(e) => setPassword(e.currentTarget.value)} autoComplete="new-password" />
+              <NewSecret needs={secretNeeds(password, { max: 128, again: confirmPassword })} label="Password" description="A short sentence works well." required value={password} onChange={(e) => setPassword(e.currentTarget.value)} autoComplete="new-password" />
               <PasswordInput label="Repeat password" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.currentTarget.value)} autoComplete="new-password" />
               <Checkbox required checked={mayPublish} onChange={(e) => setMayPublish(e.currentTarget.checked)} label="I may publish disclosure rules for this organization." />
               <ConsentCheck versions={legal} checked={agreed} onChange={setAgreed} />

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createGuestRecoveryPackage, decryptGuestCredentialsArmored, encryptForRecipients, generateOpenPgpV6Keypair, parseProgramKeyringArmor } from "@/lib/openpgp-v6";
 import { openProgram } from "@/lib/open-program";
+import { ownTeam } from "@/lib/own-team";
+import type { Membership } from "@/components/workspace/types";
 import type { PublicProgram } from "@/lib/public-programs";
 import { useSignedInResearcher } from "@/lib/signed-in-researcher";
 
@@ -34,6 +36,8 @@ export function downloadJson(file: { name: string; text: string }) {
 export function useSubmission(slug: string) {
   const [program, setProgram] = useState<PublicProgram | null>(null);
   const [keyringPath, setKeyringPath] = useState("");
+  /** Set when the visitor belongs to the organization behind the program: the server would refuse their report. */
+  const [team, setTeam] = useState<Membership | null>(null);
   const [loading, setLoading] = useState(true);
 
   // UC-01: signed-in researchers submit with their registered key; everyone else uses the guest branch.
@@ -73,8 +77,10 @@ export function useSubmission(slug: string) {
   useEffect(() => {
     if (!slug) return;
     let live = true;
-    void openProgram(slug).then((found) => {
+    void openProgram(slug).then(async (found) => {
+      const own = found && (await ownTeam(found.program.organizationId));
       if (!live) return;
+      setTeam(own);
       if (found) {
         setProgram(found.program);
         setKeyringPath(found.keyringPath);
@@ -312,7 +318,7 @@ export function useSubmission(slug: string) {
   };
 
   return {
-    program, loading, researcher, signedIn,
+    team, program, loading, researcher, signedIn,
     reporterName, setReporterName, reporterEmail, setReporterEmail, targetAsset, setTargetAsset,
     operationalLabel, setOperationalLabel, title, setTitle, severity, chooseSeverity, cvssVector, setCvssVector,
     summary, setSummary, recoveryPassphrase, setRecoveryPassphrase,

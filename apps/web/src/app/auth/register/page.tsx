@@ -8,6 +8,8 @@ import { AuthFrame } from "@/components/auth/AuthFrame";
 import { AuthSteps } from "@/components/auth/AuthSteps";
 import { Note, Pairs } from "@/components/ui/Bits";
 import { Button, ButtonLink } from "@/components/ui/Button";
+import { NewSecret } from "@/components/ui/NewSecret";
+import { secretNeeds } from "@/lib/secret-needs";
 import { registerResearcher } from "@/lib/account-api";
 import { saveEncryptedKey } from "@/lib/key-vault";
 import { downloadTextFile } from "@/lib/settings-api";
@@ -88,7 +90,7 @@ export default function RegisterPage() {
             {problem}
             <TextInput label="Name or handle (optional)" value={fullName} onChange={(e) => setFullName(e.currentTarget.value)} autoComplete="nickname" maxLength={80} />
             <TextInput label="Email" type="email" value={email} onChange={(e) => setEmail(e.currentTarget.value)} autoComplete="email" required />
-            <PasswordInput label="Password" description="At least 12 characters. A short sentence works well." value={password} onChange={(e) => setPassword(e.currentTarget.value)} autoComplete="new-password" required />
+            <NewSecret needs={secretNeeds(password, { max: 128 })} label="Password" description="A short sentence works well." value={password} onChange={(e) => setPassword(e.currentTarget.value)} autoComplete="new-password" required />
             <ConsentCheck versions={legal} checked={agreed} onChange={setAgreed} />
             <Button type="submit" size="lg">Continue</Button>
             <ButtonLink href="/programs" size="lg" kind="quiet">Report without an account</ButtonLink>
@@ -104,7 +106,7 @@ export default function RegisterPage() {
       <form onSubmit={submit} noValidate>
         <Stack gap={18}>
           {problem}
-          <PasswordInput label="Key passphrase" description="At least 12 characters, and not your password." value={keyPassphrase} onChange={(e) => setKeyPassphrase(e.currentTarget.value)} autoComplete="new-password" required />
+          <NewSecret needs={secretNeeds(keyPassphrase, { unlike: { value: password, name: "password" }, again: keyConfirm })} label="Key passphrase" description="Four or more unrelated words is ideal." value={keyPassphrase} onChange={(e) => setKeyPassphrase(e.currentTarget.value)} autoComplete="new-password" required />
           <PasswordInput label="Confirm key passphrase" value={keyConfirm} onChange={(e) => setKeyConfirm(e.currentTarget.value)} autoComplete="new-password" required />
           <div className="u-row">
             <Button type="submit" size="lg" busy={busy} disabled={busy}>{busy ? "Making your key" : "Create account"}</Button>

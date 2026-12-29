@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import type { PublicProgram } from "@/lib/public-programs";
+import type { Membership } from "@/components/workspace/types";
+import { canEditPrograms, teamHref } from "@/lib/own-team";
 import { CopyButton } from "./CopyButton";
 import { Identicon, pattern, squares } from "./Identicon";
 import styles from "./page.module.css";
@@ -22,10 +24,13 @@ function Board({ name }: { name: string }) {
   );
 }
 
-/** The top of a program's page: whose it is, whether that is proven, and the way to report. */
-export function ProgramHero({ program, report }: { program: PublicProgram; /** Where to report, unless the program is paused. */ report?: string }) {
+/** The top of a program's page: whose it is, whether that is proven, and the way to report, or for its own team the way to change it. */
+export function ProgramHero({ program, report, team }: { program: PublicProgram; /** Where to report, unless the program is paused. */ report?: string; /** Set when the visitor belongs to the organization behind it. */ team?: Membership | null }) {
   const org = program.organization;
   const proven = Boolean(org?.domainVerified && org.domain);
+  const domain = team
+    ? proven ? `You have proven that ${org?.domain} is yours.` : "You have not proven a domain yet, so researchers are told to check who they are writing to."
+    : proven ? `They have proven that ${org?.domain} is theirs.` : "They have not proven a domain yet, so check who you are writing to.";
   return (
     <div className={styles.hero} data-banner={program.banner ? "" : undefined}>
       {program.banner
@@ -40,11 +45,13 @@ export function ProgramHero({ program, report }: { program: PublicProgram; /** W
         </div>
         <p className={styles.owner}>
           <Icon name={proven ? "check" : "info"} size={22} weight={2} />
-          <span>{org?.name && org.name !== program.name ? `Run by ${org.name}. ` : ""}{proven ? `They have proven that ${org?.domain} is theirs.` : "They have not proven a domain yet, so check who you are writing to."}</span>
+          <span>{org?.name && org.name !== program.name ? `Run by ${org.name}. ` : ""}{domain}</span>
         </p>
         <div className={`u-row ${styles.acts}`}>
           {report && <ButtonLink href={report} size="lg" icon="lock">Report a problem</ButtonLink>}
-          <ButtonLink href="/learn" size="lg" kind="quiet">How reporting works</ButtonLink>
+          {team
+            ? <ButtonLink href={teamHref(team, "programs")} size="lg" icon="settings">{canEditPrograms(team) ? "Manage program" : "Open in workspace"}</ButtonLink>
+            : <ButtonLink href="/learn" size="lg" kind="quiet">How reporting works</ButtonLink>}
           {program.visibility === "PUBLIC" && <CopyButton size="lg" icon="link" what="page link" text={() => window.location.href.split("#")[0]}>Copy link</CopyButton>}
         </div>
       </div>

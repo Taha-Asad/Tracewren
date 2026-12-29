@@ -78,7 +78,30 @@ export class ResearcherService {
     return programs.filter((p) => p !== null);
   }
 
-  /** FR-1.5b: an invitation-only program page. Signed-in people who were not invited get 403. */
+  /** The page of an invitation-only program: for the researchers it invited, and for its own team to look at. Everyone else gets 403. */
+  async getPage(userId: string, slug: string) {
+    return (await this.teamProgram(userId, slug)) ?? this.getProgram(userId, slug);
+  }
+
+  /**
+   * A program of an organization this person works in. Memberships are read first, then each organization in its own context.
+   * Removing a teammate ends their program access but leaves the membership row, so a defender also needs a program they still work on.
+   */
+  private async teamProgram(userId: string, slug: string) {
+    const teams = await this.prisma.withUserContext(userId, (tx) =>
+      tx.userMembership.findMany({ where: { userId, status: 'ACTIVE' }, select: { organizationId: true, role: true } }),
+    );
+    for (const { organizationId, role } of teams) {
+      const own = await this.prisma.withTenantContext(organizationId, async (tx) => {
+        if (role === 'ORG_DEFENDER' && (await tx.programDefender.count({ where: { organizationId, userId, isActive: true } })) === 0) return null;
+        return tx.program.findFirst({ where: { slug: slug.toLowerCase().trim(), organizationId }, select: { id: true } });
+      });
+      if (own) return this.readProgram(organizationId, own.id);
+    }
+    return null;
+  }
+
+  /** FR-1.5b: an invitation-only program someone may report to. Signed-in people who were not invited get 403, its own team included. */
   async getProgram(userId: string, slug: string) {
     const program = (await this.listPrograms(userId)).find((p) => p.slug === slug.toLowerCase().trim());
     if (!program) throw new ForbiddenException('This program is invitation-only. Open the invitation link from your email to join it.');

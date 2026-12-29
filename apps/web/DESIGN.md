@@ -70,6 +70,7 @@ card is also lighter than the ground (`--c-nightCard`), since a shadow alone doe
   two halves), rules as open text and time limits, with one column beside them for contact and the key check. The thanks take the full width:
   a contribution graph like GitHub's (`ThanksGraph`) in shades of `--c-good`, beside it the five most thanked (`TopContributors`), below
   both everybody's picture and name. Dates open on pointing, focus or tap. The sheet ends in navy with an empty place and the way to report.
+  Its own team gets the same page without any way to report: a note says whose program it is, and the main action leads to the workspace.
   Four surfaces at most, never one inside another. No tab, type or button for something that does not exist. Problems are never invited by email.
 - **Pages of words** (`components/text/TextPage`: safe harbor, terms, privacy): a navy opening with one line drawing (`art.tsx`), then the text
   with its contents beside it (`SectionBar side`), which becomes the sliding bar below 961 px. Published documents are shown word for word;
@@ -97,6 +98,8 @@ card is also lighter than the ground (`--c-nightCard`), since a shadow alone doe
 - **Loading**: `Loading` for a page or panel (the wren hops along the trace), `LoadingLine` for one line, `busy` on a button, and
   `RouteTrace`, a coral line across the top when the next page takes longer than 180 ms.
 - **Missing page** (`components/lost`): the landing page's night ground and line kit; an open jar is the 0 of 404.
+- **A new password or passphrase** is chosen in `NewSecret`, with what it needs listed under the field and ticked off while typing.
+  The list comes from `lib/secret-needs.ts` and holds only rules that are really checked. A field for an existing one has no list.
 - **Files** are chosen with `FilePick`, never the browser's own file button. A wrong file is named at the picker.
 - **Blog** (`/blog`): articles in `components/blog/articles.tsx`; every article names public sources whose link and subject were checked.
 - **Example quotes** (`Voices`): a row that slides one card at a time, with two arrows. The quotes are made up, signed with roles, and labelled as examples in the section itself. Keep the label until

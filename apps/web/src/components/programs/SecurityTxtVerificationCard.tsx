@@ -33,7 +33,7 @@ function CheckRow({ ok, label }: { ok: boolean; label: string }) {
   return <li>{ok ? "Pass" : "Fail"}: {label}</li>;
 }
 
-export function SecurityTxtVerificationCard({ slug }: { slug: string }) {
+export function SecurityTxtVerificationCard({ slug, own }: { slug: string; /** The visitor belongs to the team whose key this is. */ own?: boolean }) {
   const [record, setRecord] = useState<PublicSecurityTxtRecord | null>(null);
   const [state, setState] = useState<"loading" | "missing" | "ready" | "error">("loading");
   const [verifying, setVerifying] = useState(false);
@@ -91,11 +91,11 @@ export function SecurityTxtVerificationCard({ slug }: { slug: string }) {
   return (
     <section data-testid="security-txt-verification">
       <div className="u-row u-between">
-        <h2>Check their key</h2>
+        <h2>{own ? "Your signed contact file" : "Check their key"}</h2>
         {record && <span className="u-status" data-kind={SERVER_STATUS[record.status].kind}>{SERVER_STATUS[record.status].label}</span>}
       </div>
       {state === "loading" && <LoadingLine>Loading signature details</LoadingLine>}
-      {state === "missing" && <p className="u-soft">This program has not published a signed security.txt yet, so its contact details cannot be verified by signature.</p>}
+      {state === "missing" && <p className="u-soft">{own ? "You have not published a signed security.txt yet, so researchers cannot verify your contact details. The owner signs it under Programs in the workspace." : "This program has not published a signed security.txt yet, so its contact details cannot be verified by signature."}</p>}
       {state === "error" && <Note kind="wait" title="Signature details are unavailable right now." />}
 
       {state === "ready" && record && (
