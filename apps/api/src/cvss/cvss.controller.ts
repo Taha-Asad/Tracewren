@@ -2,7 +2,6 @@ import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CvssService } from './cvss.service.js';
 import { CalculateCvssDto } from './dto/calculate-cvss.dto.js';
-import { EstimateBountyDto } from './dto/estimate-bounty.dto.js';
 import { Public } from '../auth/decorators/public.decorator.js';
 
 @Controller('cvss')
@@ -18,15 +17,5 @@ export class CvssController {
   @HttpCode(HttpStatus.OK)
   calculate(@Body() dto: CalculateCvssDto) {
     return this.cvssService.calculate(dto);
-  }
-
-  /**
-   * Public Endpoint: Evaluates CVSS 3.1 vector against program bounty reward policies.
-   */
-  @Public()
-  @Post('bounty-estimate')
-  @HttpCode(HttpStatus.OK)
-  estimateBounty(@Body() dto: EstimateBountyDto) {
-    return this.cvssService.estimateProgramBounty(dto.vector, dto.programId);
   }
 }

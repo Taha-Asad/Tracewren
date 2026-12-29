@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { HttpStatus } from '@nestjs/common';
+import { HttpStatus, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from './prisma.service.js';
+import { AppService } from '../app.service.js';
+import { isDatabaseFull } from './quota-errors.js';
 import { PrismaExceptionFilter } from './prisma-exception.filter.js';
 
 describe('PrismaService', () => {
@@ -78,6 +80,28 @@ describe('PrismaExceptionFilter', () => {
     expect(json).toHaveBeenLastCalledWith(
       expect.objectContaining({ message: 'A record with this field already exists.' }),
     );
+  });
+
+  // Both shapes were taken from a real PostgreSQL 16 through Prisma 6.
+  const full = {
+    'model call': new Prisma.PrismaClientUnknownRequestError('Error occurred during query execution:\nConnectorError(ConnectorError { user_facing_error: None, kind: QueryError(PostgresError { code: "53100", message: "could not extend file" }) })', { clientVersion: '6.19.3' }),
+    'raw query': new Prisma.PrismaClientKnownRequestError('Raw query failed. Code: `53100`.', { code: 'P2010', clientVersion: '6.19.3', meta: { code: '53100' } }),
+  };
+  it.each(Object.entries(full))('FR-8.4: answers 503 when the database disk is full (%s), and alerts', (_name, error) => {
+    const alert = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    const { host, status, json } = makeHost();
+    new PrismaExceptionFilter().catch(error, host);
+    expect(status).toHaveBeenCalledWith(503);
+    expect(json).toHaveBeenCalledWith(expect.objectContaining({ error: 'DATABASE_PHYSICAL_STORAGE_EXHAUSTED', deadline_paused: false, retryable: true }));
+    expect(alert.mock.calls[0][0]).toContain('PHYSICAL_DB_STORAGE_CRITICAL');
+    alert.mockRestore();
+  });
+
+  it('FR-8.4: services pass a full disk on instead of hiding it in a 500', async () => {
+    const prisma = { withTenantContext: vi.fn().mockRejectedValue(full['model call']) };
+    const service = new AppService(prisma as never, {} as never);
+    await expect(service.getDiscussions('r', '11111111-1111-4111-8111-111111111111')).rejects.toBe(full['model call']);
+    expect(isDatabaseFull(new Error("throw new Error('53100')"))).toBe(false);
   });
 
   it('maps P1001/P1002/P1003 and PrismaClientInitializationError to 503 Service Unavailable', () => {

@@ -1,4 +1,5 @@
-import { BadGatewayException, BadRequestException, HttpException, HttpStatus } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
+import { githubFailure, GithubOutageException } from '../crypto/github-errors.js';
 
 export const COMMITS_PER_PAGE = 30;
 const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
@@ -23,16 +24,11 @@ export async function listGithubCommits(input: { repo: string; branch: string; p
       signal: AbortSignal.timeout(10_000),
     });
   } catch {
-    throw new BadGatewayException('GitHub did not answer. Try again in a moment.');
+    throw new GithubOutageException();
   }
-  if (res.status === 429 || (res.status === 403 && res.headers.get('x-ratelimit-remaining') === '0')) {
-    throw new HttpException('GitHub is limiting requests right now. Try again later.', HttpStatus.TOO_MANY_REQUESTS);
-  }
-  // GitHub's own 401 must not look like this app's "signed out".
-  if (res.status === 401 || res.status === 403) throw new HttpException('GitHub did not accept the saved token. An owner can replace it in Settings.', HttpStatus.CONFLICT);
-  if (res.status === 404) throw new HttpException('The repository or branch was not found on GitHub.', HttpStatus.UNPROCESSABLE_ENTITY);
+  // GitHub answers 409 for a repository without commits.
   if (res.status === 409) return { repo, branch: input.branch, page, hasMore: false, commits: [] };
-  if (!res.ok) throw new BadGatewayException(`GitHub answered with an error (${res.status}).`);
+  if (!res.ok) throw await githubFailure(res, 'The repository or branch was not found on GitHub.');
 
   const rows = (await res.json()) as Array<{ sha?: string; commit?: { message?: string; author?: { name?: string; date?: string } } }>;
   const commits = (Array.isArray(rows) ? rows : [])

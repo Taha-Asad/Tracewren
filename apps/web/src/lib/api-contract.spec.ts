@@ -29,7 +29,7 @@ const calls = files(WEB, /\.tsx?$/).filter((f) => !/\.spec\.|[\\/]app[\\/]api[\\
     const options = source.slice(m.index + m[0].length, m.index + m[0].length + 260).split(");")[0];
     return { file: f.slice(WEB.length + 1), path, method: /method:\s*"([A-Z]+)"/.exec(options)?.[1] ?? null };
   });
-}).filter((c) => !c.path.startsWith("/api/github/")); // Served by this website itself.
+});
 
 const exists = (c: (typeof calls)[number]) => {
   const parts = c.path.split("/");

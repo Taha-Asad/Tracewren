@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { GithubOutageFilter } from './crypto/github-outage.filter.js';
 import { PrismaExceptionFilter } from './database/prisma-exception.filter.js';
 import { QuotaModule } from './quota/quota.module.js';
 import { ConfigModule } from '@nestjs/config';
@@ -69,6 +70,7 @@ import { TenantScopeGuard } from './tenant-scope.guard.js';
       useClass: ThrottlerGuard,
     },
     { provide: APP_FILTER, useClass: PrismaExceptionFilter },
+    { provide: APP_FILTER, useClass: GithubOutageFilter },
   ],
 })
 export class AppModule {}

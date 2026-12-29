@@ -221,7 +221,7 @@ describe('Phase C — Step-Up MFA, 15-State FSM, CVSS History, USER_KEY & REPORT
       prisma.$executeRaw ??= vi.fn().mockResolvedValue(1); // FR-8.4 Priority-0 marker
       prisma.user ??= { findUnique: vi.fn().mockResolvedValue({ email: 'hunter@research.test' }) }; // FR-5.3 outbox recipient
       prisma.notificationOutbox ??= { create: vi.fn().mockResolvedValue({ id: 'ob-1' }) };
-      const svc = new ReportsService(prisma, new CvssService(prisma), auditSpy);
+      const svc = new ReportsService(prisma, new CvssService(), auditSpy);
       const accept = () =>
         svc.transitionReportState(REPORT_ID, ORG_ID, 'acme', { userId: USER_ID, role: MembershipRole.ORG_DEFENDER }, {
           targetState: ReportState.ACCEPTED,
@@ -269,7 +269,7 @@ describe('Phase C — Step-Up MFA, 15-State FSM, CVSS History, USER_KEY & REPORT
       prisma.$executeRaw ??= vi.fn().mockResolvedValue(1); // FR-8.4 Priority-0 marker
       prisma.user ??= { findUnique: vi.fn().mockResolvedValue({ email: 'hunter@research.test' }) }; // FR-5.3 outbox recipient
       prisma.notificationOutbox ??= { create: vi.fn().mockResolvedValue({ id: 'ob-1' }) };
-      const svc = new ReportsService(prisma, new CvssService(prisma), auditSpy);
+      const svc = new ReportsService(prisma, new CvssService(), auditSpy);
 
       // Non-recipient defender is blocked with 403 (Audit #91 Critical fix)
       prisma.report.findFirst.mockResolvedValueOnce({ ...reportRow, recipients: [] });

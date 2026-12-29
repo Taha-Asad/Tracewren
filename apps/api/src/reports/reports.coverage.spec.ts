@@ -35,25 +35,17 @@ describe('Reports controller, service & DTO full line coverage', () => {
     bodySha = parseOpenPgpV6EncryptedMessage(encPayload).seipdv2BodySha256;
   });
 
-  it('covers ReportsController submitReport, getReport, and listReports', async () => {
+  it('covers ReportsController submitReport', async () => {
     const reportsService = {
       submitReport: vi.fn().mockResolvedValue({ success: true }),
-      getReportById: vi.fn().mockResolvedValue({ id: 'rep-1' }),
-      listReports: vi.fn().mockResolvedValue([{ id: 'rep-1' }]),
     };
     const controller = new ReportsController(reportsService as any);
 
     await controller.submitReport({} as any);
     expect(reportsService.submitReport).toHaveBeenCalledOnce();
-
-    await controller.getReport('rep-1', 'org-1');
-    expect(reportsService.getReportById).toHaveBeenCalledWith('rep-1', 'org-1');
-
-    await controller.listReports('org-1');
-    expect(reportsService.listReports).toHaveBeenCalledWith('org-1');
   });
 
-  it('covers ReportsService unscored submit, missing organizationId, missing report, and listReports', async () => {
+  it('covers ReportsService unscored submit, missing organizationId, and missing report', async () => {
     const prisma = {
       withTenantContext: vi.fn(async (_orgId: string, fn: any) => fn(prisma)),
       submissionSession: {
@@ -112,12 +104,6 @@ describe('Reports controller, service & DTO full line coverage', () => {
 
     await expect(service.getReportById('rep-1', undefined)).rejects.toThrow(NotFoundException);
     await expect(service.getReportById('rep-missing', 'org-1')).rejects.toThrow(NotFoundException);
-
-    await expect(service.listReports(undefined)).rejects.toThrow('Active organization scope is required');
-
-    const list = await service.listReports('org-1');
-    expect(list).toHaveLength(1);
-    expect(prisma.report.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { organizationId: 'org-1' } }));
   });
 
   it('validates SubmitReportDto with valid and invalid payloads', async () => {

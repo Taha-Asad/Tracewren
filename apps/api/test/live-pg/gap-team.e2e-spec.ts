@@ -216,8 +216,12 @@ describe('Team gaps (live)', () => {
     expect((await as(http().get(url('&branch=../../x')), def)).status).toBe(400);
     githubStatus = 401;
     const bad = await as(http().get(url()), def);
+    githubStatus = 429;
+    const limited = await as(http().get(url()), def);
     githubStatus = 200;
-    expect([bad.status, JSON.stringify(bad.body).includes('secret')]).toEqual([409, false]);
+    // FR-6.2c(5): the list fails with the FR-6.4 codes, and says how long to wait.
+    expect([bad.status, bad.body.code, JSON.stringify(bad.body).includes('secret')]).toEqual([422, 'GITHUB_AUTH_OR_PERMISSION_ERROR', false]);
+    expect([limited.status, limited.body.code, limited.headers['retry-after']]).toEqual([503, 'GITHUB_RATE_LIMIT_OR_OUTAGE', '60']);
   });
 
   it('DEC-047: a program names a repository of the connected account, and its fixes come from there only', async () => {

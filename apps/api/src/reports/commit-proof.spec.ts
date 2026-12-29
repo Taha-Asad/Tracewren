@@ -43,6 +43,15 @@ describe('FR-6.2 commit proof', () => {
     expect(await refusal(ask())).toEqual(expected);
   });
 
+  it.each([
+    ['a rate limit', json({ message: 'secondary rate limit' }, 403), [503, 'GITHUB_RATE_LIMIT_OR_OUTAGE']],
+    ['a refused token', json({}, 403), [422, 'GITHUB_AUTH_OR_PERMISSION_ERROR']],
+    ['an unknown branch', json({}, 404), [422, 'COMMIT_NOT_FOUND_OR_NOT_ANCESTOR']],
+  ])('does not call %s in the branch check "not merged"', async (_name, answer, expected) => {
+    github.mockResolvedValueOnce(json(commit)).mockResolvedValueOnce(answer);
+    expect(await refusal(ask())).toEqual(expected);
+  });
+
   it('refuses when GitHub cannot be reached, a short id, or no repository', async () => {
     github.mockRejectedValueOnce(new TypeError('fetch failed'));
     expect(await refusal(ask())).toEqual([503, 'GITHUB_RATE_LIMIT_OR_OUTAGE']);

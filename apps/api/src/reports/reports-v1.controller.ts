@@ -1,6 +1,7 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { ReportsService } from './reports.service.js';
+import { AssessCvssDto } from './dto/assess-cvss.dto.js';
 import { TransitionReportStateDto } from './dto/transition-report-state.dto.js';
 import { SessionAuthGuard } from '../auth/guards/session-auth.guard.js';
 import { TenantScopeGuard } from '../tenant-scope.guard.js';
@@ -36,5 +37,21 @@ export class ReportsV1Controller {
     const role = (req as any).activeMembership?.role;
     const mfaVerifiedAt = (req as any).session?.mfaVerifiedAt;
     return this.reportsService.transitionReportState(id, organizationId, organizationSlug, { userId, role, mfaVerifiedAt }, dto);
+  }
+
+  /** FR-4.4: recalculates the score on the server and records it with its explanation. */
+  @UseGuards(SessionAuthGuard, TenantScopeGuard)
+  @Post(':id/cvss')
+  @HttpCode(HttpStatus.OK)
+  async assessCvss(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentOrganization('id') organizationId: string,
+    @CurrentOrganization('slug') organizationSlug: string,
+    @CurrentUser('id') userId: string,
+    @Req() req: Request,
+    @Body() dto: AssessCvssDto,
+  ) {
+    const role = (req as any).activeMembership?.role;
+    return this.reportsService.assessCvss(id, organizationId, organizationSlug, userId, dto, role);
   }
 }

@@ -41,6 +41,25 @@ export function quotaCodeFromError(error: unknown): QuotaErrorCode | null {
   return match ? (match[1] as QuotaErrorCode) : null;
 }
 
+/** FR-8.4 step 3: PostgreSQL itself ran out of disk (SQLSTATE 53100), so nothing was written, a deadline pause included. */
+export const DATABASE_FULL = {
+  statusCode: HttpStatus.SERVICE_UNAVAILABLE,
+  error: 'DATABASE_PHYSICAL_STORAGE_EXHAUSTED',
+  error_code: 'DATABASE_PHYSICAL_STORAGE_EXHAUSTED',
+  message: 'The database is out of space, so nothing was saved. Please try again later.',
+  deadline_paused: false,
+  retryable: true,
+} as const;
+
+/** Prisma gives the code in `meta` for raw queries, and only in the message for model calls. */
+export function isDatabaseFull(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  return (error as { meta?: { code?: unknown } }).meta?.code === '53100' || /PostgresError \{ code: "53100"/.test(error.message);
+}
+
+/** Storage refusals have their own answer in PrismaExceptionFilter, so services must pass them on unchanged. */
+export const isStorageRefusal = (error: unknown): boolean => quotaCodeFromError(error) !== null || isDatabaseFull(error);
+
 export class QuotaExceededException extends HttpException {
   constructor(readonly errorCode: QuotaErrorCode, message?: string) {
     super(

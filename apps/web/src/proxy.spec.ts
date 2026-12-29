@@ -12,10 +12,9 @@ describe('Next.js proxy.ts & .well-known/security.txt rewrite (P0 hardened)', ()
     process.env.SECURITY_CONTACT_EMAIL = originalContact;
   });
 
-  it('covers proxy.ts public registration bypass, forged cookie rejection, query preservation, /api/github 401, and valid 64-hex passthrough', () => {
+  it('covers proxy.ts public registration bypass, forged cookie rejection, query preservation, and valid 64-hex passthrough', () => {
     const sources = config.matcher.map((m) => m.source);
     expect(sources).toContain('/workspace/:path*');
-    expect(sources).toContain('/api/github/:path*');
 
     const regReq = new NextRequest('http://localhost:3000/workspace/new');
     expect(proxy(regReq).status).toBe(200);
@@ -39,10 +38,6 @@ describe('Next.js proxy.ts & .well-known/security.txt rewrite (P0 hardened)', ()
       headers: { cookie: 'caulvyn_session=forged-token' },
     });
     expect(proxy(forgedCookieReq).status).toBe(307);
-
-    // Unauthenticated /api/github/* returns 401 JSON (not 307)
-    const apiReq = new NextRequest('http://localhost:3000/api/github/repos');
-    expect(proxy(apiReq).status).toBe(401);
 
     // Valid 64-hex CSPRNG session token passes through
     const authReq = new NextRequest('http://localhost:3000/workspace', {
@@ -76,10 +71,6 @@ describe('Next.js proxy.ts & .well-known/security.txt rewrite (P0 hardened)', ()
     // Authenticated workspace pages get the CSP too.
     const ws = proxy(new NextRequest('http://localhost:3000/workspace', { headers: { cookie: `caulvyn_session=${'b'.repeat(64)}` } }));
     expect(ws.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
-
-    // API passthrough is not given a page CSP.
-    const api = proxy(new NextRequest('http://localhost:3000/api/github/repos', { headers: { cookie: `caulvyn_session=${'b'.repeat(64)}` } }));
-    expect(api.headers.get('content-security-policy')).toBeNull();
   });
 
   it('NFR-05: production policy matches TC-SEC-02 exactly; development adds only dev tooling sources', () => {

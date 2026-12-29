@@ -5,6 +5,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from './database/prisma.service.js';
+import { isStorageRefusal } from './database/quota-errors.js';
 import { decryptGithubPat, encryptGithubPat } from './crypto/secret-envelope.util.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -84,7 +85,7 @@ export async function persistOrgGithubConfig(
     logger.log(`Saved persistent GitHub integration for organization [${orgId}]`);
     return { success: true, config: sanitizedConfig };
   } catch (err: unknown) {
-    if (err instanceof HttpException) throw err;
+    if (err instanceof HttpException || isStorageRefusal(err)) throw err;
     logger.warn(`Could not save org github config: ${err instanceof Error ? err.message : String(err)}`);
     throw new InternalServerErrorException('Failed to persist organization GitHub configuration.');
   }

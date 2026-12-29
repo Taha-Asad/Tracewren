@@ -197,7 +197,7 @@ export function useOnboardingFlow() {
         width: 220,
         margin: 2,
         color: {
-          dark: "#0E3B39",
+          dark: "#17263D",
           light: "#FFFFFF",
         },
         errorCorrectionLevel: "M",

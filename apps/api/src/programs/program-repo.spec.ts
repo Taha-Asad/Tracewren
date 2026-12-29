@@ -43,6 +43,7 @@ describe('DEC-047 program repository', () => {
     ['a refused token', json({}, 401), 409],
     ['a forbidden token', json({}, 403), 409],
     ['a rate limit', json({}, 403, { 'x-ratelimit-remaining': '0' }), 429],
+    ['a rate limit told only by the message', json({ message: 'You have exceeded a secondary rate limit' }, 403), 429],
     ['an outage', json({}, 500), 502],
   ])('answers %s with a clear refusal', async (_name, answer, expected) => {
     github.mockResolvedValueOnce(answer);

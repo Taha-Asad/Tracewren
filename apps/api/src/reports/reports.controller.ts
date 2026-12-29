@@ -1,7 +1,6 @@
 import {
   Body,
   Controller,
-  Get,
   HttpCode,
   HttpStatus,
   Param,
@@ -54,25 +53,6 @@ export class ReportsController {
     const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : undefined;
     const cookieToken = typeof req?.cookies?.caulvyn_session === 'string' ? req.cookies.caulvyn_session : undefined;
     return this.reportsService.submitReport(dto, bearer || cookieToken);
-  }
-
-  /** Returns Class A metadata for a report scoped to the caller's active organization. */
-  @UseGuards(SessionAuthGuard)
-  @Get(':id')
-  async getReport(
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @CurrentOrganization('id') organizationId: string | undefined,
-  ) {
-    return this.reportsService.getReportById(id, organizationId);
-  }
-
-  /**
-   * Authenticated Endpoint: Lists all reports for active tenant organization.
-   */
-  @UseGuards(SessionAuthGuard)
-  @Get()
-  async listReports(@CurrentOrganization('id') organizationId: string | undefined) {
-    return this.reportsService.listReports(organizationId);
   }
 
   /**

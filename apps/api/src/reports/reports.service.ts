@@ -507,31 +507,6 @@ export class ReportsService {
   }
 
   /**
-   * Lists reports for an organization (fail-closed when organizationId is absent) inside RLS tenant context.
-   */
-  async listReports(organizationId: string | undefined) {
-    if (!organizationId) {
-      throw new ForbiddenException('Active organization scope is required to list reports.');
-    }
-    return this.runWithTenant(organizationId, (tx) =>
-      tx.report.findMany({
-        where: { organizationId },
-        orderBy: { createdAt: 'desc' },
-        take: 50,
-        select: {
-          id: true,
-          state: true,
-          operationalLabel: true,
-          assetScope: true,
-          cvssVector: true,
-          cvssScore: true,
-          createdAt: true,
-        },
-      }),
-    );
-  }
-
-  /**
    * Transitions a report through the deterministic 15-state lifecycle FSM (FR-7.1–FR-7.6)
    * with atomic optimistic `stateVersion` concurrency and hash-chained audit logging.
    */

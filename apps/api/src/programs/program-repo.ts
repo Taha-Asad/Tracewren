@@ -1,6 +1,7 @@
 import { BadGatewayException, ConflictException, HttpException, HttpStatus, UnprocessableEntityException } from '@nestjs/common';
 import { decryptStoredGithubPat } from '../app-github.helper.js';
 import type { PrismaService } from '../database/prisma.service.js';
+import { isGithubRateLimit } from '../crypto/github-errors.js';
 import { githubApiBase } from './github-commits.js';
 
 /** The GitHub account an owner connected in Settings. The token is decrypted here and never returned or logged. */
@@ -48,7 +49,7 @@ async function ask(path: string, token: string): Promise<Response> {
   } catch {
     throw new BadGatewayException('GitHub did not answer. Try again in a moment.');
   }
-  if (res.status === 429 || (res.status === 403 && (res.headers.get('x-ratelimit-remaining') === '0' || res.headers.has('retry-after')))) {
+  if (await isGithubRateLimit(res)) {
     throw new HttpException('GitHub is limiting requests right now. Try again later.', HttpStatus.TOO_MANY_REQUESTS);
   }
   // GitHub's own 401 must not look like this app's "signed out".

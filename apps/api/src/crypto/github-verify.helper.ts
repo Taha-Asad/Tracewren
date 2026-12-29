@@ -1,5 +1,6 @@
 import { githubApiBase } from '../programs/github-commits.js';
-import { BadRequestException, HttpException, HttpStatus } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
+import { githubFailure, GithubOutageException } from './github-errors.js';
 
 const REPO_SLUG_REGEX = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const COMMIT_SHA_REGEX = /^[0-9a-fA-F]{6,40}$/;
@@ -52,22 +53,18 @@ export async function executeServerGithubCommitCheck(
     headers.Authorization = `Bearer ${storedPat}`;
   }
 
-  const commitUrl = `${githubApiBase()}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repoSegment)}/commits/${encodeURIComponent(cleanSha)}`;
-  const commitRes = await fetch(commitUrl, { headers, signal: AbortSignal.timeout(10000) });
-
-  if (!commitRes.ok) {
-    // FR-6.4: GitHub sends 429 or 403 when it limits requests; only the headers or the message tell them apart.
-    const limited =
-      commitRes.status === 429 ||
-      (commitRes.status === 403 &&
-        (commitRes.headers.get('x-ratelimit-remaining') === '0' ||
-          commitRes.headers.has('retry-after') ||
-          /rate limit/i.test(await commitRes.text().catch(() => ''))));
-    if (limited) {
-      throw new HttpException('GitHub API rate limit exceeded.', HttpStatus.TOO_MANY_REQUESTS);
+  const ask = async (url: string) => {
+    try {
+      return await fetch(url, { headers, signal: AbortSignal.timeout(10000) });
+    } catch {
+      throw new GithubOutageException();
     }
-    throw new HttpException(`GitHub API error (HTTP ${commitRes.status}).`, commitRes.status);
-  }
+  };
+
+  const commitUrl = `${githubApiBase()}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repoSegment)}/commits/${encodeURIComponent(cleanSha)}`;
+  const commitRes = await ask(commitUrl);
+
+  if (!commitRes.ok) throw await githubFailure(commitRes, `GitHub does not have this commit in "${cleanRepo}".`);
 
   const commitData: any = await commitRes.json();
   const resolvedSha = typeof commitData?.sha === 'string' && commitData.sha.length > 0 ? commitData.sha : cleanSha;
@@ -78,23 +75,22 @@ export async function executeServerGithubCommitCheck(
   let isMergedIntoTargetBranch = false;
   let branchHeadSha: string | null = null;
 
-  try {
-    const encodedBranch = cleanBranch.split('/').map(encodeURIComponent).join('/');
-    const compareUrl = `${githubApiBase()}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repoSegment)}/compare/${encodeURIComponent(resolvedSha)}...${encodedBranch}`;
-    const compareRes = await fetch(compareUrl, { headers, signal: AbortSignal.timeout(10000) });
-    if (compareRes.ok) {
-      const compareData: any = await compareRes.json();
-      comparisonStatus = compareData.status || 'identical';
-      aheadBy = compareData.ahead_by || 0;
-      behindBy = compareData.behind_by || 0;
-      isMergedIntoTargetBranch = comparisonStatus === 'identical' || comparisonStatus === 'ahead';
-      // The newest commit GitHub lists is the branch tip, unless the list was cut short.
-      const listed: Array<{ sha?: string }> = Array.isArray(compareData.commits) ? compareData.commits : [];
-      if (comparisonStatus === 'identical') branchHeadSha = resolvedSha;
-      else if (listed.length > 0 && listed.length === compareData.total_commits) branchHeadSha = listed[listed.length - 1].sha ?? null;
-    }
-  } catch {
-    // Fail closed on branch ancestry
+  const encodedBranch = cleanBranch.split('/').map(encodeURIComponent).join('/');
+  const compareUrl = `${githubApiBase()}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repoSegment)}/compare/${encodeURIComponent(resolvedSha)}...${encodedBranch}`;
+  const compareRes = await ask(compareUrl);
+  if (compareRes.ok) {
+    const compareData: any = await compareRes.json().catch(() => ({ status: 'unverified_branch' }));
+    comparisonStatus = compareData.status || 'unverified_branch';
+    aheadBy = compareData.ahead_by || 0;
+    behindBy = compareData.behind_by || 0;
+    isMergedIntoTargetBranch = comparisonStatus === 'identical' || comparisonStatus === 'ahead';
+    // The newest commit GitHub lists is the branch tip, unless the list was cut short.
+    const listed: Array<{ sha?: string }> = Array.isArray(compareData.commits) ? compareData.commits : [];
+    if (comparisonStatus === 'identical') branchHeadSha = resolvedSha;
+    else if (listed.length > 0 && listed.length === compareData.total_commits) branchHeadSha = listed[listed.length - 1].sha ?? null;
+  } else {
+    // A limit or a refused token is not the same as "not on the branch".
+    throw await githubFailure(compareRes, `GitHub could not find the branch "${cleanBranch}" in "${cleanRepo}". Check the branch name.`);
   }
 
   return {

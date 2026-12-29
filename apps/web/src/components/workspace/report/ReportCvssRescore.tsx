@@ -57,7 +57,7 @@ export function ReportCvssRescore({ report, organizationId, onRescored }: Report
       });
       const result = await orgRequest<{ vector: string; baseScore: number; severity: string }>(
         organizationId,
-        `/api/reports/${encodeURIComponent(report.uuid)}/cvss`,
+        `/api/v1/reports/${encodeURIComponent(report.uuid)}/cvss`,
         { method: "POST", body: { vector, explanationCiphertext: encrypted.armored, seipdv2BodySha256: encrypted.seipdv2BodySha256 } },
         "The score could not be saved",
       );

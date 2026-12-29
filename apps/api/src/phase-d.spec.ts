@@ -96,7 +96,7 @@ describe('Phase D — Guest Intake (BYP-003 / UC-01 / FR-1.6) & Onboarding Recov
       },
     };
     prisma.withTenantContext = vi.fn(async (_orgId: string, fn: any) => fn(prisma));
-    const svc = new ReportsService(prisma, new CvssService({} as any), auditStub);
+    const svc = new ReportsService(prisma, new CvssService(), auditStub);
 
     const session = await svc.createSubmissionSession({
       organizationId: ORG_ID,
@@ -162,7 +162,7 @@ describe('Phase D — Guest Intake (BYP-003 / UC-01 / FR-1.6) & Onboarding Recov
       return p;
     };
 
-    const svc = new ReportsService(makePrisma(), new CvssService({} as any), auditStub);
+    const svc = new ReportsService(makePrisma(), new CvssService(), auditStub);
 
     // 1. Plaintext payload rejected
     await expect(svc.submitReport({ ...baseDto, encryptedPayload: 'not-pgp-plaintext' })).rejects.toThrow(BadRequestException);
@@ -184,10 +184,10 @@ describe('Phase D — Guest Intake (BYP-003 / UC-01 / FR-1.6) & Onboarding Recov
       userKey: { findFirst: vi.fn().mockResolvedValue({ id: 'key-member', publicKeyArmor: guestPub }) },
     });
     const { guestPublicKey: _guestKey, ...signedInDto } = baseDto;
-    await expect(new ReportsService(memberPrisma, new CvssService({} as any), auditStub).submitReport(baseDto, memberToken)).rejects.toThrow(
+    await expect(new ReportsService(memberPrisma, new CvssService(), auditStub).submitReport(baseDto, memberToken)).rejects.toThrow(
       /CONFLICT_OF_INTEREST/i,
     );
-    await expect(new ReportsService(memberPrisma, new CvssService({} as any), auditStub).submitReport(signedInDto as any, memberToken)).rejects.toThrow(
+    await expect(new ReportsService(memberPrisma, new CvssService(), auditStub).submitReport(signedInDto as any, memberToken)).rejects.toThrow(
       /CONFLICT_OF_INTEREST/i,
     );
 
@@ -201,7 +201,7 @@ describe('Phase D — Guest Intake (BYP-003 / UC-01 / FR-1.6) & Onboarding Recov
         }),
       },
     });
-    await expect(new ReportsService(expiredPrisma, new CvssService({} as any), auditStub).submitReport(baseDto)).rejects.toThrow(/EXPIRED/i);
+    await expect(new ReportsService(expiredPrisma, new CvssService(), auditStub).submitReport(baseDto)).rejects.toThrow(/EXPIRED/i);
 
     // 6. Reused SubmissionSession with different digest rejected with 409
     const reusedPrisma = makePrisma({
@@ -215,7 +215,7 @@ describe('Phase D — Guest Intake (BYP-003 / UC-01 / FR-1.6) & Onboarding Recov
         }),
       },
     });
-    await expect(new ReportsService(reusedPrisma, new CvssService({} as any), auditStub).submitReport(baseDto)).rejects.toThrow(ConflictException);
+    await expect(new ReportsService(reusedPrisma, new CvssService(), auditStub).submitReport(baseDto)).rejects.toThrow(ConflictException);
 
     // 7. Stale recipientSetVersion rejected with 409
     await expect(svc.submitReport({ ...baseDto, recipientSetVersion: 1 })).rejects.toThrow(/STALE_RECIPIENT_SET_VERSION/i);
@@ -237,7 +237,7 @@ describe('Phase D — Guest Intake (BYP-003 / UC-01 / FR-1.6) & Onboarding Recov
     // 9. Happy path Guest submission: encryptedGuestCredentialsArmored decryptable by guest, zero plaintext token in cache
     const happyPrisma = makePrisma();
     const auditSpy: any = { appendEvent: vi.fn().mockResolvedValue({}) };
-    const happySvc = new ReportsService(happyPrisma, new CvssService({} as any), auditSpy);
+    const happySvc = new ReportsService(happyPrisma, new CvssService(), auditSpy);
     const res = await happySvc.submitReport(baseDto);
 
     expect(res.success).toBe(true);
@@ -270,7 +270,7 @@ describe('Phase D — Guest Intake (BYP-003 / UC-01 / FR-1.6) & Onboarding Recov
 
     // If audit append fails inside the transaction, submitReport fails closed (rolls back tx in Postgres)
     const failingAuditSpy: any = { appendEvent: vi.fn().mockRejectedValue(new Error('audit head lock failed')) };
-    const failAuditSvc = new ReportsService(makePrisma(), new CvssService({} as any), failingAuditSpy);
+    const failAuditSvc = new ReportsService(makePrisma(), new CvssService(), failingAuditSpy);
     await expect(failAuditSvc.submitReport(baseDto)).rejects.toThrow('audit head lock failed');
   });
 

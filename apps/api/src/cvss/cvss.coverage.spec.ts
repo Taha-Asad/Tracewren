@@ -42,17 +42,8 @@ describe('CVSS engine, service, controller & DTO full line coverage', () => {
     expect(fromObj.severity).toBe('MEDIUM');
   });
 
-  it('covers CvssService calculate (with/without policy, partial policy, invalid vector) and estimateProgramBounty', async () => {
-    const prisma = {
-      program: {
-        findUnique: vi
-          .fn()
-          .mockResolvedValueOnce({ id: 'p-1', name: 'Core' })
-          .mockResolvedValueOnce(null)
-          .mockRejectedValueOnce(new Error('db unseeded')),
-      },
-    } as any;
-    const service = new CvssService(prisma);
+  it('covers CvssService calculate (with/without policy, partial policy, invalid vector)', async () => {
+    const service = new CvssService();
     const validVec = 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H';
 
     const resDefault = service.calculate({ vector: validVec });
@@ -68,34 +59,16 @@ describe('CVSS engine, service, controller & DTO full line coverage', () => {
     expect(resCustomPolicy.suggestedBountyRange.currency).toBe('GBP');
 
     expect(() => service.calculate({ vector: 'INVALID' })).toThrow(BadRequestException);
-
-    const est1 = await service.estimateProgramBounty(validVec, 'p-1');
-    expect(est1.baseScore).toBe(9.8);
-
-    const est2 = await service.estimateProgramBounty(validVec, 'p-missing');
-    expect(est2.baseScore).toBe(9.8);
-
-    const est3 = await service.estimateProgramBounty(validVec, 'p-err');
-    expect(est3.baseScore).toBe(9.8);
-
-    const est4 = await service.estimateProgramBounty(validVec);
-    expect(est4.baseScore).toBe(9.8);
-
-    await expect(service.estimateProgramBounty('INVALID')).rejects.toThrow(BadRequestException);
   });
 
-  it('covers CvssController calculate and estimateBounty routes', async () => {
+  it('covers CvssController calculate', async () => {
     const cvssService = {
       calculate: vi.fn().mockReturnValue({ baseScore: 9.8 }),
-      estimateProgramBounty: vi.fn().mockResolvedValue({ baseScore: 7.5 }),
     };
     const controller = new CvssController(cvssService as any);
 
     expect(controller.calculate({ vector: 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H' })).toEqual({
       baseScore: 9.8,
-    });
-    expect(await controller.estimateBounty({ vector: 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N', programId: 'p-1' })).toEqual({
-      baseScore: 7.5,
     });
   });
 

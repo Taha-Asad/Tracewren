@@ -63,7 +63,7 @@ function setup(rem: { id: string; attemptNo: number; status: string } | null = {
   };
   prisma.withTenantContext = vi.fn(async (_org: string, fn: any) => fn(prisma));
   prisma.$executeRaw ??= vi.fn().mockResolvedValue(1); // FR-8.4 Priority-0 marker
-  const svc = new ReportsService(prisma, new CvssService(prisma), audit as any);
+  const svc = new ReportsService(prisma, new CvssService(), audit as any);
   return { svc, prisma, audit };
 }
 

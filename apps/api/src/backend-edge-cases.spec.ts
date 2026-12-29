@@ -35,7 +35,6 @@ import { EmailController } from './email/email.controller.js';
 import { AppService } from './app.service.js';
 import { RegisterWorkspaceDto } from './auth/dto/register-workspace.dto.js';
 import { CompleteOnboardingDto } from './auth/dto/complete-onboarding.dto.js';
-import { EstimateBountyDto } from './cvss/dto/estimate-bounty.dto.js';
 import { SubmitReportDto } from './reports/dto/submit-report.dto.js';
 import { CreateProgramDto } from './app-mutations.dto.js';
 import { TransitionReportStateDto } from './reports/dto/transition-report-state.dto.js';
@@ -267,25 +266,11 @@ describe('Backend Security, Protocol & Edge-Case Audit Suite', () => {
       transformOptions: { enableImplicitConversion: false },
     });
 
-    it('does not implicitly coerce string "false" to boolean true (E2) and validates EstimateBountyDto (E3)', async () => {
+    it('does not implicitly coerce string "false" to boolean true (E2)', async () => {
       await expect(
         pipe.transform(
           { targetState: 'VERIFIED_INTERNAL', expectedStateVersion: 3, verifierAuthoredFix: 'false' },
           { type: 'body', metatype: TransitionReportStateDto },
-        ),
-      ).rejects.toThrow(BadRequestException);
-
-      await expect(
-        pipe.transform(
-          { vector: 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H', programId: 'not-a-uuid' },
-          { type: 'body', metatype: EstimateBountyDto },
-        ),
-      ).rejects.toThrow(BadRequestException);
-
-      await expect(
-        pipe.transform(
-          { vector: 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H', extra: 'nope' },
-          { type: 'body', metatype: EstimateBountyDto },
         ),
       ).rejects.toThrow(BadRequestException);
     });
@@ -404,7 +389,7 @@ describe('Backend Security, Protocol & Edge-Case Audit Suite', () => {
         report: { create: vi.fn(), findFirst: vi.fn(), findMany: vi.fn() },
       } as any;
       // Audit stub: report writes refuse without an audit ledger, which would mask the checks under test.
-      const svc = new ReportsService(prisma, new CvssService(prisma), { appendEvent: async () => ({}) } as any);
+      const svc = new ReportsService(prisma, new CvssService(), { appendEvent: async () => ({}) } as any);
 
       await expect(
         svc.submitReport({
@@ -421,7 +406,6 @@ describe('Backend Security, Protocol & Edge-Case Audit Suite', () => {
       ).rejects.toThrow(BadRequestException);
 
       await expect(svc.getReportById('r-1', undefined)).rejects.toThrow(NotFoundException);
-      await expect(svc.listReports(undefined)).rejects.toThrow(ForbiddenException);
     });
 
     it('preserves ORG_OWNER role without downgrading when inviting an existing owner to a program', async () => {

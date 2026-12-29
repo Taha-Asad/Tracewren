@@ -20,7 +20,6 @@
     }
   },
   "rewrites": [
-    { "source": "/api/github/(.*)", "destination": { "service": "web" } },
     { "source": "/api/(.*)", "destination": { "service": "api" } },
     { "source": "/.well-known/security.txt", "destination": { "service": "api" } },
     { "source": "/(.*)", "destination": { "service": "web" } }

@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import { buildContentSecurityPolicy, generateNonce } from "./lib/csp";
 
 const SESSION_TOKEN_REGEX = /^[a-f0-9]{64}$/i;
-const PROTECTED_PREFIXES = ["/workspace", "/settings", "/onboarding", "/api/github"];
+const PROTECTED_PREFIXES = ["/workspace", "/settings", "/onboarding"];
 
 function isProtected(pathname: string): boolean {
   if (pathname === "/workspace/new" || pathname.startsWith("/workspace/new/")) return false;
@@ -16,20 +16,10 @@ export function proxy(request: NextRequest) {
   if (isProtected(pathname)) {
     const sessionToken = request.cookies.get("caulvyn_session")?.value?.trim() || "";
     if (!SESSION_TOKEN_REGEX.test(sessionToken)) {
-      if (pathname.startsWith("/api/github")) {
-        return NextResponse.json(
-          { ok: false, verified: false, error: "Authentication session is required." },
-          { status: 401 },
-        );
-      }
       const loginUrl = new URL("/auth/login", request.url);
       loginUrl.searchParams.set("next", `${pathname}${search}`);
       return NextResponse.redirect(loginUrl);
     }
-  }
-
-  if (pathname.startsWith("/api/")) {
-    return NextResponse.next();
   }
 
   // NFR-05: per-request nonce. Next.js reads the request CSP header and nonces its own scripts.
@@ -51,9 +41,8 @@ export const config = {
     { source: "/workspace/:path*" },
     { source: "/settings/:path*" },
     { source: "/onboarding/:path*" },
-    { source: "/api/github/:path*" },
     {
-      // Every page for the CSP; skips other API routes, static assets, images, the favicon and prefetches.
+      // Every page for the CSP; skips API routes, static assets, images, the favicon and prefetches.
       source: "/((?!api|_next/static|_next/image|favicon.ico|\\.well-known).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },

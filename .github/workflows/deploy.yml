@@ -44,8 +44,15 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Skip tests (no tests configured)
-        run: echo "No tests configured"
+      - name: Generate Prisma client
+        working-directory: apps/api
+        run: npx prisma generate
+
+      - name: Run API tests
+        run: npm --prefix apps/api run test
+
+      - name: Run web tests
+        run: npm --prefix apps/web run test
 
   # ── JOB 2: Build Docker Image ──────────────────────────────────────
   build:
