@@ -9,7 +9,7 @@
 | **Academic Institution** | Punjab Tianjin University of Technology (PTUT), Lahore |
 | **Department** | Department of Software Engineering Technology |
 | **Milestone Period** | **Week 9** — Admin Workstation & Consumer UX Polish |
-| **Verified Repository Baseline** | Branch `feat/pro-01-merge` (`HEAD 50d4534`, `https://github.com/Taha-Asad/Tracewren`) |
+| **Verified Repository Baseline** | Branch `feat/pro-01-merge` (`HEAD 6004761`, `https://github.com/Taha-Asad/Tracewren`) |
 | **Official Submissions Drive** | [View Week 9 Submissions Folder (Google Drive)](https://drive.google.com/drive/folders/1DjBxvq7Qp5h5zMVN-Qy_RhVS9RYRuwCM) |
 
 ---
@@ -37,7 +37,7 @@
     - **Toast / Status Banners & Micro-Interactions**: Non-blocking `role="status"` undo toast banner in `InboxDrawer.tsx` (`"Undo"` on delete with 24h purge notice), contextual setup/GitHub/re-seal banners (`SetupNotice.tsx`, `Note`), live password/passphrase checklist (`NewSecret.tsx`), `RouteTrace` top loading bar (>180ms), custom `FilePick` validation, and `prefers-reduced-motion` compliance with `>= 44×44px` touch targets.
 
 ### 2. Evidence & Technical Verification
-- **Automated Verification (`2026-12-29`, `feat/pro-01-merge`, `HEAD 50d4534`)**:
+- **Automated Verification (`2026-12-29`, `feat/pro-01-merge`, `HEAD 6004761`)**:
   - **Web Unit, Component & Accessibility Tests (`apps/web`, Vitest)**: **343 passed** (0 failed), including `admin-modals.spec.tsx`, `personal-security.spec.tsx`, `workspace-page.spec.tsx`, `workspace-views.spec.tsx`, `own-program.spec.tsx`, `new-secret.spec.tsx`, and `proxy.spec.ts`.
   - **API RBAC & Step-Up MFA Tests (`apps/api`, Vitest)**: **576 passed** (0 failed), including `roles.guard.spec.ts`, `tenant-scope.guard.coverage.spec.ts`, `step-up-routes.spec.ts`, and `backend-edge-cases.spec.ts` (`ORG_READONLY` write refusal, header-smuggling rejection, last-defender `409`).
   - **Browser E2E Smoke Suite (`apps/web/e2e/run.sh`)**: **39 passed** (0 failed), verifying onboarding, RBAC settings, inbox undo/archive, team own-program view, password checklist, and audit ledger verification in a real browser.
@@ -63,7 +63,7 @@
 ---
 
 ### Verification & Submission Reference
-- **GitHub Repository & Branch**: [https://github.com/Taha-Asad/Tracewren](https://github.com/Taha-Asad/Tracewren) — branch `feat/pro-01-merge` (`HEAD 50d4534`)
+- **GitHub Repository & Branch**: [https://github.com/Taha-Asad/Tracewren](https://github.com/Taha-Asad/Tracewren) — branch `feat/pro-01-merge` (`HEAD 6004761`)
 - **Google Drive Week 9 Submissions Folder**: [https://drive.google.com/drive/folders/1DjBxvq7Qp5h5zMVN-Qy_RhVS9RYRuwCM](https://drive.google.com/drive/folders/1DjBxvq7Qp5h5zMVN-Qy_RhVS9RYRuwCM)
   - **Week 9 Technical Specification**: [week-09-admin-workstation-and-consumer-ux-polish.md](https://drive.google.com/file/d/1trfHue8i3Dr5BLQJCfsIF4e5clojAcjn/view?usp=drivesdk) *(GitHub path: `university submissions/week-9/week-09-admin-workstation-and-consumer-ux-polish.md`)*
   - **Design System & Product Specs**: [DESIGN.md](https://drive.google.com/file/d/1RIWNUR8CAjBIi5zubTLIjM5AqFLwwQBd/view?usp=drivesdk), [PRODUCT.md](https://drive.google.com/file/d/1gfYQouE5ZhUZPuwljR-rVKwtmqx8CIrQ/view?usp=drivesdk) *(GitHub paths: `apps/web/DESIGN.md`, `apps/web/PRODUCT.md`)*

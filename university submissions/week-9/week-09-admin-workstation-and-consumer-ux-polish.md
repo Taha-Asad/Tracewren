@@ -7,7 +7,7 @@
 **Academic Institution**: Punjab Tianjin University of Technology (PTUT), Lahore  
 **Milestone Period**: **Week 9 — Admin Workstation & Consumer UX Polish**  
 **Document Revision**: `Version 1.0 (Baseline — 2026-12-29)`  
-**Verified Repository Baseline**: `feat/pro-01-merge` (`HEAD 50d4534`, `https://github.com/Taha-Asad/Tracewren`)  
+**Verified Repository Baseline**: `feat/pro-01-merge` (`HEAD 6004761`, `https://github.com/Taha-Asad/Tracewren`)  
 
 ---
 
@@ -73,7 +73,7 @@ Milestone Week 9 delivers the **Protected Organization Admin Workstation with Ro
 
 ## 4. Empirical Verification Summary
 
-Executed on `2026-12-29` (`feat/pro-01-merge`, `HEAD 50d4534`):
+Executed on `2026-12-29` (`feat/pro-01-merge`, `HEAD 6004761`):
 - **Web Unit & Component Tests (`apps/web`)**: **343 / 343 passed** (`admin-modals.spec.tsx`, `personal-security.spec.tsx`, `workspace-page.spec.tsx`, `workspace-views.spec.tsx`, `own-program.spec.tsx`, `new-secret.spec.tsx`, `proxy.spec.ts`).
 - **API RBAC & Security Tests (`apps/api`)**: **576 / 576 passed** (`roles.guard.spec.ts`, `tenant-scope.guard.coverage.spec.ts`, `step-up-routes.spec.ts`, `backend-edge-cases.spec.ts`).
 - **Browser E2E Smoke Suite (`apps/web/e2e/run.sh`)**: **39 / 39 passed**.

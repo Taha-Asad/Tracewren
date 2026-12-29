@@ -7,7 +7,7 @@
 **Academic Institution**: Punjab Tianjin University of Technology (PTUT), Lahore  
 **Milestone Period**: **Week 10 — Automated Testing & Security Audits**  
 **Document Revision**: `Version 1.0 (Baseline — 2026-12-29)`  
-**Verified Repository Baseline**: `feat/pro-01-merge` (`HEAD 2e00d42`, `https://github.com/Taha-Asad/Tracewren`)  
+**Verified Repository Baseline**: `feat/pro-01-merge` (`HEAD a0294c7`, `https://github.com/Taha-Asad/Tracewren`)  
 
 ---
 
@@ -46,7 +46,7 @@ Milestone Week 10 documents BugBountyTrack's **automated testing pyramid, measur
    - Scans built container images via **`aquasecurity/trivy-action`** (`severity: CRITICAL,HIGH`) and uploads SARIF reports via `github/codeql-action/upload-sarif@v4`.
 2. **Continuous Integration Gate (`.github/workflows/ci.yml`)**:
    - Enforces TypeScript build checks (`apps/api` and `apps/web`), ESLint (`apps/web`), Vitest suites (`apps/api` and `apps/web`), and Prisma schema validation (`prisma validate`).
-   - Unused legacy `.gitlab-ci.yml` (`No tests configured` stub) removed in commit `50d4534`.
+   - Unused legacy `.gitlab-ci.yml` (`No tests configured` stub) removed in commit `6004761`.
 
 ---
 
