@@ -6,6 +6,14 @@ A place to report security problems in private, and to prove that they are fixed
 - **Student:** Taha Asadullah, 24-ST-013, Punjab Tianjin University of Technology, Lahore
 - **Supervisor:** Sir Umar Hayat
 
+## Ownership
+
+This is my own final year project. I am Taha Asadullah (24-ST-013), and I am the only contributor to this repository.
+
+GitHub may show it as a fork of `WreckWright/Tracewren`. WreckWright is the GitHub organization I run under my studio name, Wreckwright. I keep a second copy of this project there, and every commit in that copy is also from my account. This is why the name Wreckwright appears in the website footer and in some documents.
+
+**For evaluation, please use this repository.** The WreckWright copy may get later changes that are not part of my university submission.
+
 ## What it does
 
 1. A team sets up a program: scope, rules, a verified domain and a signed `security.txt`.
