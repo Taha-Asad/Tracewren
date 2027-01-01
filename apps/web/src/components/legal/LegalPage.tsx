@@ -36,7 +36,7 @@ export function LegalPage({ doc, title }: { doc: "terms" | "privacy"; title: str
   const text = useMemo(() => outlineMarkdown(state.status === "ready" ? state.markdown : LEGAL_DRAFTS[doc], title), [state, doc, title]);
   const art = doc === "terms" ? <TermsArt /> : <PrivacyArt />;
 
-  if (state.status === "loading") return <SitePage><Loading>Opening the {title}</Loading></SitePage>;
+  if (state.status === "loading") return <SitePage><div style={{ minHeight: "70vh" }}><Loading>Opening the {title}</Loading></div></SitePage>;
   if (state.status === "failed") return <SitePage><StatePanel as="h1" art={<Figure name="offline" width={260} />} title="This page did not load." actions={<ButtonLink href="/">Go to the start page</ButtonLink>}>Check your connection and open it again.</StatePanel></SitePage>;
   return (
     <TextPage title={title} art={art} parts={text.parts} lead={LEADS[doc]} facts={state.status === "ready" ? <>Version {state.version}</> : <>Draft of {LEGAL_DRAFT_DATE}</>}>

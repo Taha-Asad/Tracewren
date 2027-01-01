@@ -40,6 +40,33 @@ export function ComicStrip() {
     /** Writes only what changed: a new --p redraws every line of its panel. */
     const ink = (i: number, p: number) => { const v = p.toFixed(2); if (inks[i] !== v) panels[i].style.setProperty("--p", (inks[i] = v)); };
 
+    let metrics: {
+      vh: number;
+      vw: number;
+      track: number;
+      shots: ReturnType<typeof frameShot>[];
+    } | null = null;
+
+    const measure = () => {
+      if (!wide.matches && !phone.matches) {
+        metrics = null;
+        return;
+      }
+      const vh = stage.clientHeight;
+      const vw = document.documentElement.clientWidth;
+      const foot = (rail.current?.offsetHeight ?? 0) + (down.current?.offsetHeight ?? 0);
+      const track = section.offsetHeight - vh;
+      const side = phone.matches ? 12 : 40;
+      const most = phone.matches ? 2 : 1.3;
+      const HEADER = headerOf(vw);
+      const view: Box = { x: side, y: HEADER + 12, w: vw - side * 2, h: vh - HEADER - foot - 20 };
+      const boxes = panels.map((p) => ({ x: p.offsetLeft, y: p.offsetTop, w: p.offsetWidth, h: p.offsetHeight }));
+      // The last shot leaves room for the closing words: beside the page, or under it on phones.
+      const room = phone.matches ? { ...view, h: Math.max(90, end.offsetTop - HEADER - 32) } : { ...view, x: vw * 0.38, w: vw * 0.62 - 40 };
+      const all = frameShot({ x: 0, y: 0, w: page.offsetWidth, h: page.offsetHeight }, room);
+      metrics = { vh, vw, track, shots: [...boxes.map((b) => frameShot(b, view, most)), all] };
+    };
+
     const draw = () => {
       frame = 0;
       if (still.matches) {
@@ -50,37 +77,37 @@ export function ComicStrip() {
       const top = section.getBoundingClientRect().top;
       if (!wide.matches && !phone.matches) {
         page.style.transform = "";
-        panels.forEach((p, i) => ink(i, inkInView(p.getBoundingClientRect().top, window.innerHeight)));
+        const vh = window.innerHeight;
+        const tops = panels.map((p) => p.getBoundingClientRect().top);
+        tops.forEach((pTop, i) => ink(i, inkInView(pTop, vh)));
         return;
       }
-      const vh = stage.clientHeight, vw = document.documentElement.clientWidth, foot = (rail.current?.offsetHeight ?? 0) + (down.current?.offsetHeight ?? 0), track = section.offsetHeight - vh;
-      const t = top > 0 ? -top / vh : Math.min(1, -top / track) * LAST;
-      const side = phone.matches ? 12 : 40, most = phone.matches ? 2 : 1.3;
-      const HEADER = headerOf(vw);
-      const view: Box = { x: side, y: HEADER + 12, w: vw - side * 2, h: vh - HEADER - foot - 20 };
-      const boxes = panels.map((p) => ({ x: p.offsetLeft, y: p.offsetTop, w: p.offsetWidth, h: p.offsetHeight }));
-      // The last shot leaves room for the closing words: beside the page, or under it on phones.
-      const room = phone.matches ? { ...view, h: Math.max(90, end.offsetTop - HEADER - 32) } : { ...view, x: vw * 0.38, w: vw * 0.62 - 40 };
-      const all = frameShot({ x: 0, y: 0, w: page.offsetWidth, h: page.offsetHeight }, room);
-      const shot = shotAt([...boxes.map((b) => frameShot(b, view, most)), all], t);
+      if (!metrics) measure();
+      if (!metrics) return;
+      const t = top > 0 ? -top / metrics.vh : Math.min(1, -top / metrics.track) * LAST;
+      const shot = shotAt(metrics.shots, t);
       page.style.transform = `translate(${shot.x.toFixed(1)}px, ${shot.y.toFixed(1)}px) scale(${shot.s.toFixed(4)})`;
       panels.forEach((_, i) => ink(i, inkAt(i, t)));
-      setStep(Math.round(Math.max(0, t)));
+      setStep((prev) => {
+        const next = Math.round(Math.max(0, t));
+        return prev === next ? prev : next;
+      });
     };
     const ask = () => { frame ||= requestAnimationFrame(draw); };
-    draw();
+    const onResize = () => { metrics = null; ask(); };
+    ask();
     window.addEventListener("scroll", ask, { passive: true });
-    window.addEventListener("resize", ask);
-    wide.addEventListener("change", ask);
-    phone.addEventListener("change", ask);
-    still.addEventListener("change", ask);
+    window.addEventListener("resize", onResize, { passive: true });
+    wide.addEventListener("change", onResize);
+    phone.addEventListener("change", onResize);
+    still.addEventListener("change", onResize);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", ask);
-      window.removeEventListener("resize", ask);
-      wide.removeEventListener("change", ask);
-      phone.removeEventListener("change", ask);
-      still.removeEventListener("change", ask);
+      window.removeEventListener("resize", onResize);
+      wide.removeEventListener("change", onResize);
+      phone.removeEventListener("change", onResize);
+      still.removeEventListener("change", onResize);
     };
   }, []);
 

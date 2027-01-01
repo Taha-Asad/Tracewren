@@ -1,16 +1,17 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Drawer } from "@mantine/core";
-import { useDisclosure } from "@mantine/hooks";
 import { BRAND } from "@/lib/brand";
 import { clearCachedAuthUser, getCachedAuthUser, setCachedAuthUser } from "@/lib/auth-session-cache";
 import { At, Glass, Beetle, Line, Wren } from "@/components/landing/comic/ink";
 import { Icon, Mark } from "@/components/ui/Icon";
 import { ThemeToggle } from "./ThemeToggle";
 import styles from "@/components/site/site.module.css";
+
+const NavbarDrawer = dynamic(() => import("./NavbarDrawer").then((m) => m.NavbarDrawer), { ssr: false });
 
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
@@ -35,7 +36,9 @@ interface NavbarUser {
 
 /** The header of every public page. */
 export function Navbar() {
-  const [menuOpened, { toggle, close }] = useDisclosure(false);
+  const [menuOpened, setMenuOpened] = useState(false);
+  const toggle = () => setMenuOpened((v) => !v);
+  const close = () => setMenuOpened(false);
   const [authUser, setAuthUser] = useState<NavbarUser | null>(null);
   const [inTeam, setInTeam] = useState(true);
   const [learnOpen, setLearnOpen] = useState(false);
@@ -62,6 +65,8 @@ export function Navbar() {
   }, []);
 
   useEffect(() => {
+    // Skip /api/auth/me for anonymous visitors when SSR already verified there is no session cookie (avoids 401 console errors).
+    if (document.body.dataset.hasSession === "0" && !getCachedAuthUser()) return;
     let active = true;
     fetch("/api/auth/me", { credentials: "include", cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
@@ -146,29 +151,19 @@ export function Navbar() {
         </nav>
       </div>
 
-      <Drawer opened={menuOpened} onClose={close} position="right" size="min(420px, 100%)" title={BRAND} closeButtonProps={{ "aria-label": "Close navigation menu" }}>
-        <nav className={styles.menu} aria-label="Menu">
-          {links}
-          {LEARN.map((group) => (
-            <div key={group.title}>
-              <p>{group.title}</p>
-              {group.links.map(([label, href]) => <Link key={href} href={href} onClick={shut} aria-current={here(href)}>{label}</Link>)}
-            </div>
-          ))}
-          <Link href="/guide" onClick={shut} aria-current={here("/guide")}>The field guide</Link>
-          {authUser ? (
-            <>
-              <button type="button" onClick={handleLogout}>Sign out</button>
-              <Link href={home.href} className={styles.menuCta} onClick={close}>{home.label}</Link>
-            </>
-          ) : (
-            <>
-              <Link href="/auth/login" onClick={close}>Sign in</Link>
-              <Link href="/workspace/new" className={styles.menuCta} onClick={close}>Start a program</Link>
-            </>
-          )}
-        </nav>
-      </Drawer>
+      {menuOpened && (
+        <NavbarDrawer
+          opened={menuOpened}
+          onClose={close}
+          links={links}
+          learn={LEARN}
+          authUser={authUser}
+          home={home}
+          here={here}
+          shut={shut}
+          handleLogout={handleLogout}
+        />
+      )}
     </header>
   );
 }
