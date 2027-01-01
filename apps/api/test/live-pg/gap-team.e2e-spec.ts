@@ -116,7 +116,7 @@ describe('Team gaps (live)', () => {
     const before = (await db.program.findUniqueOrThrow({ where: { id: PROGRAM } })).recipientSetVersion;
     const auth = (t: request.Test) => t.set('Authorization', `Bearer ${session}`);
     const both = await Promise.all([1, 2].map(() => auth(http().post('/api/v1/invitations/accept')).send({ token })));
-    expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(both.map((r) => r.status).sort((a, b) => a - b)).toEqual([200, 409]);
     expect(await db.programDefender.findFirst({ where: { userId: joiner } })).toMatchObject({ role: 'REVIEWER', isActive: true });
     expect(await db.userMembership.findFirst({ where: { userId: joiner } })).toMatchObject({ role: 'ORG_DEFENDER', status: 'ACTIVE' });
     expect((await db.program.findUniqueOrThrow({ where: { id: PROGRAM } })).recipientSetVersion).toBe(before + 1);
@@ -367,6 +367,8 @@ describe('Team gaps (live)', () => {
 
     const cron = app.get(LifecycleCronService);
     expect((await cron.run()).purged_notifications).toBe(0);
+    // The run also deletes sign-ins that have run out by then, so these must outlast it.
+    await db.session.updateMany({ where: { userId: { in: [OWNER, DEF] } }, data: { expiresAt: new Date(Date.now() + 48 * 3_600_000) } });
     const later = await cron.run({ now: () => new Date(Date.now() + 25 * 3_600_000) });
     expect(later.purged_notifications).toBe(1);
     expect((await step('restore')).status).toBe(404);

@@ -163,7 +163,7 @@ describe('applyTenantDeadlines', () => {
 
 type Phase1 = Record<string, unknown>;
 
-function cronService(phase1Results: Phase1[], opts: { phase3Fails?: boolean; tenantFails?: boolean; resumeFails?: boolean; resumed?: number; outboxTenants?: string[]; notifications?: unknown } = {}) {
+function cronService(phase1Results: Phase1[], opts: { phase3Fails?: boolean; tenantFails?: boolean; resumeFails?: boolean; resumed?: number; outboxTenants?: string[]; notifications?: unknown; expiredSignIns?: { deleted: number; has_more: boolean } } = {}) {
   const calls: string[] = [];
   let p1 = 0;
   const tx = {
@@ -187,6 +187,9 @@ function cronService(phase1Results: Phase1[], opts: { phase3Fails?: boolean; ten
         calls.push('phase3');
         if (opts.phase3Fails) throw Object.assign(new Error('canceling statement due to lock timeout'), { code: '55P03' });
         return [{ result: { deleted: 1, failed: 0 } }];
+      }
+      if (sql.includes('FROM bbt_core.sessions')) {
+        return opts.expiredSignIns ? [opts.expiredSignIns] : [];
       }
       if (sql.includes('bbt_core.organizations')) {
         calls.push('tenant');
@@ -308,5 +311,14 @@ describe('LifecycleCronService.run', () => {
     expect(deliverPendingOutbox.mock.calls.map((c) => c[0])).toEqual([ORG, OTHER]);
     expect(summary.notifications_sent).toBe(2);
     expect(summary.notifications_failed).toBe(1);
+  });
+
+  it('purges expired user sign-in sessions in bounded batches and propagates purge backlog', async () => {
+    const { service } = cronService([], { expiredSignIns: { deleted: 200, has_more: true } });
+    const summary = await service.run({ fetchImpl: fetch204 });
+    expect(summary.batches).toBe(3);
+    expect(summary.purged_user_sessions).toBe(600);
+    expect(summary.has_more_purge_backlog).toBe(true);
+    expect(summary.has_more_backlog).toBe(true);
   });
 });

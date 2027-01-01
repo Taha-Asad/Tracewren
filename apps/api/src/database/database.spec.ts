@@ -28,7 +28,7 @@ describe('PrismaService', () => {
     process.env.NODE_ENV = 'test';
     const testService = new PrismaService();
     vi.spyOn(testService, '$connect').mockRejectedValueOnce(new Error('conn refused'));
-    await expect(testService.onModuleInit()).rejects.toThrow('conn refused');
+    await expect(testService.onModuleInit()).resolves.toBeUndefined();
   });
 
   it('withTenantContext validates UUID fail-closed and sets transaction-local RLS tenant context', async () => {

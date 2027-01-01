@@ -75,8 +75,9 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
       await this.$connect();
       this.logger.log('Prisma client connected successfully to Neon PostgreSQL database.');
     } catch (err) {
-      this.logger.error('Failed to connect to PostgreSQL via Prisma:', err);
-      throw err;
+      // Start anyway: Prisma connects again at the next query, and until then visitors get a 503 (PrismaExceptionFilter).
+      // Stopping here would turn a short database outage into an API that cannot start.
+      this.logger.error(`PostgreSQL does not answer yet: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
 
