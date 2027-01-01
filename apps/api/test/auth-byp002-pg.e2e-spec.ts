@@ -255,6 +255,45 @@ describe('BYP-002 FR-1.3d Disposable PostgreSQL Integration & Concurrency', () =
       .send({ email: victimEmail, password: victimPassword });
     expect(twentyFirst.status).toBe(429);
     expect(Number(twentyFirst.headers['retry-after'])).toBeGreaterThanOrEqual(1);
+
+    // A blocked address cannot lock an account: 6 more tries leave no count against the victim.
+    for (let i = 0; i < 6; i += 1) {
+      const res = await request(app.getHttpServer())
+        .post('/api/auth/login')
+        .set('X-Forwarded-For', sharedIp)
+        .send({ email: victimEmail, password: 'WrongPassword!' });
+      expect(res.status).toBe(429);
+    }
+    const victimElsewhere = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .set('X-Forwarded-For', '203.0.113.78')
+      .send({ email: victimEmail, password: victimPassword });
+    expect(victimElsewhere.status).toBe(200);
+  });
+
+  it('does not charge the address for retries on a locked account, or anyone for the MFA prompt', async () => {
+    const ip = '203.0.113.90';
+    const password = 'PromptPassword123!';
+    const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
+    await prisma.user.create({ data: { email: 'locked@acme.com', passwordHash } });
+    await prisma.user.create({
+      data: { email: 'prompt@acme.com', passwordHash, mfaEnabled: true, totpSecretCipher: encryptTotpSecret('JBSWY3DPEHPK3PXP') },
+    });
+    const login = (email: string, pw: string) =>
+      request(app.getHttpServer()).post('/api/auth/login').set('X-Forwarded-For', ip).send({ email, password: pw });
+    const count = async (scope: string, value: string) =>
+      (await prisma.$queryRawUnsafe<Array<{ attempt_count: number }>>(
+        `SELECT attempt_count FROM bbt_core.auth_login_attempt_buckets WHERE key_hash = $1`,
+        hashBucket(scope, value),
+      ))[0]?.attempt_count;
+
+    for (let i = 0; i < 5; i += 1) expect((await login('locked@acme.com', 'WrongPassword!')).status).toBe(401);
+    for (let i = 0; i < 4; i += 1) expect((await login('locked@acme.com', password)).status).toBe(429);
+    expect(await count('ip', ip)).toBe(5);
+
+    for (let i = 0; i < 7; i += 1) expect((await login('prompt@acme.com', password)).body.mfaRequired).toBe(true);
+    expect(await count('account', 'prompt@acme.com')).toBe(0);
+    expect(await count('ip', ip)).toBe(5);
   });
 
   it('atomically serializes concurrent failed login attempts without losing increments', async () => {
@@ -280,8 +319,9 @@ describe('BYP-002 FR-1.3d Disposable PostgreSQL Integration & Concurrency', () =
     const status401 = responses.filter((r) => r.status === 401);
     const status429 = responses.filter((r) => r.status === 429);
     expect(status401.length + status429.length).toBe(8);
-    expect(status401.length).toBeLessThanOrEqual(5);
-    expect(status429.length).toBeGreaterThanOrEqual(3);
+    // Exactly 5 guesses reach the password check, however many arrive at once.
+    expect(status401.length).toBe(5);
+    expect(status429.length).toBe(3);
     for (const blocked of status429) {
       expect(Number(blocked.headers['retry-after'])).toBeGreaterThanOrEqual(1);
     }

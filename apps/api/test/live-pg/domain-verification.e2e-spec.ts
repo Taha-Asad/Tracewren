@@ -1,9 +1,12 @@
 /**
  * Live DNS domain verification (FR-2.5 / BYP-004) under FORCE RLS. Run by test/live-pg/run-live-pg.sh.
- * AuthService connects as `bbt_live_app` (bbt_app_runtime). The first test uses real public DNS: the
- * project owner published `_bbt-challenge.wreckwright.com` for the disposable organization
- * 00000000-0000-4000-8000-0000000000c1 (created by the runtime-role suite, upserted here).
+ * AuthService connects as `bbt_live_app` (bbt_app_runtime). The first test sends a real DNS query through
+ * Node's resolver to a DNS server on 127.0.0.1, so it does not depend on what a public zone holds today.
  */
+import { createSocket, type Socket } from 'node:dgram';
+import { getServers, setServers } from 'node:dns/promises';
+import { syncBuiltinESMExports } from 'node:module';
+import type { AddressInfo } from 'node:net';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
@@ -28,6 +31,37 @@ class StubDnsAuthService extends AuthService {
   protected override resolveDnsTxt(): Promise<string[][]> {
     return Promise.resolve(this.records);
   }
+}
+
+/** Answers every query with one TXT record, sent as two strings, and notes the names it was asked for. */
+async function startTxtServer(txt: string, asked: string[]): Promise<Socket> {
+  const socket = createSocket('udp4');
+  socket.on('message', (query, from) => {
+    const labels: string[] = [];
+    let at = 12;
+    while (query[at]) {
+      labels.push(query.toString('ascii', at + 1, at + 1 + query[at]));
+      at += query[at] + 1;
+    }
+    asked.push(labels.join('.').toLowerCase());
+    const header = Buffer.from(query.subarray(0, 12));
+    header.writeUInt16BE(0x8180, 2); // a response without an error
+    header.writeUInt16BE(1, 6); // one answer
+    header.writeUInt32BE(0, 8); // no authority or additional records
+    const parts = [txt.slice(0, 20), txt.slice(20)].map((p) => Buffer.concat([Buffer.from([p.length]), Buffer.from(p)]));
+    const data = Buffer.concat(parts);
+    // Name (pointer to the question), type TXT, class IN, TTL 0, data length
+    const answer = Buffer.from([0xc0, 0x0c, 0, 16, 0, 1, 0, 0, 0, 0, 0, data.length]);
+    socket.send(Buffer.concat([header, query.subarray(12, at + 5), answer, data]), from.port, from.address);
+  });
+  await new Promise<void>((ready) => socket.bind(0, '127.0.0.1', ready));
+  return socket;
+}
+
+/** Points Node's default resolver at the given servers, also for modules that imported `resolveTxt` by name. */
+function useDnsServers(servers: string[]): void {
+  setServers(servers);
+  syncBuiltinESMExports();
 }
 
 describe('Live domain verification as the runtime role (FORCE RLS)', () => {
@@ -64,12 +98,23 @@ describe('Live domain verification as the runtime role (FORCE RLS)', () => {
     await superDb?.$disconnect();
   });
 
-  it('verifies the published wreckwright.com challenge over real DNS and persists it under RLS', async () => {
+  it('verifies a published challenge through the real DNS resolver and persists it under RLS', async () => {
     const auth = new AuthService(prisma);
-    expect(auth.computeDomainChallengeToken(PUBLISHED_ORG, 'wreckwright.com')).toBe('bbt-verify=50fd05269fbd4a7747dc6f03e4738b4d');
+    const token = auth.computeDomainChallengeToken(PUBLISHED_ORG, 'wreckwright.com');
+    expect(token).toBe('bbt-verify=50fd05269fbd4a7747dc6f03e4738b4d');
 
-    const res = await auth.verifyDomain(OWNER, { organizationId: PUBLISHED_ORG, domain: 'WreckWright.com ' });
-    expect(res).toMatchObject({ verified: true, domain: 'wreckwright.com', challengeHost: '_bbt-challenge.wreckwright.com' });
+    const asked: string[] = [];
+    const dns = await startTxtServer(token, asked);
+    const usualServers = getServers();
+    try {
+      useDnsServers([`127.0.0.1:${(dns.address() as AddressInfo).port}`]);
+      const res = await auth.verifyDomain(OWNER, { organizationId: PUBLISHED_ORG, domain: 'WreckWright.com ' });
+      expect(res).toMatchObject({ verified: true, domain: 'wreckwright.com', challengeHost: '_bbt-challenge.wreckwright.com' });
+      expect(asked).toContain('_bbt-challenge.wreckwright.com');
+    } finally {
+      useDnsServers(usualServers);
+      dns.close();
+    }
 
     const org = await superDb.organization.findUniqueOrThrow({ where: { id: PUBLISHED_ORG } });
     expect(org).toMatchObject({ domain: 'wreckwright.com', domainVerified: true });

@@ -14,6 +14,8 @@ import * as openpgp from 'openpgp';
 import { PrismaClient } from '@prisma/client';
 import { AppModule } from '../../src/app.module.js';
 import { generateTotpCode } from '../../src/auth/totp.util.js';
+import { encryptTotpSecret } from '../../src/auth/totp-encryption.js';
+import { sessionFor, v6Pair } from '../setup/live-app.js';
 
 const APP_URL = process.env.LIVE_PG_APP_URL || '';
 const SUPER_URL = process.env.LIVE_PG_SUPER_URL || '';
@@ -127,5 +129,77 @@ describe('Live onboarding under bbt_app_runtime (FORCE RLS)', () => {
     const persistedUser = await superDb.user.findUniqueOrThrow({ where: { id: onboardingUserId } });
     expect(persistedUser.mfaEnabled).toBe(true);
     expect(persistedUser.lastTotpCounter).not.toBeNull();
+  });
+
+  /** An organization that has proven `domain`, its program, and an admin signed in without a fresh authenticator check. */
+  async function orgWithProvenDomain(slug: string, domain: string) {
+    const org = await superDb.organization.create({ data: { name: slug, slug, domain, domainVerified: true } });
+    const admin = await superDb.user.create({ data: { email: `admin@${slug}.test` } });
+    await superDb.userMembership.create({ data: { userId: admin.id, organizationId: org.id, role: 'ORG_ADMIN', status: 'ACTIVE' } });
+    await superDb.program.create({
+      data: { organizationId: org.id, name: slug, slug, visibility: 'PUBLIC', recipientSetVersion: 1, recoveryPublicKey: 'PENDING_BROWSER_KEY_GENERATION', policyMarkdown: 'x' },
+    });
+    const token = await sessionFor(superDb, admin.id, false);
+    const complete = (body: object) =>
+      request(app.getHttpServer()).post('/api/auth/complete-onboarding').set('Authorization', `Bearer ${token}`).send({ organizationId: org.id, ...body });
+    const saved = async () => ({
+      org: await superDb.organization.findUniqueOrThrow({ where: { id: org.id } }),
+      program: await superDb.program.findFirstOrThrow({ where: { organizationId: org.id } }),
+    });
+    return { complete, saved };
+  }
+
+  it('does not carry the proof of one domain over to another domain', async () => {
+    const swapped = await orgWithProvenDomain('domain-swap', 'proven-a.example');
+    const res = await swapped.complete({ domain: 'Victim-Bank.example' }).expect(200);
+    expect(res.body.organization).toMatchObject({ domain: 'victim-bank.example', domainVerified: false });
+    expect((await swapped.saved()).org).toMatchObject({ domain: 'victim-bank.example', domainVerified: false });
+
+    const kept = await orgWithProvenDomain('domain-kept', 'proven-b.example');
+    await kept.complete({ domain: ' Proven-B.example ' }).expect(200);
+    expect((await kept.saved()).org).toMatchObject({ domain: 'proven-b.example', domainVerified: true });
+  });
+
+  it('sets the recovery key once; a finished setup cannot be run again to replace it or the domain', async () => {
+    const [first, other] = [await v6Pair('First recovery'), await v6Pair('Other recovery')];
+    const { complete, saved } = await orgWithProvenDomain('setup-once', 'proven-c.example');
+    await complete({ domain: 'proven-c.example', recoveryPublicKey: first.armor }).expect(200);
+    const before = await saved();
+    expect(before.program.recoveryPublicKey).toBe(first.armor.trim());
+
+    await complete({ domain: 'victim-c.example', recoveryPublicKey: other.armor, programName: 'Changed' }).expect(409);
+    expect(await saved()).toEqual(before);
+  });
+
+  it('locks authenticator guessing for the person, across sessions, and a right code clears the count', async () => {
+    const secret = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
+    const enrolled = (email: string) => superDb.user.create({ data: { email, mfaEnabled: true, totpSecretCipher: encryptTotpSecret(secret) } });
+    const tryCode = (token: string, totpCode: string) =>
+      request(app.getHttpServer()).post('/api/auth/mfa/step-up').set('Authorization', `Bearer ${token}`).send({ totpCode });
+    const wrong = () => (generateTotpCode(secret) === '000000' ? '111111' : '000000');
+
+    const guessed = await enrolled('guessed@stepup.test');
+    const [one, two] = [await sessionFor(superDb, guessed.id, false), await sessionFor(superDb, guessed.id, false)];
+    const answers = await Promise.all(Array.from({ length: 12 }, () => tryCode(one, wrong())));
+    expect(answers.filter((r) => r.status === 401)).toHaveLength(5);
+    expect(answers.filter((r) => r.status === 429)).toHaveLength(7);
+    await tryCode(two, generateTotpCode(secret)).expect(429);
+    expect(await superDb.session.count({ where: { userId: guessed.id, mfaVerifiedAt: { not: null } } })).toBe(0);
+
+    const clumsy = await enrolled('clumsy@stepup.test');
+    const token = await sessionFor(superDb, clumsy.id, false);
+    for (let i = 0; i < 4; i++) await tryCode(token, wrong()).expect(401);
+    await tryCode(token, generateTotpCode(secret)).expect(200);
+    for (let i = 0; i < 5; i++) await tryCode(token, wrong()).expect(401);
+    await tryCode(token, wrong()).expect(429);
+  });
+
+  it('lets only one of two simultaneous completions through', async () => {
+    const keys = [await v6Pair('Race one'), await v6Pair('Race two')];
+    const { complete, saved } = await orgWithProvenDomain('setup-race', 'proven-d.example');
+    const results = await Promise.all(keys.map((k) => complete({ recoveryPublicKey: k.armor })));
+    expect(results.map((r) => r.status).sort((a, b) => a - b)).toEqual([200, 409]);
+    const winner = keys[results.findIndex((r) => r.status === 200)];
+    expect((await saved()).program.recoveryPublicKey).toBe(winner.armor.trim());
   });
 });

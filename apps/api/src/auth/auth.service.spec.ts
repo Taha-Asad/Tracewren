@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { BadRequestException, ConflictException, ForbiddenException, HttpException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, HttpException, UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import { generateTotpCode } from './totp.util.js';
 import { encryptTotpSecret } from './totp-encryption.js';
@@ -305,12 +305,13 @@ describe('AuthService', () => {
     });
 
     it.each([
-      { label: 'account', accountAttempts: 6, ipAttempts: 1, expectedRetry: 417 },
-      { label: 'IP', accountAttempts: 1, ipAttempts: 21, expectedRetry: 732 },
+      { label: 'account', accountAttempts: 6, ipAttempts: 1, expectedRetry: 417, counted: 2 },
+      { label: 'IP', accountAttempts: 1, ipAttempts: 21, expectedRetry: 732, counted: 1 },
     ])('returns HTTP 429 with the database-calculated Retry-After when the $label limit is exceeded', async ({
       accountAttempts,
       ipAttempts,
       expectedRetry,
+      counted,
     }) => {
       const passwordHash = await argon2.hash('ActualPassword123!', { type: argon2.argon2id });
       mockPrisma.user.findUnique.mockResolvedValue({
@@ -320,9 +321,8 @@ describe('AuthService', () => {
         mfaEnabled: false,
       });
       mockPrisma.$queryRawUnsafe
-        .mockResolvedValueOnce([])
-        .mockResolvedValueOnce([{ attempt_count: accountAttempts, retry_after_seconds: 417 }])
-        .mockResolvedValueOnce([{ attempt_count: ipAttempts, retry_after_seconds: 732 }]);
+        .mockResolvedValueOnce([{ attempt_count: ipAttempts, retry_after_seconds: 732 }])
+        .mockResolvedValueOnce([{ attempt_count: accountAttempts, retry_after_seconds: 417 }]);
 
       let caught: unknown;
       try {
@@ -334,15 +334,17 @@ describe('AuthService', () => {
       expect(caught).toBeInstanceOf(HttpException);
       expect((caught as HttpException).getStatus()).toBe(429);
       expect((caught as HttpException).getResponse()).toMatchObject({ retryAfterSeconds: expectedRetry });
+      expect(mockPrisma.user.findUnique).not.toHaveBeenCalled();
       const upsertCalls = mockPrisma.$queryRawUnsafe.mock.calls.filter(
         ([sql]: [string]) => sql.includes('INSERT INTO bbt_core.auth_login_attempt_buckets'),
       );
-      expect(upsertCalls).toHaveLength(2);
+      // A blocked address never reaches the account bucket.
+      expect(upsertCalls).toHaveLength(counted);
       expect(upsertCalls[0][0]).toContain('ON CONFLICT');
       expect(upsertCalls[0][0]).toContain('RETURNING attempt_count');
     });
 
-    it('blocks login with HTTP 429 BEFORE checking credentials when account or IP bucket is already at limit', async () => {
+    it('blocks login with HTTP 429 BEFORE checking credentials when account or IP bucket exceeds limit', async () => {
       const passwordHash = await argon2.hash('ActualPassword123!', { type: argon2.argon2id });
       mockPrisma.user.findUnique.mockResolvedValue({
         id: 'user-uuid-1',
@@ -355,12 +357,9 @@ describe('AuthService', () => {
         memberships: [],
         assignedPrograms: [],
       });
-      mockPrisma.$queryRawUnsafe.mockImplementation(async (query: string, accountHash: string) => {
-        if (query.includes('FROM bbt_core.auth_login_attempt_buckets')) {
-          return [{ key_hash: accountHash, attempt_count: 5, retry_after_seconds: 512 }];
-        }
-        return [{ attempt_count: 1, retry_after_seconds: 900 }];
-      });
+      mockPrisma.$queryRawUnsafe
+        .mockResolvedValueOnce([{ attempt_count: 1, retry_after_seconds: 900 }])
+        .mockResolvedValueOnce([{ attempt_count: 6, retry_after_seconds: 512 }]);
 
       let caught: unknown;
       try {
@@ -410,10 +409,11 @@ describe('AuthService', () => {
       });
 
       expect(result.success).toBe(false);
-      const insertCalls = mockPrisma.$queryRawUnsafe.mock.calls.filter(
-        ([sql]: [string]) => sql.includes('INSERT INTO bbt_core.auth_login_attempt_buckets'),
+      // Step-1 MFA prompt refunds the pre-consumed attempt once the password is verified.
+      const refunds = mockPrisma.$executeRawUnsafe.mock.calls.filter(
+        ([sql]: [string]) => sql.includes('SET attempt_count = GREATEST(0, attempt_count - 1)'),
       );
-      expect(insertCalls).toHaveLength(0);
+      expect(new Set(refunds.map(([, keyHash]: [string, string]) => keyHash)).size).toBe(2);
       if ('mfaRequired' in result) {
         expect(result.mfaRequired).toBe(true);
       }

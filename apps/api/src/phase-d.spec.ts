@@ -70,6 +70,7 @@ describe('Phase D — Guest Intake (BYP-003 / UC-01 / FR-1.6) & Onboarding Recov
   });
 
   it('enforces Cloudflare Turnstile fail-closed validation and creates SubmissionSession inside withTenantContext', async () => {
+    delete process.env.TURNSTILE_SECRET_KEY;
     await expect(verifyCloudflareTurnstile('')).rejects.toThrow(BadRequestException);
     await expect(verifyCloudflareTurnstile('invalid-token')).rejects.toThrow(ForbiddenException);
 
@@ -285,6 +286,7 @@ describe('Phase D — Guest Intake (BYP-003 / UC-01 / FR-1.6) & Onboarding Recov
       },
       program: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
       organization: {
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
         update: vi.fn().mockResolvedValue({
           id: ORG_ID,
           name: 'Acme',
