@@ -49,14 +49,16 @@ export default async function RootLayout({
   children: ReactNode;
 }) {
   // Reading the request headers renders every route per request, which nonce-based CSP requires (NFR-05).
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  const hdrs = await headers();
+  const nonce = hdrs.get("x-nonce") ?? undefined;
+  const hasSession = hdrs.get("x-has-session") === "1";
   return (
     <html lang="en" data-scroll-behavior="smooth" {...mantineHtmlProps} className={`${geist.variable} ${geistMono.variable}`}>
       <head>
         <ColorSchemeScript defaultColorScheme="light" nonce={nonce} />
       </head>
 
-      <body suppressHydrationWarning>
+      <body suppressHydrationWarning data-has-session={hasSession ? "1" : "0"}>
         <MantineProvider theme={theme} defaultColorScheme="light">
           <RouteTrace />
           {children}

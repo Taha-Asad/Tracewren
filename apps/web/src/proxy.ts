@@ -13,9 +13,11 @@ function isProtected(pathname: string): boolean {
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
+  const sessionToken = request.cookies.get("caulvyn_session")?.value?.trim() || "";
+  const hasSession = SESSION_TOKEN_REGEX.test(sessionToken);
+
   if (isProtected(pathname)) {
-    const sessionToken = request.cookies.get("caulvyn_session")?.value?.trim() || "";
-    if (!SESSION_TOKEN_REGEX.test(sessionToken)) {
+    if (!hasSession) {
       const loginUrl = new URL("/auth/login", request.url);
       loginUrl.searchParams.set("next", `${pathname}${search}`);
       return NextResponse.redirect(loginUrl);
@@ -27,6 +29,7 @@ export function proxy(request: NextRequest) {
   const csp = buildContentSecurityPolicy(nonce, { development: process.env.NODE_ENV === "development" });
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("x-has-session", hasSession ? "1" : "0");
   requestHeaders.set("Content-Security-Policy", csp);
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);
