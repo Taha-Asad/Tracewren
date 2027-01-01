@@ -11,5 +11,11 @@
   "engines": {
     "node": ">=22.0.0",
     "npm": ">=10"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "deepmerge-ts": "^8.0.0",
+      "effect": "^3.22.6"
+    }
   }
 }
