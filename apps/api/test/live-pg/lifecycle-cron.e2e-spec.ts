@@ -277,7 +277,7 @@ describe('Live lifecycle scheduler as the runtime role (FORCE RLS)', () => {
     const retried = await superDb.uploadReservation.findMany({ where: { id: { in: [id(21), id(30)] } }, orderBy: { id: 'asc' } });
     expect(retried.map((r) => r.status)).toEqual(['DELETED', 'DELETED']);
     expect(before.org - (await usage()).org).toBe(51_000);
-    expect(fetchSpy.mock.calls.some(([url, init]) => String(url).includes(`cron/30.bin`) && init?.method === 'DELETE')).toBe(true);
+    expect(fetchSpy.mock.calls.some(([url, init]) => String(url as string).includes(`cron/30.bin`) && init?.method === 'DELETE')).toBe(true);
 
     // A second run finds nothing new for these rows: no duplicate audit rows or alerts.
     await svc.run();
@@ -286,5 +286,15 @@ describe('Live lifecycle scheduler as the runtime role (FORCE RLS)', () => {
         where: { organizationId: ORG, action: { in: ['REPORT_INFO_TIMEOUT_CLOSED', 'REPORT_SLA_TRIAGE_BREACHED'] } },
       }),
     ).toBe(2);
+  });
+
+  it('deletes sign-in sessions that ran out and keeps the ones still in use', async () => {
+    const session = (n: number, expiresAt: Date) => ({ id: id(n), userId: HUNTER, tokenHash: `cron-session-${n}`, expiresAt });
+    await superDb.session.createMany({
+      data: [session(90, new Date(Date.now() - HOUR)), session(91, new Date(Date.now() + HOUR))],
+    });
+    const summary = await svc.run({ fetchImpl: vi.fn(async () => new Response(null, { status: 204 })) as unknown as typeof fetch });
+    expect(summary.purged_user_sessions).toBeGreaterThanOrEqual(1);
+    expect((await superDb.session.findMany({ where: { userId: HUNTER } })).map((s) => s.id)).toEqual([id(91)]);
   });
 });

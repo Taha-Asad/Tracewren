@@ -9,6 +9,8 @@ export default defineConfig({
     root: './',
     include: ['**/*.spec.ts', '../web/src/**/*.spec.ts'],
     setupFiles: ['./test/setup/no-live-smtp.ts'],
+    // Tests that build a Nest module take over 5 s when the machine is busy; the web suite has the same limit.
+    testTimeout: 30_000,
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],

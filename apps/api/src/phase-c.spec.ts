@@ -75,6 +75,8 @@ describe('Phase C — Step-Up MFA, 15-State FSM, CVSS History, USER_KEY & REPORT
           updateMany: vi.fn().mockResolvedValue({ count: 1 }),
         },
         session: { update: vi.fn().mockResolvedValue({}) },
+        $queryRawUnsafe: vi.fn().mockResolvedValue([{ attempt_count: 1, retry_after_seconds: 900 }]),
+        $executeRawUnsafe: vi.fn().mockResolvedValue(1),
       } as any;
       const auth = new AuthService(prisma);
 
@@ -91,6 +93,12 @@ describe('Phase C — Step-Up MFA, 15-State FSM, CVSS History, USER_KEY & REPORT
       // Non-MFA user -> 403
       prisma.user.findUnique.mockResolvedValueOnce({ mfaEnabled: false, totpSecretCipher: null });
       await expect(auth.verifyStepUpMfa(USER_ID, 'sess-1', code)).rejects.toThrow(ForbiddenException);
+
+      // Past the limit even the right code is refused, before it is looked at -> 429
+      prisma.$queryRawUnsafe.mockResolvedValueOnce([{ attempt_count: 6, retry_after_seconds: 600 }]);
+      prisma.user.updateMany.mockClear();
+      await expect(auth.verifyStepUpMfa(USER_ID, 'sess-1', code)).rejects.toMatchObject({ status: 429 });
+      expect(prisma.user.updateMany).not.toHaveBeenCalled();
     });
   });
 

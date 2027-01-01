@@ -110,6 +110,7 @@ describe('Auth, TOTP & DTO complete line coverage', () => {
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
       organization: {
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
         update: vi.fn().mockResolvedValue({
           id: 'org-1',
           name: 'Acme',

@@ -1,9 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { BadRequestException, ConflictException, ForbiddenException, HttpException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import { generateTotpCode } from './totp.util.js';
 import { encryptTotpSecret } from './totp-encryption.js';
-import * as argon2 from 'argon2';
 import { createAuthServiceMockPrisma } from '../../test/setup/auth-service-mock.js';
 
 describe('AuthService (onboarding, domain verification, TOTP enrollment)', () => {
@@ -58,6 +57,48 @@ describe('AuthService (onboarding, domain verification, TOTP enrollment)', () =>
           }),
         }),
       );
+    });
+
+    it('refuses a second completion before it writes anything, so it cannot swap the domain or the recovery key', async () => {
+      const orgId = '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
+      mockPrisma.program.updateMany = vi.fn();
+      mockPrisma.userMembership.findUnique.mockResolvedValue({
+        userId: 'u-1',
+        organizationId: orgId,
+        role: 'ORG_ADMIN',
+        user: { mfaEnabled: false, totpSecretCipher: null },
+        organization: { id: orgId, name: 'Acme', slug: 'acme', onboardingCompletedAt: new Date() },
+      });
+      const secret = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
+
+      await expect(
+        authService.completeOnboarding('u-1', {
+          organizationId: orgId,
+          domain: 'victim.example',
+          totpSecret: secret,
+          totpCode: generateTotpCode(secret),
+        }),
+      ).rejects.toThrow(ConflictException);
+      expect(mockPrisma.user.updateMany).not.toHaveBeenCalled();
+      expect(mockPrisma.organization.updateMany).not.toHaveBeenCalled();
+      expect(mockPrisma.organization.update).not.toHaveBeenCalled();
+      expect(mockPrisma.program.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('refuses the slower of two completions that both saw setup as open', async () => {
+      const orgId = '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
+      mockPrisma.userMembership.findUnique.mockResolvedValue({
+        userId: 'u-1',
+        organizationId: orgId,
+        role: 'ORG_ADMIN',
+        organization: { id: orgId, name: 'Acme', slug: 'acme', onboardingCompletedAt: null },
+      });
+      mockPrisma.organization.updateMany.mockResolvedValueOnce({ count: 0 });
+
+      await expect(
+        authService.completeOnboarding('u-1', { organizationId: orgId, domain: 'victim.example' }),
+      ).rejects.toThrow(ConflictException);
+      expect(mockPrisma.organization.update).not.toHaveBeenCalled();
     });
 
     it('should throw ForbiddenException if user has no membership or insufficient role', async () => {
